@@ -5,3 +5,21 @@ Before finishing, run `npm run lint`, `npm run typecheck` and `npm test`; for pi
 
 Never run paid collection (Apify, Vision, Gemini), publish data, or apply migrations against
 production. Write a migration and say it needs applying.
+
+# Rules and what enforces them
+
+When the operator corrects you, fix the mistake and add its rule here. A rule
+that is already here with nothing enforcing it is a repeat: enforce it in the
+same change, with architecture, a type, or a check whose error names the fix.
+Drop a rule once its mistake can no longer happen.
+
+| Rule | Enforced by |
+| --- | --- |
+| A migration reaches production before the code that needs it. Every new migration ends with `select public.record_migration('<its version>');`. | `npm test` (`tests/migration-ledger.test.mjs`) fails a migration that does not record itself. `pipeline/db.py` `require_migrations()` stops every pipeline run, and `scripts/check-migrations.mjs` fails the Vercel production build, naming each file to apply. |
+| Ask the user before applying a migration to production. | Nothing: the user decides. |
+| Edit the club roster in `pipeline/accounts.json` only. `src/lib/public-clubs.json` is generated. | The generated file is built on install, dev, build and test and is gitignored; `tests/public-club-build.test.mjs` fails if it is committed. |
+| Never widen `images.remotePatterns` in `next.config.js` to `**`. Render flyers from any other host with `EventFlyerImage`. | `tests/image-allowlist.test.mjs`, `tests/flyer-host-allowlist.test.mjs`. |
+| Never write `events.sort_at`. | Postgres: it is a generated column and rejects writes. |
+| Do not add one-incident sentences to the assessment prompt in `pipeline/content_assessment.py`; measure prompt changes on labeled cases. | Nothing yet. |
+| Branch before committing; never commit to `main`. No attribution lines in commits or PRs. | Nothing in the repo. |
+| Read `node_modules/next/dist/docs/` before changing Next.js code. | Nothing: judgment. |
