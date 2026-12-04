@@ -8,7 +8,7 @@ const { normalizeEventQuery, buildEventSearchText, matchesQuery } =
   await importTsModule("src/components/events/events-filters.ts");
 
 test("every public scraped handle is searchable, including accounts outside the roster", () => {
-  const { activityHandles } = JSON.parse(readFileSync(new URL("../src/lib/public-clubs.json", import.meta.url)));
+  const { activityHandles } = JSON.parse(readFileSync(new URL("../src/lib/club-activity.json", import.meta.url)));
   for (const handle of activityHandles) {
     if (handle === "highlander_opps") continue;
     assert.equal(searchClubs(`@${handle}`)[0]?.handle, handle);
