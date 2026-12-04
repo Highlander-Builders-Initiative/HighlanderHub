@@ -7,7 +7,7 @@ import { test } from 'node:test';
 const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
 const migrations = new URL('../../supabase/migrations/', import.meta.url);
 
-test('applied migrations record themselves and only the service role can read them', async () => {
+test('applied migrations record themselves; the service role reads them and no role writes them', async () => {
   const db = new PGlite();
   const asRole = async (role, sql) => {
     await db.exec(`set role ${role}`);
@@ -16,6 +16,9 @@ test('applied migrations record themselves and only the service role can read th
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
       grant usage on schema public to anon, authenticated, service_role;
+      -- Supabase's defaults: every new public table and function is granted to all three roles.
+      alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+      alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
       create schema storage;
       create table storage.buckets (id text primary key, name text, public boolean,
         file_size_limit bigint, allowed_mime_types text[]);
@@ -34,6 +37,9 @@ test('applied migrations record themselves and only the service role can read th
     }
     for (const role of ['anon', 'authenticated', 'service_role']) {
       await assert.rejects(asRole(role, `select public.record_migration('20991231000000')`), { code: '42501' });
+      // Writing the table directly would mark a migration applied without running it.
+      await assert.rejects(asRole(role, `insert into public.migration_ledger values ('20991231000000')`), { code: '42501' });
+      await assert.rejects(asRole(role, 'delete from public.migration_ledger'), { code: '42501' });
     }
   } finally { await db.close(); }
 });
