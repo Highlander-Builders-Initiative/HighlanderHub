@@ -14,6 +14,7 @@ if str(PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(PIPELINE_ROOT))
 
 STAGE_ORDER = [
+    "supabase.migrations",
     "events.retention",
     "instagram.posts.collect",
     "instagram.flyer_refresh",
@@ -43,6 +44,7 @@ class RunMainTests(unittest.TestCase):
             name: types.SimpleNamespace(main=Mock(name=f"{name}.main"))
             for name in self.stage_names
         }
+        self.fake_modules["db"] = types.SimpleNamespace(client=Mock(name="db.client"))
         self.fake_modules["apify_posts"].PartialCollection = type("PartialCollection", (RuntimeError,), {})
         self.fake_modules["extract_posts"].extract_all = Mock(
             name="extract_posts.extract_all", return_value=([], {})
@@ -52,6 +54,7 @@ class RunMainTests(unittest.TestCase):
         )
         # Stage name -> the mock the runner actually invokes for it.
         self.stage_mocks = {
+            "supabase.migrations": self.fake_modules["db"].client,
             "events.retention": self.fake_modules["event_retention"].main,
             "instagram.posts.collect": self.fake_modules["apify_posts"].main,
             "instagram.posts.extract": self.fake_modules["extract_posts"].extract_all,
@@ -115,6 +118,19 @@ class RunMainTests(unittest.TestCase):
         self.assertEqual(STAGE_ORDER, calls)
 
 
+    def test_a_database_missing_migrations_runs_no_stage(self) -> None:
+        self.fake_modules["db"].client.side_effect = SystemExit(
+            "The database is missing migrations this code needs. Apply them in order, then rerun: "
+            "supabase/migrations/20261125000000_follow_up_posts.sql")
+        with self.assertRaises(SystemExit):
+            self.run.main()
+        for stage, mock in self.stage_mocks.items():
+            if stage != "supabase.migrations":
+                mock.assert_not_called()
+        stages = self._history()["stages"]
+        self.assertEqual(["supabase.migrations"], [s["name"] for s in stages])
+        self.assertIn("20261125000000_follow_up_posts.sql", stages[0]["error"])
+
     def test_retention_failure_does_not_stop_new_event_publication(self) -> None:
         self.fake_modules["event_retention"].main.side_effect = RuntimeError("Storage unavailable")
         with self.assertRaises(SystemExit):
@@ -123,7 +139,7 @@ class RunMainTests(unittest.TestCase):
         self.fake_modules["extract_posts"].extract_all.assert_called_once()
         self.fake_modules["assessed_events"].publish_posts.assert_called_once()
         self.fake_modules["reconcile_events"].main.assert_called_once()
-        self.assertFalse(self._history()["stages"][0]["ok"])
+        self.assertFalse(self._history()["stages"][STAGE_ORDER.index("events.retention")]["ok"])
 
     def test_summary_records_every_stage_and_names_the_broken_one(self) -> None:
         self.fake_modules["apify_posts"].main.side_effect = ValueError("page 2 exploded")
@@ -187,7 +203,7 @@ class RunMainTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run.main()
         self.fake_modules["extract_posts"].extract_all.assert_called_once_with({"acm.ucr"}, cached_only=False, archive=ANY)
-        self.assertIn("continued past them", self._history()["stages"][1]["error"])
+        self.assertIn("continued past them", self._history()["stages"][STAGE_ORDER.index("instagram.posts.collect")]["error"])
 
     def test_collection_resumes_halted_batches_only_when_requested(self) -> None:
         collect = self.fake_modules["apify_posts"].main
@@ -235,7 +251,7 @@ class RunMainTests(unittest.TestCase):
             self.run.main()
         report = json.loads(self.history.with_name("last_run.json").read_text())
         self.assertFalse(report["ok"])
-        self.assertIn("interrupted", report["stages"][1]["error"])
+        self.assertIn("interrupted", report["stages"][STAGE_ORDER.index("instagram.posts.collect")]["error"])
         self.fake_modules["extract_posts"].extract_all.assert_not_called()
 
     def test_failed_metadata_load_is_retried_by_publication(self) -> None:

@@ -6,6 +6,17 @@ reconciliation. Publication retains the existing evidence, deduplication,
 admin-lock, deletion and notification rules. Failed collection still processes
 the saved archive; partial collection permits extraction of newly saved posts.
 
+## Migrations come first
+
+Every migration from `20261204000000_migration_ledger.sql` on ends with
+`select public.record_migration('<its version>');`. The first stage,
+`supabase.migrations`, compares that ledger with `supabase/migrations/` and
+stops the run, naming each file to apply, when this checkout's code needs a
+migration the database lacks; the production app build does the same
+(`scripts/check-migrations.mjs`). `npm test` fails a migration that does not
+record its own version. Older notes below that say "apply X before deploying"
+predate the ledger.
+
 ## GitHub Actions: every eight hours
 
 Each run first deletes at most 50 oldest unlocked, non-manual events that ended

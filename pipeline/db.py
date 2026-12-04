@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import logging
 import os
+import re
+from pathlib import Path
 from typing import Any, Iterable
 
 from dotenv import load_dotenv
+from postgrest.exceptions import APIError
 from supabase import Client, create_client
 
 from config import ROOT
@@ -28,6 +31,43 @@ log = logging.getLogger("pipeline.db")
 
 _client: Client | None = None
 
+MIGRATIONS_DIR = ROOT.parent / "supabase" / "migrations"
+_RECORD = re.compile(r"record_migration\('(\d{14})'\)")
+
+
+def recorded_migrations(directory: Path | None = None) -> dict[str, str]:
+    """Version -> file name of every migration that writes itself to the ledger."""
+    found = {}
+    for path in sorted((directory or MIGRATIONS_DIR).glob("*.sql")):
+        version = path.name[:14]
+        if version in _RECORD.findall(path.read_text(encoding="utf-8")):
+            found[version] = path.name
+    return found
+
+
+def missing_migrations(applied: Iterable[str], directory: Path | None = None) -> list[str]:
+    """File names of this checkout's migrations that the database has not applied."""
+    applied = set(applied)
+    return [name for version, name in recorded_migrations(directory).items()
+            if version not in applied]
+
+
+def require_migrations(c: Client, directory: Path | None = None) -> None:
+    """Refuse to run code against a database that lacks the migrations it ships with."""
+    try:
+        applied = [row["version"] for row in c.rpc("applied_migrations").execute().data or []]
+    except APIError as error:
+        # PGRST202: the ledger itself (20261204000000) is not applied yet.
+        if error.code != "PGRST202":
+            raise
+        applied = []
+    missing = missing_migrations(applied, directory)
+    if missing:
+        raise SystemExit(
+            "The database is missing migrations this code needs. Apply them in order, "
+            "then rerun: " + ", ".join(f"supabase/migrations/{name}" for name in missing)
+        )
+
 
 def client() -> Client:
     # Reuse one client across the whole run so HTTP connections (and TLS
@@ -39,7 +79,9 @@ def client() -> Client:
                 "Supabase env missing. Set SUPABASE_URL and SUPABASE_SERVICE_KEY "
                 "in pipeline/.env."
             )
-        _client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+        created = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+        require_migrations(created)
+        _client = created
     return _client
 
 

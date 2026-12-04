@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "predev": "node scripts/generate-public-clubs.mjs",
-    "prebuild": "node scripts/generate-public-clubs.mjs",
+    "prebuild": "node scripts/generate-public-clubs.mjs && node scripts/check-migrations.mjs",
     "pretest:unit": "node scripts/generate-public-clubs.mjs"
   },
   "dependencies": {

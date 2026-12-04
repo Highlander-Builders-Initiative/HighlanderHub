@@ -4,6 +4,7 @@ Each source is independent. A failure in one shouldn't kill the others, so
 we log and keep going.
 
 Stages:
+  -. Stop unless the database has every migration in this checkout.
   0. Gradually retire finished events and unreferenced old flyers.
   1. Collect Instagram feed posts through the Apify API.
   2. Extract cached post images with Google Vision OCR.
@@ -32,6 +33,7 @@ from functools import cached_property
 from typing import Any
 
 import assessed_events
+import db
 import duplicate_scorer
 import extract_posts
 import reconcile_events
@@ -180,6 +182,9 @@ def _report(results: list[StageResult], total_seconds: float) -> None:
 
 
 def _run_stages(results: list[StageResult], *, resume_halted: bool) -> None:
+    # Nothing runs against a database that lacks this checkout's migrations.
+    if not _safe("supabase.migrations", db.client, results):
+        return
     _safe("events.retention", event_retention.main, results)
     # Apify failures do not invalidate already mirrored posts or their CDN URLs.
     # Continue OCR on the completed prefix even if dataset pagination stopped.
