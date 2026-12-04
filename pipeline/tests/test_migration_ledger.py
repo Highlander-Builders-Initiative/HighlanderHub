@@ -1,6 +1,7 @@
 """The pipeline refuses to run against a database that lacks this checkout's migrations."""
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 import tempfile
@@ -17,6 +18,9 @@ from postgrest.exceptions import APIError  # noqa: E402
 import db  # noqa: E402
 
 LEDGER = "20261204000000_migration_ledger.sql"
+# scripts/check-migrations.mjs is tested against the same cases.
+CASES = json.loads((PIPELINE_ROOT / "tests" / "fixtures" / "migration-record-cases.json")
+                   .read_text(encoding="utf-8"))["cases"]
 FOLLOW_UP = "20261125000000_follow_up_posts.sql"
 
 
@@ -63,7 +67,30 @@ class MigrationLedgerTests(unittest.TestCase):
         db.require_migrations(database(["20261204000000", "20261205000000"]), self.dir)
 
     def test_untracked_migrations_before_the_ledger_are_never_required(self) -> None:
-        self.assertEqual(["20261204000000"], list(db.recorded_migrations(db.MIGRATIONS_DIR))[:1])
+        self.assertEqual(db.LEDGER_VERSION, next(iter(db.tracked_migrations())))
+        (self.dir / FOLLOW_UP).write_text("alter table events add column x int;\n", encoding="utf-8")
+        db.require_migrations(database(["20261204000000", "20261205000000"]), self.dir)
+
+    def test_the_build_and_the_pipeline_apply_one_record_rule(self) -> None:
+        for case in CASES:
+            with self.subTest(case["name"]):
+                self.assertEqual(case["records"], db.records_itself(case["sql"], "20261205000000"))
+
+    def test_a_tracked_migration_that_does_not_record_itself_stops_the_run(self) -> None:
+        # Before, the pipeline only tracked files with a record call, so a file
+        # missing one was never required. Applied, it would never be recorded.
+        replayed = self.dir / FOLLOW_UP.replace("20261125", "20261205")
+        for case in CASES:
+            if case["records"]:
+                continue
+            with self.subTest(case["name"]):
+                replayed.write_text(case["sql"], encoding="utf-8")
+                with self.assertRaises(SystemExit) as raised:
+                    db.require_migrations(database(["20261204000000", "20261205000000"]), self.dir)
+                self.assertEqual(
+                    f"supabase/migrations/{replayed.name} must end with: "
+                    "select public.record_migration('20261205000000');",
+                    str(raised.exception))
 
     def test_client_checks_before_it_is_handed_out(self) -> None:
         created = database(["20261204000000"])

@@ -13,8 +13,9 @@ Every migration from `20261204000000_migration_ledger.sql` on ends with
 `supabase.migrations`, compares that ledger with `supabase/migrations/` and
 stops the run, naming each file to apply, when this checkout's code needs a
 migration the database lacks; the production app build does the same
-(`scripts/check-migrations.mjs`). `npm test` fails a migration that does not
-record its own version. Older notes below that say "apply X before deploying"
+(`scripts/check-migrations.mjs`). Both, and `npm test`, refuse a migration
+whose last statement outside comments is not its own record call. No role can
+write the ledger table directly; only applying a migration adds a row. Older notes below that say "apply X before deploying"
 predate the ledger.
 
 ## GitHub Actions: every eight hours

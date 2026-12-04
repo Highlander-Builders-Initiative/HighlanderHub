@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  LEDGER_VERSION, MIGRATIONS_DIR, missingMigrations, trackedMigrations, unrecordedMigrations,
+  LEDGER_VERSION, MIGRATIONS_DIR, missingMigrations, recordsItself, trackedMigrations, unrecordedMigrations,
 } from '../scripts/check-migrations.mjs';
 
 const LEDGER = '20261204000000_migration_ledger.sql';
@@ -34,6 +34,18 @@ test('every migration from the ledger on records its own version', () => {
   assert.equal(trackedMigrations()[0].version, LEDGER_VERSION);
 });
 
+// The pipeline (pipeline/db.py records_itself) is tested against the same cases.
+const { cases } = JSON.parse(readFileSync(
+  new URL('../pipeline/tests/fixtures/migration-record-cases.json', import.meta.url), 'utf8'));
+
+for (const { name, sql, records } of cases) {
+  test(`record rule: ${name}`, () => {
+    assert.equal(recordsItself(sql, '20261205000000'), records);
+    withMigrations({ '20261205000000_case.sql': sql }, (dir) =>
+      assert.equal(unrecordedMigrations(dir).length, records ? 0 : 1));
+  });
+}
+
 test('a migration that does not record itself fails with the line to add', () => {
   withMigrations({ [replayed]: followUp }, (dir) => {
     assert.deepEqual(unrecordedMigrations(dir), [
@@ -57,7 +69,8 @@ test('code shipped before its migration names the file to apply', () => {
 test('migrations before the ledger are never required', () => {
   const untracked = readdirSync(MIGRATIONS_DIR).filter((name) => name < LEDGER);
   assert.ok(untracked.includes(FOLLOW_UP));
-  assert.ok(!missingMigrations([LEDGER_VERSION]).length);
+  assert.ok(!missingMigrations([]).includes(FOLLOW_UP));
+  assert.deepEqual(missingMigrations(trackedMigrations().map(({ version }) => version)), []);
 });
 
 test('builds outside Vercel production check only the files', () => {

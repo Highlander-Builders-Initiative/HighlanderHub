@@ -32,28 +32,49 @@ log = logging.getLogger("pipeline.db")
 _client: Client | None = None
 
 MIGRATIONS_DIR = ROOT.parent / "supabase" / "migrations"
+# Migrations from here on record themselves; earlier ones predate the ledger.
+LEDGER_VERSION = "20261204000000"
+# scripts/check-migrations.mjs holds the same three patterns; both are tested
+# against pipeline/tests/fixtures/migration-record-cases.json.
+_COMMENTS = re.compile(r"/\*.*?\*/|--[^\n]*", re.S)
 _RECORD = re.compile(r"record_migration\('(\d{14})'\)")
+_LAST_STATEMENT = re.compile(r"select\s+public\.record_migration\('(\d{14})'\)\s*;\s*\Z", re.I)
 
 
-def recorded_migrations(directory: Path | None = None) -> dict[str, str]:
-    """Version -> file name of every migration that writes itself to the ledger."""
-    found = {}
-    for path in sorted((directory or MIGRATIONS_DIR).glob("*.sql")):
-        version = path.name[:14]
-        if version in _RECORD.findall(path.read_text(encoding="utf-8")):
-            found[version] = path.name
-    return found
+def records_itself(sql: str, version: str) -> bool:
+    """True when the SQL records `version` once, as its last statement outside comments."""
+    code = _COMMENTS.sub("", sql)
+    last = _LAST_STATEMENT.search(code)
+    return len(_RECORD.findall(code)) == 1 and last is not None and last.group(1) == version
+
+
+def tracked_migrations(directory: Path | None = None) -> dict[str, Path]:
+    """Version -> path of every migration from the ledger on, in order."""
+    return {path.name[:14]: path for path in sorted((directory or MIGRATIONS_DIR).glob("*.sql"))
+            if path.name[:14] >= LEDGER_VERSION}
+
+
+def unrecorded_migrations(directory: Path | None = None) -> list[str]:
+    """Files that would apply without recording themselves, each with the fix."""
+    return [f"supabase/migrations/{path.name} must end with: "
+            f"select public.record_migration('{version}');"
+            for version, path in tracked_migrations(directory).items()
+            if not records_itself(path.read_text(encoding="utf-8"), version)]
 
 
 def missing_migrations(applied: Iterable[str], directory: Path | None = None) -> list[str]:
     """File names of this checkout's migrations that the database has not applied."""
     applied = set(applied)
-    return [name for version, name in recorded_migrations(directory).items()
+    return [path.name for version, path in tracked_migrations(directory).items()
             if version not in applied]
 
 
 def require_migrations(c: Client, directory: Path | None = None) -> None:
     """Refuse to run code against a database that lacks the migrations it ships with."""
+    unrecorded = unrecorded_migrations(directory)
+    if unrecorded:
+        # Applied, such a file would never appear in the ledger.
+        raise SystemExit("\n".join(unrecorded))
     try:
         applied = [row["version"] for row in c.rpc("applied_migrations").execute().data or []]
     except APIError as error:

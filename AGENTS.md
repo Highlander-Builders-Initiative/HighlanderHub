@@ -15,7 +15,7 @@ Drop a rule once its mistake can no longer happen.
 
 | Rule | Enforced by |
 | --- | --- |
-| A migration reaches production before the code that needs it. Every new migration ends with `select public.record_migration('<its version>');`. | `npm test` (`tests/migration-ledger.test.mjs`) fails a migration that does not record itself. `pipeline/db.py` `require_migrations()` stops every pipeline run, and `scripts/check-migrations.mjs` fails the Vercel production build, naming each file to apply. |
+| A migration reaches production before the code that needs it. Every new migration ends with `select public.record_migration('<its version>');`. | `npm test` (`tests/migration-ledger.test.mjs`) fails a migration whose last statement, outside comments, is not its own record call; `pipeline/db.py` applies the same rule, tested on the same cases. `require_migrations()` stops every pipeline run, and `scripts/check-migrations.mjs` fails the Vercel production build, naming each file to apply. |
 | Ask the user before applying a migration to production. | Nothing: the user decides. |
 | Edit the club roster in `pipeline/accounts.json` only. `src/lib/public-clubs.json` is generated. | The generated file is built on install, dev, build and test and is gitignored; `tests/public-club-build.test.mjs` fails if it is committed. |
 | Never widen `images.remotePatterns` in `next.config.js` to `**`. Render flyers from any other host with `EventFlyerImage`. | `tests/image-allowlist.test.mjs`, `tests/flyer-host-allowlist.test.mjs`. |

@@ -13,24 +13,31 @@ import { fileURLToPath } from 'node:url';
 export const LEDGER_VERSION = '20261204000000';
 export const MIGRATIONS_DIR = fileURLToPath(new URL('../supabase/migrations/', import.meta.url));
 
+// pipeline/db.py holds the same three patterns; both are tested against
+// pipeline/tests/fixtures/migration-record-cases.json.
+const COMMENTS = /\/\*[\s\S]*?\*\/|--[^\n]*/g;
 const RECORD = /record_migration\('(\d{14})'\)/g;
+const LAST_STATEMENT = /select\s+public\.record_migration\('(\d{14})'\)\s*;\s*$/i;
 
-/** Tracked migrations as { version, name, recorded: versions it records }. */
+/** True when the SQL records `version` once, as its last statement outside comments. */
+export function recordsItself(sql, version) {
+  const code = sql.replace(COMMENTS, '');
+  const recorded = [...code.matchAll(RECORD)].map((m) => m[1]);
+  return recorded.length === 1 && code.match(LAST_STATEMENT)?.[1] === version;
+}
+
+/** Every migration from the ledger on, as { version, name, sql }. */
 export function trackedMigrations(directory = MIGRATIONS_DIR) {
   return readdirSync(directory)
     .filter((name) => name.endsWith('.sql') && name.slice(0, 14) >= LEDGER_VERSION)
     .sort()
-    .map((name) => ({
-      version: name.slice(0, 14),
-      name,
-      recorded: [...readFileSync(`${directory}/${name}`, 'utf8').matchAll(RECORD)].map((m) => m[1]),
-    }));
+    .map((name) => ({ version: name.slice(0, 14), name, sql: readFileSync(`${directory}/${name}`, 'utf8') }));
 }
 
 /** Files that would apply without recording themselves, each with the fix. */
 export function unrecordedMigrations(directory = MIGRATIONS_DIR) {
   return trackedMigrations(directory)
-    .filter(({ version, recorded }) => recorded.length !== 1 || recorded[0] !== version)
+    .filter(({ version, sql }) => !recordsItself(sql, version))
     .map(({ version, name }) =>
       `supabase/migrations/${name} must end with: select public.record_migration('${version}');`);
 }
