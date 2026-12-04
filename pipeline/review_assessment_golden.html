@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assessment labels review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #fafaf9; --panel: #fff; --line: #e7e5e4; --text: #1c1917; --muted: #78716c;
+    --accent: #1d4ed8; --warn: #b45309; --warn-bg: #fffbeb; --bad: #b91c1c; --good: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  .progress { color: var(--muted); }
+  .bar { flex: 0 0 160px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--good); }
+  .keys { margin-left: auto; color: var(--muted); font-size: 12px; }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--bg); }
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr) 420px; height: calc(100vh - 47px); }
+  nav { border-right: 1px solid var(--line); overflow: auto; background: var(--panel); }
+  nav .filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  nav .filters button { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 2px 9px; font-size: 12px; cursor: pointer; }
+  nav .filters button.on { background: var(--text); color: #fff; border-color: var(--text); }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav li { padding: 7px 10px; border-bottom: 1px solid var(--line); cursor: pointer; display: grid; gap: 2px; }
+  nav li.sel { background: #eff6ff; box-shadow: inset 3px 0 var(--accent); }
+  nav li .who { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav li .why { font-size: 12px; color: var(--muted); }
+  nav li.done .who::before { content: "✓ "; color: var(--good); }
+  .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); margin-right: 3px; }
+  .tag.warn { background: var(--warn-bg); border-color: #fcd34d; color: var(--warn); }
+  section { overflow: auto; padding: 16px 20px; }
+  .meta { color: var(--muted); margin-bottom: 12px; }
+  .meta a { color: var(--accent); }
+  .text h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 4px; }
+  .text pre { white-space: pre-wrap; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 0; }
+  .flyers { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .flyers img { max-height: 220px; border-radius: 6px; border: 1px solid var(--line); }
+  aside { border-left: 1px solid var(--line); overflow: auto; background: var(--panel); padding: 14px 16px; }
+  aside h2 { font-size: 13px; margin: 0 0 8px; }
+  .notice { background: var(--warn-bg); border: 1px solid #fcd34d; color: var(--warn); border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 13px; }
+  label.row { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+  select, input[type=text], textarea { width: 100%; font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+  textarea { min-height: 52px; resize: vertical; }
+  ::placeholder { color: #a8a29e; }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+  .listing { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin-bottom: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .listing .title, .listing .loc { grid-column: 1 / -1; }
+  .listing input { font-size: 13px; }
+  .listing .x { grid-column: 1 / -1; justify-self: end; border: none; background: none; color: var(--bad); cursor: pointer; font-size: 12px; }
+  button.small { border: 1px dashed var(--line); background: none; border-radius: 5px; padding: 4px 8px; cursor: pointer; color: var(--muted); }
+  .actions { display: flex; gap: 8px; margin-top: 14px; position: sticky; bottom: 0; background: var(--panel); padding: 10px 0; border-top: 1px solid var(--line); }
+  .actions button { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; font: inherit; }
+  .actions button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 500; }
+  .model { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+  .model table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .model td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .model .reason { color: var(--muted); margin: 6px 0; }
+  .diff { color: var(--bad); font-weight: 600; }
+  .status { font-size: 12px; color: var(--muted); min-height: 18px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Assessment labels</h1>
+  <div class="bar"><div id="bar"></div></div>
+  <span class="progress" id="progress"></span>
+  <span class="keys"><kbd>J</kbd>/<kbd>K</kbd> next/prev · <kbd>⌘</kbd><kbd>↵</kbd> save &amp; next</span>
+</header>
+<main>
+  <nav>
+    <div class="filters" id="filters"></div>
+    <ol id="list"></ol>
+  </nav>
+  <section id="post"></section>
+  <aside id="editor"></aside>
+</main>
+<script>
+const KINDS = ["activity", "deadline", "service_schedule", "announcement", "application", "uncertain"];
+const PUBLISHED = new Set(["activity", "deadline", "service_schedule"]);
+const FLAGS = ["text_missing_info", "fundraiser", "far_from_campus", "ocr_garbled", "policy_question"];
+let items = [], view = [], current = 0, filter = "priority";
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// Why a person should look: reasons, most important first.
+function reasons(item) {
+  const pre = item.prelabel, got = item.model_verdict, out = [];
+  if (!pre) return ["no pre-label"];
+  const prePub = PUBLISHED.has(pre.kind), gotPub = PUBLISHED.has(got.kind);
+  if (prePub !== gotPub) out.push(gotPub ? "model published, pre-label drops" : "model dropped, pre-label publishes");
+  else if (prePub) {
+    const a = (pre.listings || []).map(l => l.start).sort().join(), b = (got.listings || []).map(l => l.start).sort().join();
+    if (a !== b) out.push("listing dates differ");
+  }
+  const allowed = [pre.kind, ...(pre.also_ok || [])];
+  if (allowed.some(k => PUBLISHED.has(k)) && allowed.some(k => !PUBLISHED.has(k))) out.push("publish or drop undecided");
+  if (pre.confidence === "low") out.push("low confidence");
+  if ((pre.flags || []).includes("policy_question")) out.push("policy question");
+  if (item.corrections.length) out.push(item.corrections.join(", "));
+  return out;
+}
+const needsLook = item => reasons(item).length > 0;
+
+const FILTERS = {
+  priority: ["To review", item => !item.label],
+  disagree: ["Disagreements", item => !item.label && reasons(item).some(r => /model|differ|undecided/.test(r))],
+  policy: ["Policy questions", item => (item.label || item.prelabel)?.flags?.includes("policy_question")],
+  done: ["Reviewed", item => !!item.label],
+  all: ["All", () => true],
+};
+
+async function load() {
+  const data = await (await fetch("/api/items")).json();
+  items = data.items;
+  render();
+}
+
+function render() {
+  const pick = FILTERS[filter][1];
+  view = items.filter(pick);
+  if (filter === "priority") view.sort((a, b) => needsLook(b) - needsLook(a) || reasons(b).length - reasons(a).length);
+  current = Math.min(current, Math.max(0, view.length - 1));
+  const done = items.filter(i => i.label).length;
+  document.getElementById("progress").textContent = `${done} / ${items.length} reviewed`;
+  document.getElementById("bar").style.width = `${100 * done / items.length}%`;
+  document.getElementById("filters").innerHTML = Object.entries(FILTERS).map(([key, [name, f]]) =>
+    `<button class="${key === filter ? "on" : ""}" data-filter="${key}">${name} ${items.filter(f).length}</button>`).join("");
+  document.getElementById("list").innerHTML = view.map((item, i) => {
+    const r = reasons(item);
+    return `<li class="${i === current ? "sel" : ""} ${item.label ? "done" : ""}" data-i="${i}">
+      <span class="who">@${esc(item.owner || item.handle)}</span>
+      <span class="why">${esc((item.label || item.prelabel)?.kind ?? "?")} · ${item.split}${r.length && !item.label ? ` · <span class="tag warn">${esc(r[0])}</span>` : ""}</span></li>`;
+  }).join("");
+  document.querySelector("nav li.sel")?.scrollIntoView({block: "nearest"});
+  show();
+}
+
+function show() {
+  const item = view[current];
+  const post = document.getElementById("post"), editor = document.getElementById("editor");
+  if (!item) { post.innerHTML = "<p class='meta'>Nothing here.</p>"; editor.innerHTML = ""; return; }
+  const texts = item.source.texts || {};
+  const order = Object.keys(texts).sort((a, b) => (a === "caption" ? -1 : b === "caption" ? 1 : a.localeCompare(b, undefined, {numeric: true})));
+  const posted = new Date(item.source.posted_at).toLocaleString("en-US", {timeZone: "America/Los_Angeles", weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
+  const flyers = [...new Set(item.published.map(e => e.flyer_url).filter(Boolean))];
+  post.innerHTML = `
+    <div class="meta">@${esc(item.owner)}${item.owner !== item.handle ? ` (on @${esc(item.handle)}'s grid)` : ""} · posted ${esc(posted)} Pacific ·
+      <a href="${esc(item.permalink)}" target="_blank" rel="noopener">open on Instagram ↗</a><br>
+      <span class="tag">${esc(item.stratum)}</span><span class="tag">${esc(item.split)}</span>${item.corrections.map(c => `<span class="tag warn">${esc(c)}</span>`).join("")}</div>
+    ${flyers.length ? `<div class="flyers">${flyers.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join("")}</div>` : ""}
+    <div class="text">${order.map(k => `<h3>${esc(k)}</h3><pre>${esc(texts[k])}</pre>`).join("") || "<p class='meta'>No text.</p>"}</div>`;
+  post.scrollTop = 0;
+  drawEditor(item);
+}
+
+function drawEditor(item) {
+  const label = structuredClone(item.label || item.prelabel || {kind: "uncertain", listings: []});
+  const editor = document.getElementById("editor");
+  const r = reasons(item);
+  const got = item.model_verdict;
+  const preStarts = new Set((label.listings || []).map(l => l.start));
+  editor.innerHTML = `
+    <h2>${item.label ? "Reviewed label" : "Pre-label: confirm or correct"}</h2>
+    ${!item.label && r.length ? `<div class="notice">${r.map(esc).join(" · ")}</div>` : ""}
+    ${label.notes ? `<div class="reason">Labeler's note: ${esc(label.notes)}</div>` : ""}
+    <label class="row">Kind</label>
+    <select id="kind">${KINDS.map(k => `<option ${k === label.kind ? "selected" : ""}>${k}</option>`).join("")}</select>
+    <label class="row">Also acceptable</label>
+    <div class="checks">${KINDS.map(k => `<label><input type="checkbox" name="also" value="${k}" ${(label.also_ok || []).includes(k) ? "checked" : ""}> ${k}</label>`).join("")}</div>
+    <label class="row">Listings (start: YYYY-MM-DD or YYYY-MM-DD HH:MM, Pacific)</label>
+    <div id="listings"></div>
+    <button class="small" id="add">+ listing</button>
+    <label class="row">Schedule (JSON, rarely needed)</label>
+    <textarea id="schedule" placeholder='{"first_day": "2026-10-01", "last_day": "2026-12-11", "weekdays": [0, 2], "windows": [["10:00", "14:00"]]}'>${label.schedule ? esc(JSON.stringify(label.schedule)) : ""}</textarea>
+    <label class="row">Flags</label>
+    <div class="checks">${FLAGS.map(f => `<label><input type="checkbox" name="flag" value="${f}" ${(label.flags || []).includes(f) ? "checked" : ""}> ${f}</label>`).join("")}</div>
+    <label class="row">Confidence</label>
+    <select id="confidence">${["high", "medium", "low"].map(c => `<option ${c === label.confidence ? "selected" : ""}>${c}</option>`).join("")}</select>
+    <label class="row">Notes</label>
+    <textarea id="notes">${esc(label.notes)}</textarea>
+    <div class="status" id="status"></div>
+    <div class="actions">
+      ${item.label ? `<button id="clear">Back to unreviewed</button>` : ""}
+      <button class="primary" id="save">${item.label ? "Save" : "Confirm"} &amp; next</button>
+    </div>
+    <div class="model">
+      <h2>Production answer (${esc(got.kind)}${got.date_role ? " / " + esc(got.date_role) : ""})</h2>
+      ${got.reason ? `<div class="reason">${esc(got.reason)}</div>` : ""}
+      ${got.error ? `<div class="reason">${esc(got.error)}</div>` : ""}
+      ${(got.listings || []).length ? `<table>${got.listings.map(l => `<tr><td class="${preStarts.has(l.start) ? "" : "diff"}">${esc(l.start)}${l.end ? " → " + esc(l.end) : ""}</td><td>${esc(l.title)}<br><span class="reason">${esc(l.location)}</span></td></tr>`).join("")}</table>` : ""}
+      ${got.schedule ? `<pre>${esc(JSON.stringify(got.schedule))}</pre>` : ""}
+      ${item.published.length ? `<div class="reason">Published rows: ${item.published.map(e => esc(e.title)).join("; ")}</div>` : ""}
+    </div>`;
+  const box = document.getElementById("listings");
+  const addRow = l => {
+    const div = document.createElement("div");
+    div.className = "listing";
+    div.innerHTML = `<input class="title" type="text" placeholder="Title" value="${esc(l.title)}">
+      <input class="start" type="text" placeholder="Start" value="${esc(l.start)}">
+      <input class="end" type="text" placeholder="End (optional)" value="${esc(l.end)}">
+      <input class="loc" type="text" placeholder="Location" value="${esc(l.location)}">
+      <button class="x">remove</button>`;
+    div.querySelector(".x").onclick = () => div.remove();
+    box.append(div);
+  };
+  (label.listings || []).forEach(addRow);
+  document.getElementById("add").onclick = () => addRow({});
+  document.getElementById("save").onclick = save;
+  const clear = document.getElementById("clear");
+  if (clear) clear.onclick = () => post({source_key: item.source_key, clear: true}, null);
+}
+
+function readForm() {
+  const val = id => document.getElementById(id).value;
+  let schedule = null;
+  if (val("schedule").trim()) schedule = JSON.parse(val("schedule"));
+  return {
+    kind: val("kind"),
+    also_ok: [...document.querySelectorAll("input[name=also]:checked")].map(i => i.value),
+    listings: [...document.querySelectorAll(".listing")].map(d => ({
+      title: d.querySelector(".title").value.trim(), start: d.querySelector(".start").value.trim(),
+      end: d.querySelector(".end").value.trim() || null, location: d.querySelector(".loc").value.trim(),
+    })).filter(l => l.start),
+    schedule,
+    flags: [...document.querySelectorAll("input[name=flag]:checked")].map(i => i.value),
+    confidence: val("confidence"), notes: val("notes").trim(),
+  };
+}
+
+async function save() {
+  let label;
+  try { label = readForm(); } catch (e) { document.getElementById("status").textContent = "Schedule isn't valid JSON."; return; }
+  await post({source_key: view[current].source_key, label}, label);
+}
+
+async function post(body) {
+  const status = document.getElementById("status");
+  const res = await fetch("/api/label", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const out = await res.json();
+  if (!res.ok) { status.textContent = out.error; return; }
+  const item = items.find(i => i.source_key === body.source_key);
+  item.label = out.label;
+  // In a queue that hides reviewed items, the next item slides into this slot.
+  if (!FILTERS[filter][1](item)) render(); else { current = Math.min(current + 1, view.length - 1); render(); }
+}
+
+document.getElementById("filters").onclick = e => {
+  const key = e.target.closest("button")?.dataset.filter;
+  if (key) { filter = key; current = 0; render(); }
+};
+document.getElementById("list").onclick = e => {
+  const li = e.target.closest("li");
+  if (li) { current = +li.dataset.i; render(); }
+};
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); save(); return; }
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === "j") { current = Math.min(current + 1, view.length - 1); render(); }
+  if (e.key === "k") { current = Math.max(current - 1, 0); render(); }
+});
+load();
+</script>
+</body>
+</html>
