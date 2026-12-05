@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Two faces (DESIGN.md, Typography). UI text is the device's own face: SF on
+/* Two faces. UI text is the device's own face: SF on
    Apple, Segoe on Windows, Roboto on Android, the quiet face Luma's lists read
    in. Bricolage is the brand's display face: the wordmark, page titles and the
    landing and About pages (.brand-type). */
@@ -12,7 +12,7 @@
   --font-body: var(--font-ui);
   --masthead-h: 56px;
 
-  /* Motion tokens (DESIGN.md, Motion): decelerating only, never ease-in.
+  /* Motion tokens: decelerating only, never ease-in.
      --ease-out is the soft ease-out-expo state changes use; --ease-drawer is
      the iOS sheet curve for parts that travel or grow (sheets, the filter
      capsule's back-to-top button and day echo). */
@@ -263,8 +263,8 @@ body {
   }
 }
 
-/* Liquid glass: the /events filter bar's floating capsule (DESIGN.md, Sticky
-   Filter Bar). Clear enough that the feed scrolling beneath shows through,
+/* Liquid glass: the /events filter bar's floating capsule (the one glass
+   surface in CSS). Clear enough that the feed scrolling beneath shows through,
    saturated so a flyer's colour carries into the bar. The ::before is the
    specular rim, bright along the top edge and fading down the sides, the way
    light catches the lip of a glass lens. The ink hairline keeps the capsule

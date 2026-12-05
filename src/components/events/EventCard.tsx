@@ -119,7 +119,7 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
   // cards hold the measured median height (207px mobile, 202px sm+, 178px
   // lg+); `auto` keeps each card's real height once it has rendered.
   // From lg the card is flat: a faint edge, no shadow, Luma's tighter inset
-  // (DESIGN.md, Event Card). Phones keep the resting lift.
+  //. Phones keep the resting lift.
   return (
     <Link
       ref={ref}

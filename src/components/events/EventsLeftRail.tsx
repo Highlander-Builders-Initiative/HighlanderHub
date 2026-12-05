@@ -28,7 +28,7 @@ export function EventsLeftRail({
 }: Props) {
   return (
     // No panel: the rails sit on the page, so the event cards are the only
-    // boxes on it (DESIGN.md, The One-Surface Rule).
+    // boxes on it.
     <div>
       <p className="px-3 pb-2 text-[0.75rem] font-medium text-muted">Topics</p>
 

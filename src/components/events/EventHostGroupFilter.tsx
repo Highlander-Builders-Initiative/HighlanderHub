@@ -18,7 +18,7 @@ type EventHostGroupFilterProps = {
 /**
  * Hosted by: who runs the event, from the account directory. At most one
  * group; choosing the selected one again clears it. Hosts are not a category,
- * so the selection is the neutral fill (DESIGN.md, The One Selected State).
+ * so the selection is the neutral fill.
  */
 export function EventHostGroupFilter({
   layout,

@@ -33,7 +33,7 @@ type EventFeedViewToggleProps = {
 /**
  * Cards / Compact switch for the feed, in the feed header: two icons, named
  * for screen readers and on hover. The same trackless shape and neutral
- * selected fill as the When control (the one selected state, DESIGN.md).
+ * selected fill as the When control.
  */
 export function EventFeedViewToggle({
   view,

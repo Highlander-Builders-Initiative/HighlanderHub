@@ -77,6 +77,8 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // AGENTS.md is ours; don't let `next dev` write its own block into it.
+  agentRules: false,
   reactStrictMode: true,
   // A leftover ~/package-lock.json makes Next infer the home folder as the
   // workspace root. Chunk URLs then include Documents/GitHub/HighlanderHub
