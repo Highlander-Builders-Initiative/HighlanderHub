@@ -342,8 +342,10 @@ def classify_content_kind(
     every donation line and audience note in a flyer's fine print, so it only
     supplies the price for a cause the title or description already names.
     """
-    title = (title or "").casefold()
-    text = f"{title} {description or ''}".casefold()
+    # The phrase rules below spell their spaces out, and captions double them.
+    title, description, ocr_text = (re.sub(r"[^\S\n]+", " ", value or "") for value in (title, description, ocr_text))
+    title = title.casefold()
+    text = f"{title} {description}".casefold()
     if assessed_kind in {"announcement", "uncertain"}:
         return "other"
     if assessed_kind is None and is_informational_notice(title, description, ocr_text):

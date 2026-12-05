@@ -162,7 +162,9 @@ def load_local_checkpoints() -> dict[str, dict[str, Any]]:
         log.warning("post checkpoints unreadable (%s); treating as empty", exc)
         return {}
     entries = saved.get("accounts") if isinstance(saved, dict) else None
-    return entries if isinstance(entries, dict) else {}
+    if not isinstance(entries, dict):
+        return {}
+    return {handle: entry for handle, entry in entries.items() if isinstance(entry, dict)}
 
 
 def write_local_checkpoints(checkpoints: dict[str, dict[str, Any]]) -> None:

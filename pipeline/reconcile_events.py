@@ -346,6 +346,21 @@ def _held_at(row: dict, occasion: set[str]) -> bool:
                for match in re.finditer(r'\s(?:at|@)\s', title))
 
 
+def _named_occasion(left: dict, right: dict) -> set[str]:
+    """The shorter title's distinctive words when the longer title names that occasion.
+
+    Empty when the longer title only adds its poster's own name, or when either
+    title places an activity of its own at the occasion. Titles of equal
+    length have no longer one, so both are read for that.
+    """
+    short, long = sorted((left, right), key=lambda row: len(_slot_title_words(row)))
+    words, other = _slot_title_words(short), _slot_title_words(long)
+    if (words <= other and not ((other - words) & _own_name_words(long))
+            and not _held_at(long, words) and not _held_at(short, other)):
+        return words
+    return set()
+
+
 def _same_slot_event(left: dict, right: dict, place: str) -> bool:
     """One occasion posted twice, identified by its exact start and end.
 
@@ -365,12 +380,7 @@ def _same_slot_event(left: dict, right: dict, place: str) -> bool:
         return False
     if _same_account(left, right):
         return place != 'conflicting' or _shared_venue(left, right)
-    if place != 'same':
-        return False
-    short, long = sorted((left, right), key=lambda row: len(_slot_title_words(row)))
-    words, other = _slot_title_words(short), _slot_title_words(long)
-    return bool(words and words <= other and not ((other - words) & _own_name_words(long))
-                and not _held_at(long, words))
+    return place == 'same' and bool(_named_occasion(left, right))
 
 
 def _unnumbered_repeat(left: dict, right: dict, place: str) -> bool:
@@ -461,10 +471,7 @@ def _same_multiday_span(left: dict, right: dict, place: str) -> bool:
             or start != _parse_instant(right.get('starts_at')) or end != _parse_instant(right.get('ends_at'))
             or _contradicting_titles(left, right)):
         return False
-    short, long = sorted((left, right), key=lambda row: len(_slot_title_words(row)))
-    words, other = _slot_title_words(short), _slot_title_words(long)
-    return bool(len(words) >= 2 and words <= other and not ((other - words) & _own_name_words(long))
-                and not _held_at(long, words))
+    return len(_named_occasion(left, right)) >= 2
 
 
 def _legacy_story(row: dict) -> bool:
@@ -1112,6 +1119,32 @@ class _CandidateIndex:
         return peers
 
 
+def _one_occasion_starts(timed: list[dict]) -> bool:
+    """Whether the start times these posts give all belong to one occasion.
+
+    A corrected deadline replaces its old date, a check-in time and its
+    departure are one outing, and a rescheduling moves the start. One such
+    pair ties its two starts together for every post that gives either, so a
+    reminder at the new time joins the group that holds the old one in the
+    same run instead of the next.
+    """
+    def one_occasion(a, b):
+        return _corrected_deadline(a, b) or _check_in_offset(a, b, _same_place(a, b)) or _rescheduled(a, b)
+    by_start = {}
+    for row in timed:
+        by_start.setdefault(_parse_instant(row.get('starts_at')), []).append(row)
+    tied, apart = set(list(by_start)[:1]), set(list(by_start)[1:])
+    while apart:
+        reached = {start for start in apart if any(
+            one_occasion(a, b) or one_occasion(b, a)
+            for known in tied for a in by_start[known] for b in by_start[start])}
+        if not reached:
+            return False
+        tied |= reached
+        apart -= reached
+    return True
+
+
 def plan(rows: list[dict], tombstones: list[dict] = (), *, now: datetime | None = None,
          reviews: Reviews = Reviews()) -> tuple[list[dict], set[str], dict[str, str]]:
     """Return canonical updates, removed IDs and duplicate-to-canonical mappings.
@@ -1174,13 +1207,8 @@ def plan(rows: list[dict], tombstones: list[dict] = (), *, now: datetime | None 
         if _summary_group_conflict(joined) or reviews.judged_distinct(joined):
             matches = []
         # Two related date-only teasers must not bridge incompatible sessions.
-        # A corrected deadline replaces its old date rather than bridging it,
-        # and a check-in time and its departure are one outing.
         timed = [r for r in [row, *(r for group in matches for r in group)] if not _untimed(r)]
-        if len({_parse_instant(r.get('starts_at')) for r in timed}) > 1 and not all(
-                _corrected_deadline(a, b) or _check_in_offset(a, b, _same_place(a, b)) or _rescheduled(a, b)
-                for i, a in enumerate(timed) for b in timed[i + 1:]
-                if a.get('starts_at') != b.get('starts_at')):
+        if not _one_occasion_starts(timed):
             matches = []
         if matches:
             first = matches[0]
@@ -1195,7 +1223,7 @@ def plan(rows: list[dict], tombstones: list[dict] = (), *, now: datetime | None 
             group_order[id(group)] = position
             groups.append(group)
             group_for[row['id']] = group
-    for event_id, kept in forced.items():
+    for event_id, kept in sorted(forced.items()):
         next(group for group in groups if any(r['id'] == kept for r in group)).append(by_id[event_id])
     updates, tombstoned, replacements = [], set(), {}
     for group in groups:

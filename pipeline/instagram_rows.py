@@ -28,7 +28,7 @@ _RSVP_WAIVED_BEFORE = re.compile(
 _RSVP_WAIVED_AFTER = re.compile(
     r"\s*(?:(?:is|are)\s+)?(?:not\s+(?:required|needed|necessary|mandatory)|optional|unnecessary"
     r"|(?:appreciated|encouraged|recommended)\s*,?\s*but\s+not\s+required)\b", re.I)
-_CAPTION_URL = re.compile(r"https?://[^\s<>\"')\]]+|\b(?:tinyurl\.com|bit\.ly|forms\.gle)/[\w-]+", re.I)
+_CAPTION_URL = re.compile(r"https?://[^\s<>\"')\]\u200b-\u200f\u2060\ufeff]+|\b(?:tinyurl\.com|bit\.ly|forms\.gle)/[\w-]+", re.I)
 # A direct meeting link ("ucr.zoom.us/j/949...") is how to join, not a
 # registration; a Zoom webinar's /webinar/register/ page still is one.
 _MEETING_JOIN_URL = re.compile(r"https?://(?:[\w-]+\.)*zoom\.us/j/", re.I)

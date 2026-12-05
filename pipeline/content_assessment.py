@@ -20,6 +20,8 @@ from time import monotonic, sleep
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from event_dates import _WEEKDAY_PATTERN
+
 # Recorded for provenance; policy changes currently do not invalidate caches.
 VERSION = 11
 MAX_OCCURRENCES = 100
@@ -398,9 +400,7 @@ def _instant(value: Any) -> datetime:
 
 _WEEKDAY_NUMBERS = {name: number for number, name in enumerate(
     ("mon", "tue", "wed", "thu", "fri", "sat", "sun"))}
-_THIS_WEEKDAY = re.compile(
-    r"\bthis\s+(?:coming\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday"
-    r"|mon|tues?|wed|thur?s?|fri|sat|sun)\b", re.I)
+_THIS_WEEKDAY = re.compile(r"\bthis\s+(?:coming\s+)?(" + _WEEKDAY_PATTERN + r")\b", re.I)
 # A lineup scoped to one week: "this week", "the routes for the week". Not "the
 # week of Oct 5" (another week, dated on its own) or an academic "Week 3".
 _THIS_WEEK = re.compile(r"\b(?:this|for\s+the)\s+week\b(?!\s+of\b)(?!\s*\d)", re.I)
@@ -436,8 +436,7 @@ def _named_weekdays(text: str) -> set[int]:
     """Weekdays (0=Monday) the text names, with a two-day range filled in."""
     names = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
     printed = [names.index(m.group()[:3].lower()) for m in re.finditer(
-        r"\b(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)s?\b",
-        text, re.I)]
+        r"\b" + _WEEKDAY_PATTERN + r"s?\b", text, re.I)]
     supported = set(printed)
     if len(printed) == 2 and re.search(r"(?:-|–|—|\bto\b|\bthrough\b)\s*(?:\n\s*)?(?:mon|tue|wed|thu|fri|sat|sun)", text, re.I):
         supported |= {(printed[0] + i) % 7 for i in range((printed[1] - printed[0]) % 7 + 1)}
@@ -447,7 +446,8 @@ def _named_weekdays(text: str) -> set[int]:
 
 
 def _day_supported(day: date, text: str, source: dict, *, week_scoped: bool = False) -> bool:
-    from event_dates import evidence_dates, weekday_range_dates, _scan_printed_dates, _labeled_date, _OCR_DATE_RE, _MONTHS, _KOREAN_DATE_RE
+    from event_dates import (evidence_dates, weekday_range_dates, _scan_printed_dates, _labeled_date, _OCR_DATE_RE, _MONTHS,
+                             _MONTH_NAME_PATTERN, _KOREAN_DATE_RE)
 
     # Recognize ISO dates as well as human-readable flyer dates.
     iso_days = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)
@@ -497,7 +497,7 @@ def _day_supported(day: date, text: str, source: dict, *, week_scoped: bool = Fa
         # A range's trailing year applies to both endpoints. Unrelated years
         # elsewhere in a cited field (e.g. "since 1962") are not event years.
         range_pattern = (_OCR_DATE_RE.pattern + r"\s*(?:[-–—]|to|through|thru)\s*"
-                         r"(?:((?:" + "|".join(_MONTHS) + r"))\.?\s+)?"
+                         r"(?:(" + _MONTH_NAME_PATTERN + r")\.?\s+)?"
                          r"(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*((?:19|20)\d{2})\b")
         for match in re.finditer(range_pattern, text, re.I):
             month = _MONTHS[match[1].lower().rstrip('.')]
@@ -520,7 +520,7 @@ def _day_supported(day: date, text: str, source: dict, *, week_scoped: bool = Fa
                 except ValueError:
                     continue
             upcoming = min((c for c in candidates if c >= reference), default=None)
-            nearest = min(candidates, key=lambda c: abs((c - reference).days))
+            nearest = min(candidates, key=lambda c: abs((c - reference).days), default=None)
             return day in {upcoming, nearest}
         return True
     posted = source.get("posted_at")
@@ -569,18 +569,18 @@ def _publication_reference(source: dict) -> str:
 
 
 def _clock_supported(clock: time, text: str) -> bool:
-    from event_dates import _parse_ampm_time, _OCR_TIME_RANGE_RE, _OCR_COMPACT_TIME_RANGE_RE, time_range
+    from event_dates import _parse_ampm_time, compact_time_ranges, time_ranges
     clocks = set()
     for match in re.finditer(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap](?:\.?m)?)(?!\w)", text, re.I):
         hour, minute, meridiem = match.groups()
         clocks.add(_parse_ampm_time(hour, minute, meridiem.replace(".", "")[:1] + "m"))
-    for pattern in (_OCR_TIME_RANGE_RE, _OCR_COMPACT_TIME_RANGE_RE):
-        for match in pattern.finditer(text):
-            pair = time_range(match.group())
-            if pair:
-                clocks.update(pair)
+    for pair in time_ranges(text):
+        clocks.update(pair or ())
+    # "6:00-8:00 PM" shares its meridiem, so that "6:00" is not a 24-hour clock.
+    shared_meridiem = {match.start() for match in compact_time_ranges(text)}
     for match in re.finditer(r"\b(\d{1,2}):(\d{2})(?!\s*[ap](?:\.?m)?\b)\b", text, re.I):
-        clocks.add(tuple(map(int, match.groups())))
+        if match.start() not in shared_meridiem:
+            clocks.add(tuple(map(int, match.groups())))
     for word, value in (("noon", (12, 0)), ("midnight", (0, 0))):
         if re.search(rf"\b{word}\b", text, re.I):
             clocks.add(value)
@@ -613,11 +613,11 @@ def _check_location(location: str, cited: str) -> None:
                              "location with location_evidence=[] when the source names none")
 
 
-def _next_midnight(value: datetime) -> datetime:
-    """Midnight after `value`'s date, carrying that date's own UTC offset."""
-    following = datetime.combine(value.date() + timedelta(days=1), time(0))
+def _midnight(value: datetime, *, days_later: int) -> datetime:
+    """Midnight on or after `value`'s date, carrying that midnight's own UTC offset."""
+    midnight = datetime.combine(value.date() + timedelta(days=days_later), time(0))
     pacific = value.utcoffset() == value.replace(tzinfo=PACIFIC).utcoffset()
-    return following.replace(tzinfo=PACIFIC if pacific else value.tzinfo)
+    return midnight.replace(tzinfo=PACIFIC if pacific else value.tzinfo)
 
 
 def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) -> None:
@@ -636,11 +636,11 @@ def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) 
     # one reading: midnight on the first day, midnight after the last day.
     if item["all_day"]:
         if start.time() == time(23, 59, 59):
-            start = start.replace(hour=0, minute=0, second=0)
+            start = _midnight(start, days_later=0)
         if end is not None and end.time() == time(23, 59, 59):
-            end = _next_midnight(end)
+            end = _midnight(end, days_later=1)
         if end is None and start.time() == time(0):
-            end = _next_midnight(start)
+            end = _midnight(start, days_later=1)
     # Same-day midnight after an afternoon start denotes the following night
     # boundary. This convention is independent of origin; the date, clock and
     # duration checks below still require support in the cited source text.
@@ -696,7 +696,7 @@ def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) 
     # Do not resolve a caption/flyer disagreement by citing only one side or
     # dropping the clock. Multi-date/multi-range fields remain ambiguous and
     # cannot establish this narrowly identified single-session conflict.
-    from event_dates import evidence_dates, _OCR_TIME_RANGE_RE, _OCR_COMPACT_TIME_RANGE_RE, time_range
+    from event_dates import evidence_dates, time_ranges
     title_words = re.sub(r"\W+", " ", item["title"].casefold()).strip()
     # Flyers may omit an acronym prefix ('CRF Opportunities Workshop'). Keep
     # descriptive qualifiers: Biology and Chemistry Info Nights can differ.
@@ -711,8 +711,7 @@ def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) 
             named = re.sub(r"\W+", " ", fragment.casefold())
             if short_title not in named or evidence_dates(fragment) != {(start.month, start.day)}:
                 continue
-            ranges = {pair for pattern in (_OCR_TIME_RANGE_RE, _OCR_COMPACT_TIME_RANGE_RE)
-                      for match in pattern.finditer(fragment) if (pair := time_range(match.group()))}
+            ranges = set(time_ranges(fragment)) - {None}
             if len(ranges) == 1:
                 printed_ranges.update(ranges)
                 if field == "caption":

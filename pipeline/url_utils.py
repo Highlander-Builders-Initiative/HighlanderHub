@@ -2,18 +2,20 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 from urllib.parse import urlsplit
 
 
 _URL_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+\-.]*:", re.IGNORECASE)
-_HTTP_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
+_HTTP_URL_RE = re.compile(r"^https?://[^\s\x00-\x1f\x7f-\x9f]+$", re.IGNORECASE)
 
 
 def normalize_http_url(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
-    text = value.strip()
+    # A caption's zero-width space or direction mark is not part of its link.
+    text = "".join(c for c in value if unicodedata.category(c) != "Cf").strip()
     if not text:
         return None
     if text.startswith("//"):

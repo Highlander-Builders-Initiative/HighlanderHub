@@ -88,12 +88,12 @@ jobs:
             pipeline/constraints-security.txt
 
       - name: Install pipeline dependencies
-        run: pip install -r pipeline/requirements.txt -r pipeline/requirements-legacy.txt
+        run: pip install -r pipeline/requirements.txt -r pipeline/requirements-legacy.txt -r pipeline/requirements-test.txt
 
       - name: Audit Python dependencies
         run: |
           pip install pip-audit==2.10.1
-          pip-audit -r pipeline/requirements.txt -r pipeline/requirements-legacy.txt
+          pip-audit -r pipeline/requirements.txt -r pipeline/requirements-legacy.txt -r pipeline/requirements-test.txt
 
       - name: Pipeline unit tests
         working-directory: pipeline

@@ -42,3 +42,6 @@ supabase/.temp/
 
 # Pipeline runtime data (scraping state, repair reports, logs)
 pipeline/data/*
+
+# Hypothesis example database (property tests)
+.hypothesis/

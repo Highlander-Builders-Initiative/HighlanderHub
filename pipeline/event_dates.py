@@ -36,17 +36,22 @@ _MONTHS = {
     "december": 12,
 }
 
+# Names match ASCII letters only. Unicode case-insensitivity also accepts "ı",
+# "ſ" and the Kelvin sign, which str.lower() does not fold back to a key of
+# _MONTHS, so the lookup after a match would raise.
+_MONTH_NAME_PATTERN = "(?a:" + "|".join(_MONTHS) + ")"
+
 _OCR_DATE_RE = re.compile(
-    r"\b("
+    r"\b((?a:"
     r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
     r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?|tember)?|oct(?:ober)?|"
     r"nov(?:ember)?|dec(?:ember)?|oet"
-    r")(?:\.\s*|\s+)(\d{1,2})(?:st|nd|rd|th)?\b",
+    r"))(?:\.\s*|\s+)(\d{1,2})(?:st|nd|rd|th)?\b",
     re.IGNORECASE,
 )
 
 _OCR_DAY_MONTH_RE = re.compile(
-    r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(" + "|".join(_MONTHS) + r")\b",
+    r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(" + _MONTH_NAME_PATTERN + r")\b",
     re.IGNORECASE,
 )
 
@@ -61,11 +66,12 @@ _OCR_NUMERIC_RANGE_RE = re.compile(
     re.IGNORECASE,
 )
 
-_OCR_WEEKDAY_RE = re.compile(
-    r"\b(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|"
-    r"fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b",
-    re.IGNORECASE,
-)
+# Every spelling of a weekday, for each pattern that reads one. ASCII only, as
+# for month names: callers look the first three letters up after a match.
+_WEEKDAY_PATTERN = (r"(?a:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:r(?:s(?:day)?)?)?|"
+                   r"fri(?:day)?|sat(?:urday)?|sun(?:day)?)")
+
+_OCR_WEEKDAY_RE = re.compile(r"\b" + _WEEKDAY_PATTERN + r"\b", re.IGNORECASE)
 
 _OCR_CLOCK_TIME_RE = re.compile(
     r"\b\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?|\b\d{1,2}:\d{2}\b|\bnoon\b|\bmidnight\b",
@@ -301,18 +307,30 @@ def weekday_range_dates(text: str, *, year: int) -> dict[tuple[int, int], set[in
     """
     endpoint = (r"(" + _OCR_WEEKDAY_RE.pattern + r"),?\s+" + _OCR_DATE_RE.pattern
                 + r"(?:\s*,?\s*((?:19|20)\d{2})\b)?")
+    weekdays = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
     days: dict[tuple[int, int], set[int]] = {}
     for match in re.finditer(endpoint + r"\s*(?:[-–—]|to|through|thru)\s*" + endpoint, text, re.I):
         first_weekday, first_month, first_number, first_year, last_weekday, last_month, last_number, last_year = match.groups()
-        try:
-            first = date(int(first_year or last_year or year), _MONTHS[first_month.lower()], int(first_number))
-            last = date(int(last_year or first_year or year), _MONTHS[last_month.lower()], int(last_number))
-        except ValueError:
-            continue
-        weekdays = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-        if (not 0 <= (last - first).days <= 6
-                or weekdays[first.weekday()] != first_weekday[:3].lower()
-                or weekdays[last.weekday()] != last_weekday[:3].lower()):
+        # A range over New Year ("Wed, Dec 31 - Thu, Jan 1") spans two years;
+        # one printed year, or the candidate year, may belong to either end.
+        if first_year and last_year:
+            spans = [(int(first_year), int(last_year))]
+        elif first_year or last_year:
+            known = int(first_year or last_year)
+            spans = [(known, known), (known, known + 1) if first_year else (known - 1, known)]
+        else:
+            spans = [(year, year), (year, year + 1), (year - 1, year)]
+        for first_in, last_in in spans:
+            try:
+                first = date(first_in, _MONTHS[first_month.lower()], int(first_number))
+                last = date(last_in, _MONTHS[last_month.lower()], int(last_number))
+            except ValueError:
+                continue
+            if (0 <= (last - first).days <= 6
+                    and weekdays[first.weekday()] == first_weekday[:3].lower()
+                    and weekdays[last.weekday()] == last_weekday[:3].lower()):
+                break
+        else:
             continue
         for offset in range((last - first).days + 1):
             day = first + timedelta(days=offset)
@@ -342,18 +360,24 @@ def _parse_ampm_time(
     return hour_value, minute_value
 
 
-def time_range(ocr_text: str) -> tuple[tuple[int, int], tuple[int, int]] | None:
-    full_matches = list(_OCR_TIME_RANGE_RE.finditer(ocr_text))
-    compact_matches = list(_OCR_COMPACT_TIME_RANGE_RE.finditer(ocr_text))
-    if len(full_matches) + len(compact_matches) != 1:
-        return None
+def compact_time_ranges(text: str) -> list[re.Match]:
+    """Ranges that print one meridiem for both clocks ("6-8pm", "6:00-8:00 PM").
 
-    if full_matches:
-        match = full_matches[0]
-        start = _parse_ampm_time(match.group(1), match.group(2), match.group(3))
-        end = _parse_ampm_time(match.group(4), match.group(5), match.group(6))
-    else:
-        match = compact_matches[0]
+    A day of the month before a dash is not a clock: "Oct 12 - 6pm" prints
+    one time.
+    """
+    days = {match.start(2) for match in _OCR_DATE_RE.finditer(text)}
+    return [match for match in _OCR_COMPACT_TIME_RANGE_RE.finditer(text)
+            if match.group(2) or match.start(1) not in days]
+
+
+def time_ranges(text: str) -> list[tuple[tuple[int, int], tuple[int, int]] | None]:
+    """Each clock range the text prints, or None where its clocks are invalid."""
+    ranges = []
+    for match in _OCR_TIME_RANGE_RE.finditer(text):
+        ranges.append((_parse_ampm_time(match.group(1), match.group(2), match.group(3)),
+                       _parse_ampm_time(match.group(4), match.group(5), match.group(6))))
+    for match in compact_time_ranges(text):
         start = _parse_ampm_time(match.group(1), match.group(2), match.group(5))
         end = _parse_ampm_time(match.group(3), match.group(4), match.group(5))
         # The printed meridiem belongs to the end. A start that would come
@@ -361,9 +385,13 @@ def time_range(ocr_text: str) -> tuple[tuple[int, int], tuple[int, int]] | None:
         # at 10 AM, and "11-1AM" at 11 PM.
         if start is not None and end is not None and start > end:
             start = ((start[0] + 12) % 24, start[1])
-    if start is None or end is None:
-        return None
-    return start, end
+        ranges.append((start, end))
+    return [None if None in pair else pair for pair in ranges]
+
+
+def time_range(ocr_text: str) -> tuple[tuple[int, int], tuple[int, int]] | None:
+    ranges = time_ranges(ocr_text)
+    return ranges[0] if len(ranges) == 1 else None
 
 
 def midnight_end(ocr_text: Any, starts_at: str, ends_at: str | None) -> str | None:
