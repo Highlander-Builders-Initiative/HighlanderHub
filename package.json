@@ -12,6 +12,7 @@
     "generate:rows": "node scripts/generate-row-types.mjs",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
     "predev": "node scripts/generate-public-clubs.mjs",
     "prebuild": "node scripts/generate-public-clubs.mjs",
     "pretest:unit": "node scripts/generate-public-clubs.mjs"

@@ -19,6 +19,11 @@ test("online-only locations are recognized", () => {
     "Zoom (link in bio)",
     "https://ucr.zoom.us/j/99083385403",
     "TBA or Zoom (Meeting ID: 945 1184 9309, Passcode: 071610)",
+    // "on" is filler, not a venue: five agents tagging online events hit this.
+    "on Zoom",
+    "On Discord",
+    "live on YouTube",
+    "Meeting on Zoom (link in bio)",
   ]) {
     assert.equal(isOnlineLocation(location), true, location);
   }

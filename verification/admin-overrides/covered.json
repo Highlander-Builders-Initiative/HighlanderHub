@@ -1,0 +1,70 @@
+{
+  "sql reconcile_source_assessments": {
+    "where": "supabase/migrations/20261125000000_follow_up_posts.sql",
+    "sha256": "b362247641a9e43b0831266e6ceacfd78a9151f625af2478b37afe776f4a2464"
+  },
+  "sql remap_assessed_event_sources": {
+    "where": "supabase/migrations/20261204000000_admin_decisions_under_publication_lock.sql",
+    "sha256": "076a9e07bc44f29922d10d2ad97976854a21f8bbf1ad3436a163def415919141"
+  },
+  "sql delete_event": {
+    "where": "supabase/migrations/20261204000000_admin_decisions_under_publication_lock.sql",
+    "sha256": "4c353323f68d2f7155e8e086154b1177720b285caf11a27bec79598a64d31d80"
+  },
+  "sql mark_events_different": {
+    "where": "supabase/migrations/20261204000000_admin_decisions_under_publication_lock.sql",
+    "sha256": "b0e86ee5332e95a3ec29e25b3025823a271513c89fee1cadc6e6106e3ee00206"
+  },
+  "sql set_updated_at": {
+    "where": "supabase/migrations/20260513073310_init_schema.sql",
+    "sha256": "e0f8342addff6d3ce6a3816995db6aba3e391618d3eae843a18c4bc4682de1ea"
+  },
+  "py reconcile_events.main": {
+    "where": "pipeline/reconcile_events.py",
+    "sha256": "0d1a39bea51b5dd553b197a06c50fda350bdbc18766464d219e13909519dce53"
+  },
+  "py reconcile_events.plan": {
+    "where": "pipeline/reconcile_events.py",
+    "sha256": "9250128837802b69a9fbaff8be3dacedbc73ee1e5278755277fcf370b472c2f1"
+  },
+  "py reconcile_events.Reviews": {
+    "where": "pipeline/reconcile_events.py",
+    "sha256": "f35f7d538327b077680471a031ccb47c22bf2b9e65e4003595afc7fc73eb9d92"
+  },
+  "py reconcile_events.load_reviews": {
+    "where": "pipeline/reconcile_events.py",
+    "sha256": "473fb7a788f5b2953fad38b42e6011f71030574df4a5e6cdaae2141f86f9d384"
+  },
+  "py db.get_event_rows": {
+    "where": "pipeline/db.py",
+    "sha256": "2c3e05abaff8c2aebacdc575ced127828fcd8488743279984a0eac19de0c8eb8"
+  },
+  "py db.get_duplicate_reviews": {
+    "where": "pipeline/db.py",
+    "sha256": "abceec73db97fbbe948ce1691c52e7bc135776ccea7faa835f33c23824320663"
+  },
+  "py db.get_deleted_event_ids": {
+    "where": "pipeline/db.py",
+    "sha256": "ad6487c444058737dda9c63efc73dd0ef584f959bccb5e8d714ca308c72d0a16"
+  },
+  "py assessed_events.publish": {
+    "where": "pipeline/assessed_events.py",
+    "sha256": "d70eb631399cf6d2ee0d53bb36418088a492f3717587b8a79c29ae1f7e71b811"
+  },
+  "ts actions.updateEvent": {
+    "where": "src/app/admin/actions.ts",
+    "sha256": "17d0d93c48fe49e07df87cef5845f1dacadaea3a7a91d0bdb518c2966304010c"
+  },
+  "ts actions.deleteEvent": {
+    "where": "src/app/admin/actions.ts",
+    "sha256": "897f538cc8449030ba237e4a86759a07a92053322113c18b3453d6308690afc5"
+  },
+  "ts actions.markEventsDifferent": {
+    "where": "src/app/admin/actions.ts",
+    "sha256": "2219e8695a17ee9dca2ac520a4ad5793675dcb33c8aeb82fc014ee277a1a405a"
+  },
+  "yml scrape concurrency": {
+    "where": ".github/workflows/scrape.yml",
+    "sha256": "896bc2e347ccd825ac946acbcdb1ffd6d94656a972d2188d3e7de21ac785b5b9"
+  }
+}
