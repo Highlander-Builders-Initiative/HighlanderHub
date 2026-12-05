@@ -40,8 +40,12 @@ test("updateEvent validates allowlist before DB write", () => {
   assert.doesNotMatch(actionsTs, /updatedFields: any/);
 });
 
-test("deleteEvent records tombstone before deleting event row", () => {
-  assert.match(actionsTs, /\.from\("deleted_events"\)/);
-  assert.match(actionsTs, /\.upsert\(\{\s*event_id: eventId,/);
-  assert.match(actionsTs, /\.from\("events"\)\s*\.delete\(\)\s*\.eq\("id", eventId\)/);
+test("deleteEvent tombstones and deletes in one locked transaction", () => {
+  assert.match(actionsTs, /\.rpc\("delete_event", \{ target_id: eventId \}\)/);
+  assert.doesNotMatch(actionsTs, /\.from\("deleted_events"\)/);
+});
+
+test("markEventsDifferent saves the decision under the publication lock", () => {
+  assert.match(actionsTs, /\.rpc\("mark_events_different", \{/);
+  assert.doesNotMatch(actionsTs, /\.from\("event_duplicate_reviews"\)/);
 });

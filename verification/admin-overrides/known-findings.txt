@@ -1,0 +1,2 @@
+# Properties the current code breaks. One per line: name, then why.
+# Remove a line once the fix lands and check.sh reports the property passes.

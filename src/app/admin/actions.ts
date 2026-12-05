@@ -132,30 +132,16 @@ export async function updateEvent(eventId: string, updatedFields: unknown) {
 }
 
 /**
- * Deletes a live event from the bulletin.
+ * Deletes a live event from the bulletin. The tombstone and the delete happen
+ * in one transaction under the pipeline's publication lock, so an import in
+ * progress cannot recreate the event.
  */
 export async function deleteEvent(eventId: string) {
   await requireAdmin();
 
   if (!isEventId(eventId)) return { success: false, error: "Invalid event ID." };
 
-  const supabase = getAdminSupabase();
-
-  const { error: tombstoneError } = await supabase
-    .from("deleted_events")
-    .upsert({ event_id: eventId, deleted_at: new Date().toISOString() });
-
-  if (tombstoneError) {
-    return {
-      success: false,
-      error: `Failed to mark event as deleted: ${tombstoneError.message}`,
-    };
-  }
-
-  const { error } = await supabase
-    .from("events")
-    .delete()
-    .eq("id", eventId);
+  const { error } = await getAdminSupabase().rpc("delete_event", { target_id: eventId });
 
   if (error) {
     return { success: false, error: `Failed to delete event: ${error.message}` };
@@ -262,31 +248,20 @@ export async function mergeDuplicateEvents(
 
 /**
  * Records that a flagged pair are different events. Both listings stay, and
- * reconciliation will neither merge them nor flag them again.
+ * reconciliation will neither merge them nor flag them again. The decision is
+ * saved under the pipeline's publication lock, so a merge reconciliation
+ * planned before it cannot go ahead after it.
  */
 export async function markEventsDifferent(firstId: string, secondId: string) {
   await requireAdmin();
 
   const pair = await loadDuplicatePair(firstId, secondId);
   if (!pair.ok) return { success: false, error: pair.error };
-  // The queue orders each pair by code point, as the pipeline does.
-  const [a, b] =
-    pair.first.id < pair.second.id ? [pair.first, pair.second] : [pair.second, pair.first];
 
-  const { error } = await getAdminSupabase()
-    .from("event_duplicate_reviews")
-    .upsert(
-      {
-        event_id: a.id,
-        other_event_id: b.id,
-        status: "different",
-        kept_event_id: null,
-        event_snapshot: a,
-        other_snapshot: b,
-        decided_at: new Date().toISOString(),
-      },
-      { onConflict: "event_id,other_event_id" }
-    );
+  const { error } = await getAdminSupabase().rpc("mark_events_different", {
+    first_id: pair.first.id,
+    second_id: pair.second.id,
+  });
   if (error) {
     return { success: false, error: `Failed to save the decision: ${error.message}` };
   }
