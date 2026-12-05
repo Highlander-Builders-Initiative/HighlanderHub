@@ -23,7 +23,7 @@ import type { CampusEvent } from "@/types/event";
  * button), a tighter grid, and an action bar that sticks to the panel instead
  * of the viewport.
  *
- * It reads in the feed's language (DESIGN.md, Event Detail): flat canvas, no
+ * It reads in the feed's language: flat canvas, no
  * boxes inside the panel, the card's "By" line with club pictures, and when /
  * where as icon rows. Phones get their own single-column order: flyer, title,
  * host, when/where, description. The desktop rail (the flyer) is hidden below
@@ -209,7 +209,7 @@ export function EventDetailView({
   return (
     <>
       {/* No flyer-colored wash behind the header: the panel is flat canvas,
-          like the feed (DESIGN.md, Meaning-Carrying: no mood-color washes). */}
+          like the feed. */}
       <div
         className={
           isModal ? EVENT_MODAL_CONTAINER_CLASS : EVENT_DETAIL_CONTAINER_CLASS
