@@ -360,24 +360,15 @@
    },
    "published": [],
    "prelabel": {
-    "kind": "activity",
+    "kind": "announcement",
     "also_ok": [],
-    "listings": [
-     {
-      "title": "NCGA Collegiate Grappling Open Mat",
-      "start": "2026-10-03 13:00",
-      "end": null,
-      "location": "10th Planet Covina, 1024 N Citrus Avenue"
-     }
-    ],
+    "listings": [],
     "schedule": null,
-    "flags": [
-     "far_from_campus"
-    ],
+    "flags": [],
     "confidence": "medium",
-    "notes": "Open mat Sat Oct 3 1 PM in Covina for NCGA schools and members; UCR (Highlanders, @ucrbjj) is an NCGA program so UCR students can attend; held ~35 mi from campus.",
+    "notes": "Open mat Sat Oct 3 1 PM in Covina run by NCGA for its member schools; the text names no UCR group hosting, competing or taking a group, so an off-campus event with no UCR group drops.",
     "labeled_by": "claude-opus-5-5 (blind pre-label, rechecked against the listing rule)",
-    "recheck_note": "Flag not_for_ucr -> far_from_campus (renamed rule); listing stands since NCGA membership is open to UCR students via the club, so the audience rule does not drop it."
+    "recheck_note": "Activity -> announcement under the 2026-12 off-campus rule: the earlier keep rested on @ucrbjj being an NCGA program, which is account identity the prompt cannot see."
    },
    "label": null
   },
@@ -2445,24 +2436,15 @@
    },
    "published": [],
    "prelabel": {
-    "kind": "activity",
+    "kind": "announcement",
     "also_ok": [],
-    "listings": [
-     {
-      "title": "CalCUPA Training Conference Student Day",
-      "start": "2027-03-17",
-      "end": null,
-      "location": "Hyatt Regency San Francisco Airport, 1333 Old Bayshore Hwy, Burlingame, CA 94010"
-     }
-    ],
+    "listings": [],
     "schedule": null,
-    "flags": [
-     "far_from_campus"
-    ],
-    "confidence": "medium",
-    "notes": "Conference student day Wed Mar 17 2027 in Burlingame, open to full-time science/environmental students with scholarships (no scholarship deadline printed); far from campus.",
+    "flags": [],
+    "confidence": "high",
+    "notes": "Conference student day Wed Mar 17 2027 in Burlingame with scholarships for full-time science/environmental students; no UCR group is hosting or taking a group, so an off-campus event with no UCR group drops.",
     "labeled_by": "claude-opus-5-5 (blind pre-label, rechecked against the listing rule)",
-    "recheck_note": "not_for_ucr -> far_from_campus and policy_question removed (guide: a conference far away passes and is flagged far_from_campus); confidence low->medium."
+    "recheck_note": "Activity -> announcement under the 2026-12 off-campus rule (far_from_campus no longer keeps an outside conference with no club trip)."
    },
    "label": null
   },
@@ -4443,24 +4425,15 @@
    },
    "published": [],
    "prelabel": {
-    "kind": "activity",
+    "kind": "announcement",
     "also_ok": [],
-    "listings": [
-     {
-      "title": "SGULive: Irvine",
-      "start": "2026-10-18 14:00",
-      "end": "2026-10-18 16:30",
-      "location": "Irvine Marriott, 18000 Von Karman Ave, Irvine, CA"
-     }
-    ],
+    "listings": [],
     "schedule": null,
-    "flags": [
-     "far_from_campus"
-    ],
+    "flags": [],
     "confidence": "high",
-    "notes": "Open in-person med-school info event Sun Oct 18 2-4:30 PM in Irvine, far from campus.",
+    "notes": "St. George's University recruitment event Sun Oct 18 2-4:30 PM in Irvine; no UCR group is hosting or taking a group, so an off-campus event with no UCR group drops.",
     "labeled_by": "claude-opus-5-5 (blind pre-label, rechecked against the listing rule)",
-    "recheck_note": "Flag not_for_ucr -> far_from_campus (renamed rule); listing unchanged."
+    "recheck_note": "Activity -> announcement under the 2026-12 off-campus rule (far_from_campus no longer keeps an outside event with no club involvement)."
    },
    "label": null
   },
