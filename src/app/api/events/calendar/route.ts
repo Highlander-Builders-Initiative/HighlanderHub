@@ -22,9 +22,10 @@ function readDayKey(value: string | null, fallback: string): string {
 }
 
 export async function GET(request: Request) {
+  const startedAt = new Date();
   const { searchParams } = new URL(request.url);
   const defaultRange = pacificCalendarGridRange(
-    startOfPacificMonthKey(pacificTodayKey())
+    startOfPacificMonthKey(pacificTodayKey(startedAt))
   );
   const startDayKey = readDayKey(searchParams.get("start"), defaultRange.start);
   const endDayKey = readDayKey(searchParams.get("end"), defaultRange.end);
@@ -39,6 +40,6 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     { events, count: events.length },
-    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE) } }
+    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE, new Date(), startedAt) } }
   );
 }

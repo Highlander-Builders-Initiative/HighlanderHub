@@ -22,6 +22,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const startedAt = new Date();
   const { id } = await params;
   const event = await getEventById(id);
   if (!event) {
@@ -35,7 +36,7 @@ export async function GET(
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="${slugify(event.title)}.ics"`,
-      "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE),
+      "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE, new Date(), startedAt),
     },
   });
 }

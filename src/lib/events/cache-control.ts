@@ -22,14 +22,19 @@ export const PUBLIC_API_CACHE: CachePolicy = { browser: 60, cdn: 300, stale: 0 }
 
 /**
  * The Cache-Control for a response built from public event reads. Nothing is
- * kept past the next Pacific midnight: a feed read by day (Today, This week)
- * or that drops events once they end must not be served on the next day.
+ * kept past the Pacific midnight of the day the response was built on (`builtAt`):
+ * a feed read by day (Today, This week) or that drops events once they end must
+ * not be served on the next day, even if the request itself straddled midnight.
  */
-export function eventsCacheControl(policy: CachePolicy, now = new Date()): string {
-  const left = Math.max(
-    0,
-    Math.floor((startOfNextPacificDay(now).getTime() - now.getTime()) / 1000)
+export function eventsCacheControl(
+  policy: CachePolicy,
+  now = new Date(),
+  builtAt = now
+): string {
+  const left = Math.floor(
+    (startOfNextPacificDay(builtAt).getTime() - now.getTime()) / 1000
   );
+  if (left <= 0) return NO_STORE_CACHE_CONTROL;
   const cdn = Math.min(policy.cdn, left);
   const stale = Math.min(policy.stale, left - cdn);
   return `public, max-age=${Math.min(policy.browser, left)}, s-maxage=${cdn}${

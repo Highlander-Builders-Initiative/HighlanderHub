@@ -48,6 +48,7 @@ test("feed order keeps Postgres's microsecond precision", async () => {
     event("x", "2026-05-25T18:00:00Z"),
     event("x", "2026-05-25T11:00:00.000000-07:00")
   ), 0);
-  // Ids tie-break by the database's (ICU) collation, not code units.
+  // Ids tie-break by explicit en-US ICU collation (matching production Postgres).
   assert.ok(compareFeedOrder(event("event-a", "2026-05-25T18:00:00Z"), event("Event-B", "2026-05-25T18:00:00Z")) < 0);
+  assert.ok(compareFeedOrder(event("ig_org_event_p1", "2026-05-25T18:00:00Z"), event("ig_org.event_p1", "2026-05-25T18:00:00Z")) < 0);
 });

@@ -318,7 +318,38 @@ test('a page resumes strictly after its cursor when the boundary row is gone', (
   assert.deepEqual(events.paginateEvents(close, 1, { sortAt: close[0].sortAt, id: 'event-b' }).events.map(row => row.id), ['event-a']);
 });
 
-test('nothing built from event reads is kept past the next Pacific midnight', async () => {
+test('punctuation-bearing tied ids page without skipping even if SQL returns C-collation order', async t => {
+  const tied = '2099-05-25T18:00:00+00:00';
+  // Simulate Postgres C collation returning "-" < "." < "_"; getUpcomingEvents
+  // normalizes to compareFeedOrder (en-US ICU) so cursors never skip tied rows.
+  const rows = [
+    { ...source[0], id: 'ig_org-event_p1', starts_at: tied, ends_at: null, sort_at: tied },
+    { ...source[1], id: 'ig_org.event_p1', starts_at: tied, ends_at: null, sort_at: tied },
+    { ...source[2], id: 'ig_org_event_p1', starts_at: tied, ends_at: null, sort_at: tied },
+  ];
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const params = new URL(input).searchParams;
+    if (params.get('select') === 'updated_at') {
+      return new Response(JSON.stringify([{ updated_at: '2026-11-05T00:00:00+00:00' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'Content-Range': `0-0/${rows.length}` },
+      });
+    }
+    return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2099-05-25T12:00:00Z') });
+  const seen = [];
+  let after = null;
+  for (let i = 0; i < 4; i += 1) {
+    const page = await events.getEventsPage({ limit: 1, after });
+    seen.push(...page.events.map(row => row.id));
+    if (!page.hasMore) break;
+    after = page.cursor;
+  }
+  assert.deepEqual(seen, ['ig_org_event_p1', 'ig_org-event_p1', 'ig_org.event_p1']);
+});
+
+test('nothing built from event reads is kept past the next Pacific midnight', async t => {
   const { eventsCacheControl, SITE_EVENTS_CACHE, PUBLIC_API_CACHE } = await importTsModule('src/lib/events/cache-control.ts');
   const at = (iso) => new Date(iso);
   // 11:59:00 PM PDT: a minute left, so a Today read cannot outlive the day.
@@ -330,4 +361,25 @@ test('nothing built from event reads is kept past the next Pacific midnight', as
   assert.equal(eventsCacheControl(PUBLIC_API_CACHE, at('2026-11-02T07:58:00Z')), 'public, max-age=60, s-maxage=120');
   // 11:58 PM PDT on March 8, 2026, the day the clocks sprang forward: midnight is 07:00Z.
   assert.equal(eventsCacheControl(PUBLIC_API_CACHE, at('2026-03-09T06:58:00Z')), 'public, max-age=60, s-maxage=120');
+  // A request started just before Pacific midnight that finishes after it must not be cached.
+  assert.equal(
+    eventsCacheControl(SITE_EVENTS_CACHE, at('2026-09-28T07:00:00.200Z'), at('2026-09-28T06:59:59.800Z')),
+    'no-store'
+  );
+  // End-to-end on /api/events?when=today straddling midnight: returns no-store.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2099-05-26T06:59:59.800Z') });
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const params = new URL(input).searchParams;
+    if (params.get('select') === 'updated_at') {
+      return new Response(JSON.stringify([{ updated_at: '2026-11-05T00:00:00+00:00' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/1' },
+      });
+    }
+    // Cross Pacific midnight (07:00:00Z PDT) while the read is in flight.
+    t.mock.timers.setTime(Date.parse('2099-05-26T07:00:00.200Z'));
+    return new Response(JSON.stringify([source[0]]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const straddled = await eventsRoute.GET(new Request('https://hub.test/api/events?when=today'));
+  assert.equal(straddled.headers.get('cache-control'), 'no-store');
 });

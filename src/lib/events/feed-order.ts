@@ -15,10 +15,13 @@ export function sortAtMicros(sortAt: string): number {
 }
 
 /**
- * The feed's order, `order by sort_at, id`: ids tie-break with localeCompare,
- * which matches production's ICU collation.
+ * The feed's canonical order: microsecond `sortAt`, then `id` under explicit
+ * `en-US` ICU collation (matching production Postgres, verified against live
+ * ids in tests/properties.test.mjs, without depending on host locale). Public
+ * reads sort by this comparator before in-memory pagination so any database
+ * collation (including `C` in local tests) stays consistent with cursors.
  */
 export function compareFeedOrder(a: EventFeedCursor, b: EventFeedCursor): number {
   const byTime = sortAtMicros(a.sortAt) - sortAtMicros(b.sortAt);
-  return byTime === 0 ? a.id.localeCompare(b.id) : byTime;
+  return byTime === 0 ? a.id.localeCompare(b.id, "en-US") : byTime;
 }

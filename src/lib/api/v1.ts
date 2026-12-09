@@ -71,9 +71,12 @@ export class ApiError extends Error {
 }
 
 /** CDN-cached for five minutes, as /developers documents; see PUBLIC_API_CACHE. */
-export function apiJson(body: unknown): Response {
+export function apiJson(body: unknown, builtAt?: Date): Response {
+  const now = new Date();
   return Response.json(body, {
-    headers: { "Cache-Control": eventsCacheControl(PUBLIC_API_CACHE) },
+    headers: {
+      "Cache-Control": eventsCacheControl(PUBLIC_API_CACHE, now, builtAt ?? now),
+    },
   });
 }
 

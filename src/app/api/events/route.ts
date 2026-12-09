@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { EVENTS_PAGE_SIZE, getEventsPage } from "@/lib/events";
 import { readEventFeedQuery } from "@/components/events/events-filters";
+import { pacificTodayKey } from "@/lib/dates";
 import {
   NO_STORE_CACHE_CONTROL,
   SITE_EVENTS_CACHE,
@@ -30,10 +31,12 @@ export async function GET(request: Request) {
       { status: 400, headers: { "Cache-Control": NO_STORE_CACHE_CONTROL } }
     );
   }
+  const startedAt = new Date();
   const limit = readPositiveInt(searchParams.get("limit"), EVENTS_PAGE_SIZE);
   const page = await getEventsPage({
     after: sortAt && id ? { sortAt, id } : null,
     limit,
+    todayKey: pacificTodayKey(startedAt),
     ...readEventFeedQuery((key) => searchParams.get(key)),
   });
 
@@ -44,6 +47,6 @@ export async function GET(request: Request) {
       hasMore: page.hasMore,
       cursor: page.cursor,
     },
-    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE) } }
+    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE, new Date(), startedAt) } }
   );
 }

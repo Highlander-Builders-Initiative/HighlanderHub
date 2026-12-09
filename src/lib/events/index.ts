@@ -365,7 +365,7 @@ export const getUpcomingEvents = cache(async function getUpcomingEvents(): Promi
     }
     after = toCursor(batch.at(-1), after);
   }
-  return withoutEnded(events);
+  return withoutEnded(events).sort(compareFeedOrder);
 });
 
 /**

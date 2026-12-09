@@ -75,6 +75,7 @@ export function EventFlyerImage({
   const shownKey = `${sizes ?? width ?? ""} ${src}`;
   const fadesIn = useFadesIn(shownKey);
   const [shownSrc, setShownSrc] = useState<string | null>(null);
+  const [trackedSrc, setTrackedSrc] = useState(src);
   // The optimizer can refuse a flyer the host still serves (Vercel answers 402
   // once the plan's transformations run out), so retry the original once.
   const [optimizerFailedSrc, setOptimizerFailedSrc] = useState<string | null>(
@@ -83,6 +84,13 @@ export function EventFlyerImage({
   // Our flyer route can fail too (a 503 while storage is unreachable from
   // the server); the browser then tries storage itself, once.
   const [proxyFailedSrc, setProxyFailedSrc] = useState<string | null>(null);
+  // Clear prior failure markers whenever `src` changes so returning to an
+  // earlier source (`A -> B -> A`) gets a fresh retry sequence.
+  if (trackedSrc !== src) {
+    setTrackedSrc(src);
+    if (optimizerFailedSrc !== null) setOptimizerFailedSrc(null);
+    if (proxyFailedSrc !== null) setProxyFailedSrc(null);
+  }
   const previewSrc = useSyncExternalStore(
     subscribe,
     () => loadedFlyers.get(src) ?? null,
