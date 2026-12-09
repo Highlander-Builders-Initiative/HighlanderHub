@@ -1,4 +1,4 @@
-"""The shadow duplicate scorer: its shipped model, and that it only reports."""
+"""The duplicate scorer: its shipped model, its decisions, and its report on admin decisions."""
 import copy
 import json
 import logging
@@ -21,7 +21,7 @@ DATA = json.loads((Path(__file__).parent / 'fixtures/duplicate-scorer-pairs.json
 ROWS, CORPUS = DATA['rows'], DATA['corpus']
 MODEL = scorer.Scorer()
 # The same weights, too cautious to merge or dismiss anything.
-UNDECIDED = scorer.Scorer(MODEL.model | {'merge_at': 1.1, 'dismiss_below': 0.0})
+UNDECIDED = scorer.Scorer(MODEL.model | {'merge_at': 1.1, 'dismiss_below': 0.0, 'by_kind': {}})
 NOW = datetime(2026, 11, 13, 22, tzinfo=timezone.utc)
 
 
@@ -54,15 +54,16 @@ class ShippedModelTests(unittest.TestCase):
         for labelled in DATA['pairs']:
             left, right = pair(labelled['a'], labelled['b'])
             if labelled['label'] in verdicts and labelled['source'] != 'rules':
-                verdicts[labelled['label']].append(MODEL.verdict(MODEL.score(left, right, CORPUS)))
-        self.assertNotIn('merge', verdicts['different'])
-        # Most unrelated pairs leave the queue, and almost no duplicate does.
-        self.assertGreater(verdicts['different'].count('dismiss'), 0.8 * len(verdicts['different']))
-        self.assertLessEqual(verdicts['duplicate'].count('dismiss'), 2)
-        # The merge threshold is deliberately timid until admin decisions back
-        # it: most duplicates still go to a person.
-        self.assertGreaterEqual(verdicts['duplicate'].count('merge'), 5)
-        self.assertGreater(verdicts['duplicate'].count('review'), 0.7 * len(verdicts['duplicate']))
+                verdicts[labelled['label']].append(MODEL.verdict(MODEL.score(left, right, CORPUS),
+                                                                 left.get('content_kind')))
+        # Merging trades a rare wrong merge for an empty queue (FALSE_MERGE_COST
+        # in train_duplicate_scorer.py); retraining may not add to the five it
+        # makes here. Dismissing must never cross a label.
+        self.assertLessEqual(verdicts['different'].count('merge'), 5)
+        self.assertNotIn('dismiss', verdicts['duplicate'])
+        # Most unrelated pairs are kept apart unasked.
+        self.assertGreater(verdicts['different'].count('dismiss'), 0.7 * len(verdicts['different']))
+        self.assertGreaterEqual(verdicts['duplicate'].count('merge'), 20)
 
     def test_known_pairs_land_where_a_person_would_put_them(self):
         self.assertEqual('merge', MODEL.verdict(MODEL.score(titled(*CARDS[0]), titled(*CARDS[1]), CORPUS)))
@@ -106,6 +107,43 @@ class ShippedModelTests(unittest.TestCase):
                                       {'id': '2', 'host_handle': 'ucrlibrelab', 'host': 'LIBRE Lab at UCR'}])
         self.assertEqual({'lab': 2, 'scdn': 1, 'libre': 1, 'scdnlabucr': 1, 'ucrlibrelab': 1}, hosts['hosts'])
 
+    def test_captions_that_share_rare_words_read_alike(self):
+        offering = 'Join us to build an ofrenda for Dia de los Muertos with pan dulce'
+        left = listing('Ofrenda Night', 'chicanx', 'Chicanx Union', description=offering)
+        right = listing('Día de los Muertos', 'csp_ucr', 'Chicano Student Programs',
+                        description='Bring a photo for the ofrenda! Dia de los Muertos, pan dulce provided')
+        other = listing('General Meeting', 'acm_ucr', 'ACM', description='Pizza and board games tonight')
+        corpus = scorer.word_accounts([left, right, other])
+        self.assertEqual(2, corpus['text']['ofrenda'])
+        alike = scorer.features(left, right, corpus)
+        unlike = scorer.features(left, other, corpus)
+        self.assertGreater(alike['caption_similarity'], unlike['caption_similarity'])
+        self.assertEqual(0.0, unlike['caption_rarest_shared'])
+        self.assertGreater(alike['caption_rarest_shared'], 0.0)
+
+
+class ThresholdTests(unittest.TestCase):
+    def test_deadlines_and_events_each_have_their_own_thresholds(self):
+        model = scorer.Scorer(MODEL.model | {'merge_at': 0.99, 'dismiss_below': 0.05, 'by_kind': {
+            'student_deadline': {'merge_at': 0.9, 'dismiss_below': 0.2}}})
+        self.assertEqual(('merge', 'review'), (model.verdict(0.95, 'student_deadline'), model.verdict(0.95, 'student_event')))
+        self.assertEqual(('dismiss', 'review'), (model.verdict(0.1, 'student_deadline'), model.verdict(0.1, None)))
+        self.assertIn('student_deadline', MODEL.model['by_kind'])
+
+    def test_merge_at_weighs_a_wrong_merge_against_the_duplicates_it_misses(self):
+        import train_duplicate_scorer as train
+
+        def held(*scored):
+            return [(score, {'y': y}) for score, y in scored]
+        # One different pair among many duplicates: merging past it costs
+        # FALSE_MERGE_COST; leaving fewer duplicates apart is cheaper.
+        few = held((0.99, 1), (0.98, 1), (0.95, 0), (0.94, 1), (0.6, 1), (0.02, 0))
+        self.assertEqual(0.951, train.thresholds(few)[0])
+        many = held(*((0.9 + i / 1000, 1) for i in range(2 * train.FALSE_MERGE_COST)), (0.95, 0), (0.6, 1))
+        self.assertLess(train.thresholds(many)[0], 0.95)
+        # dismiss_below sits under every duplicate.
+        self.assertLess(train.thresholds(few)[1], 0.6)
+
 
 def listing(title, handle, host, start='2026-12-02T01:00:00+00:00', end='2026-12-02T03:00:00+00:00', **extra):
     return {'id': f'ig_{handle}_p{abs(hash(title)) % 10**9}', 'title': title, 'host_handle': handle, 'host': host,
@@ -119,6 +157,16 @@ def deadline(title, handle, host):
 
 class FeatureTests(unittest.TestCase):
     """Evidence that read the wrong way in the live feed (November 2026)."""
+
+    def test_the_same_flyer_is_evidence_only_when_both_hashes_are_known(self):
+        left = listing('Winter Social', 'club_a', 'Club A', image_url='https://x/a.jpg')
+        right = listing('Holiday Mixer', 'club_b', 'Club B', image_url='https://x/b.jpg')
+        corpus = scorer.word_accounts([left, right])
+        for flyers, expected in (({'https://x/a.jpg': '0' * 16, 'https://x/b.jpg': '0' * 15 + 'f'}, 1.0),
+                                 ({'https://x/a.jpg': '0' * 16, 'https://x/b.jpg': 'f' * 16}, 0.0),
+                                 ({'https://x/a.jpg': '0' * 16}, 0.0)):
+            vector = scorer.features(left, right, corpus | {'flyers': flyers})
+            self.assertEqual(expected, vector['same_flyer'])
 
     def features(self, left, right, others=()):
         return scorer.features(left, right, scorer.word_accounts([left, right, *others]))
@@ -175,150 +223,173 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(0.0, self.features(social, venue)['at_shared_occasion'])
 
 
-class ShadowReportTests(unittest.TestCase):
+def decision(status, rows):
+    a, b = sorted(rows, key=lambda row: row['id'])
+    return {'event_id': a['id'], 'other_event_id': b['id'], 'status': status,
+            'event_snapshot': a, 'other_snapshot': b}
+
+
+class DecideTests(unittest.TestCase):
     def setUp(self):
         self.merge = [titled(*CARDS[0]), titled(*CARDS[1])]
         self.apart = [titled(*SPEAKERS[0]), titled(*SPEAKERS[1])]
         self.rows = [*self.merge, *self.apart]
         self.before = min(reconcile._parse_instant(row['starts_at']) for row in self.rows)
 
-    def report(self, reviews=(), rows=None, now=None, model=MODEL):
-        # Word rarity as the whole feed gives it, not these four listings.
-        with patch.object(scorer, 'word_accounts', return_value=CORPUS):
-            return scorer.shadow_report(rows or self.rows, list(reviews), now=now or self.before, scorer=model)
+    def decide(self, rows=None, now=None, model=MODEL, reviews=reconcile.Reviews()):
+        return scorer.decide(rows or self.rows, now=now or self.before, reviews=reviews, scorer=model,
+                             corpus=CORPUS)
 
-    def test_reports_merges_and_queue_dismissals_for_upcoming_pairs(self):
-        report = self.report()
-        self.assertEqual([('merge', {row['id'] for row in self.merge}), ('dismiss', {row['id'] for row in self.apart})],
-                         [(p['verdict'], {p['left']['id'], p['right']['id']}) for p in report['pairs']])
-        self.assertEqual([True, True], [p['queued'] for p in report['pairs']])
-        self.assertEqual((2, 2), (report['scored'], report['queued']))
-        # A pair the queue never saw is reported only when it is likely one
-        # occasion, whether or not it is sure enough to merge.
-        with patch.object(reconcile, 'review_candidates', return_value=[]):
-            self.assertEqual([('merge', False)], [(p['verdict'], p['queued']) for p in self.report()['pairs']])
-            missed = self.report(model=UNDECIDED)
-        self.assertEqual([('review', False, {row['id'] for row in self.merge})],
-                         [(p['verdict'], p['queued'], {p['left']['id'], p['right']['id']}) for p in missed['pairs']])
-        self.assertGreaterEqual(missed['pairs'][0]['score'], scorer.LIKELY)
-        self.assertEqual((2, 0), (missed['scored'], missed['queued']))
-        # Ended listings need no decision.
-        ended = self.report(now=NOW)
-        self.assertEqual((0, []), (ended['scored'], ended['pairs']))
+    @staticmethod
+    def ids(pairs):
+        return [{left['id'], right['id']} for _, left, right in pairs]
 
-    def test_pairs_the_rules_merge_or_an_admin_decided_are_not_scored(self):
-        decided = [{'event_id': a['id'], 'other_event_id': b['id'], 'status': 'different',
-                    'event_snapshot': a, 'other_snapshot': b}
-                   for a, b in [sorted(self.merge, key=lambda row: row['id'])]]
-        report = self.report(decided)
-        self.assertEqual(['dismiss'], [p['verdict'] for p in report['pairs']])
-        self.assertEqual(1, report['scored'])
+    def test_merges_the_sure_pairs_and_keeps_the_unlikely_apart(self):
+        decisions = self.decide()
+        self.assertEqual([{row['id'] for row in self.merge}], self.ids(decisions.merge))
+        self.assertEqual([], decisions.ask)
+        self.assertEqual({frozenset(row['id'] for row in self.apart)}, decisions.apart)
+        self.assertEqual(decisions.apart | {frozenset(row['id'] for row in self.merge)}, decisions.decided())
+        # Between the thresholds, the pair is left to the queue.
+        unsure = self.decide(model=UNDECIDED)
+        self.assertEqual(([], set()), (unsure.merge, unsure.apart))
+        self.assertEqual([{row['id'] for row in self.merge}, {row['id'] for row in self.apart}],
+                         self.ids(unsure.ask))
+
+    def test_ended_matched_and_decided_pairs_are_left_alone(self):
+        self.assertEqual((([], [], set())), tuple(self.decide(now=NOW)))
         with patch.object(reconcile, 'same_event', return_value=True):
-            self.assertEqual(0, self.report()['scored'])
+            self.assertEqual((([], [], set())), tuple(self.decide()))
+        different = reconcile.Reviews.from_queue([decision('different', self.merge)])
+        self.assertEqual([], self.decide(reviews=different).merge)
+        # A listing an admin merged away joins its kept listing by itself.
+        merged = reconcile.Reviews.from_queue([decision('duplicate', self.merge) | {
+            'kept_event_id': self.merge[0]['id']}])
+        self.assertEqual([], self.decide(reviews=merged).merge)
+
+    def test_a_pair_that_cannot_be_one_occasion_is_kept_apart_unscored(self):
+        moved = self.merge[1] | {'title': self.merge[1]['title'] + ' Volunteers'}
+        decisions = self.decide(rows=[self.merge[0], moved])
+        self.assertEqual(([], [], {frozenset((self.merge[0]['id'], moved['id']))}), tuple(decisions))
+
+
+class PartsOfOneOccasionTests(unittest.TestCase):
+    """Pairs admins kept apart however alike they read (2026-09 to 2026-12)."""
+
+    def test_a_role_in_an_occasion_is_not_the_occasion(self):
+        potluck = listing('Chicano Student Programs Annual December Potluck', 'csp_ucr', 'Chicano Student Programs')
+        helpers = listing('Chicano Student Programs December Potluck Volunteers', 'csp_ucr',
+                          'Chicano Student Programs', start='2026-12-04T08:00:00+00:00', end=None)
+        self.assertTrue(scorer.parts_of_one_occasion(potluck, helpers))
+        spark = deadline('ACM Spark Application Deadline', 'acm_ucr', 'ACM at UCR')
+        directors = deadline('ACM Spark Director Application Deadline', 'acm_ucr', 'ACM at UCR')
+        self.assertTrue(scorer.parts_of_one_occasion(spark, directors))
+        fair = listing('Fall Involvement Fair', 'ucrstudentlife', 'UCR Student Life')
+        table = listing('Involvement Fair Tabling', 'hallyucr', 'HALLYU at UCR')
+        self.assertTrue(scorer.parts_of_one_occasion(fair, table))
+        # One role on both sides is no contradiction.
+        crew = deadline('AART Winter Production Crew Call Deadline', 'aart.ucr', 'AART')
+        self.assertFalse(scorer.parts_of_one_occasion(
+            crew, deadline('Winter Production Crew Application Deadline', 'aart.ucr', 'AART')))
+        # A club's schedule line names its own outing; its volunteering post is that outing.
+        line = listing('MAKING STRIDES AGAINST BREAST CANCER', 'ucracs', 'ACS at UCR',
+                       start='2026-10-03T07:00:00+00:00', end=None) | {'id': 'ig_ucracs_p1-20261003T0700Z'}
+        shift = listing('Making Strides Against Breast Cancer Volunteer Opportunity', 'ucracs', 'ACS at UCR')
+        self.assertFalse(scorer.parts_of_one_occasion(line, shift))
+        # Not across accounts: another club's line is that club's own outing.
+        self.assertTrue(scorer.parts_of_one_occasion(line, shift | {'host_handle': 'ucrrelay'}))
+
+    def test_a_clubs_own_activity_at_another_hosts_occasion_is_not_the_occasion(self):
+        fair = listing('Fall Involvement Fair', 'ucrstudentlife', 'UCR Student Life')
+        stall = listing('KDSAP at Involvement Fair', 'ucrkdsap', 'KDSAP at UCR')
+        self.assertTrue(scorer.parts_of_one_occasion(fair, stall))
+        # From the fair's own account, "at" names where the fair is.
+        self.assertFalse(scorer.parts_of_one_occasion(fair, stall | {'host_handle': 'ucrstudentlife'}))
+
+    def test_deadlines_for_different_actions_are_two_deadlines(self):
+        add = deadline('Last Day to add a course through Student Forms (no fee)', 'cnasadvising', 'CNAS Advising')
+        withdraw = deadline('Last Day to Withdraw from a Course (no fee)', 'cnasadvising', 'CNAS Advising')
+        self.assertTrue(scorer.parts_of_one_occasion(add, withdraw))
+        self.assertFalse(scorer.parts_of_one_occasion(
+            withdraw, deadline('Last Day to Withdraw from a Course with a $4 Fee', 'ucrbusiness', 'Business')))
+        self.assertFalse(scorer.parts_of_one_occasion(
+            deadline("Last Day to add/drop courses with no 'W'", 'cnasadvising', 'CNAS Advising'),
+            deadline('Last Day to Add/Drop Courses Without a W', 'ucrbusiness', 'Business')))
+
+    def test_a_whole_occasion_is_not_one_session_of_it(self):
+        hackathon = listing("RoseHack '27", 'rosehackucr', 'RoseHack at UCR', start='2027-01-30T08:00:00+00:00',
+                            end='2027-02-01T08:00:00+00:00')
+        opening = listing("RoseHack '27 Opening Ceremony and Team Formation", 'rosehackucr', 'RoseHack at UCR',
+                          start='2027-01-30T19:00:00+00:00', end=None) | {'id': 'ig_rosehackucr_p9-20270130T1900Z'}
+        self.assertTrue(scorer.parts_of_one_occasion(hackathon, opening))
+        self.assertFalse(scorer.comparable(hackathon, opening))
+        # Its own post about that session is the session.
+        self.assertFalse(scorer.parts_of_one_occasion(opening | {'id': 'ig_rosehackucr_p10'}, opening))
+
+
+class AdminAgreementTests(unittest.TestCase):
+    def setUp(self):
+        self.merge = [titled(*CARDS[0]), titled(*CARDS[1])]
+        self.apart = [titled(*SPEAKERS[0]), titled(*SPEAKERS[1])]
+
+    def report(self, reviews, model=MODEL):
+        return scorer.admin_agreement(list(reviews), CORPUS, scorer=model)
 
     def test_admin_decisions_are_scored_on_their_snapshots(self):
-        def decision(status, rows):
-            a, b = sorted(rows, key=lambda row: row['id'])
-            return {'event_id': a['id'], 'other_event_id': b['id'], 'status': status,
-                    'event_snapshot': a, 'other_snapshot': b}
         reviews = [decision('duplicate', self.merge), decision('different', self.apart),
                    {'event_id': 'ig_a', 'other_event_id': 'ig_b', 'status': 'pending',
                     'event_snapshot': None, 'other_snapshot': None},
                    {'event_id': 'ig_c', 'other_event_id': 'ig_d', 'status': 'duplicate',
                     'event_snapshot': None, 'other_snapshot': None}]
-        report = self.report(reviews, rows=[self.rows[0]])
+        report = self.report(reviews)
         self.assertEqual({'duplicate': {'merge': 1}, 'different': {'dismiss': 1}}, report['agreement'])
         self.assertEqual([], report['disagreements'])
-        # Every decision's score is reported, so another threshold can be judged.
-        self.assertEqual([1, 1], [len(report['scores'][status]) for status in ('duplicate', 'different')])
         self.assertGreaterEqual(report['scores']['duplicate'][0], MODEL.merge_at)
         self.assertLess(report['scores']['different'][0], MODEL.dismiss_below)
-        # The admin's opposite calls are the disagreements worth reading.
-        flipped = self.report([decision('different', self.merge), decision('duplicate', self.apart)],
-                              rows=[self.rows[0]])
+        flipped = self.report([decision('different', self.merge), decision('duplicate', self.apart)])
         self.assertEqual({'duplicate': {'dismiss': 1}, 'different': {'merge': 1}}, flipped['agreement'])
         self.assertEqual(['different', 'duplicate'], sorted(d[0] for d in flipped['disagreements']))
-        # A contradiction is reported once, and an agreement not at all.
         self.assertEqual(([], []), (report['leaning'], flipped['leaning']))
-        # Left for review but on the wrong side of even odds: these are the
-        # decisions that stop a bolder threshold, so each is named.
-        unsure = self.report([decision('different', self.merge), decision('duplicate', self.apart),
-                              decision('duplicate', self.merge), decision('different', self.apart)],
-                             rows=[self.rows[0]], model=UNDECIDED)
-        self.assertEqual({'duplicate': {'review': 2}, 'different': {'review': 2}}, unsure['agreement'])
-        self.assertEqual([], unsure['disagreements'])
-        self.assertEqual([('different', {row['id'] for row in self.merge}),
-                          ('duplicate', {row['id'] for row in self.apart})],
-                         [(status, {a['id'], b['id']}) for status, _, a, b in unsure['leaning']])
-        self.assertGreaterEqual(unsure['leaning'][0][1], scorer.LIKELY)
-        self.assertLess(unsure['leaning'][1][1], scorer.LIKELY)
-        # A pair the scorer would never compare is no dismissal: live, it is skipped.
+        unsure = self.report([decision('different', self.merge), decision('duplicate', self.apart)],
+                             model=UNDECIDED)
+        self.assertEqual({'duplicate': {'review': 1}, 'different': {'review': 1}}, unsure['agreement'])
+        self.assertEqual(['different', 'duplicate'], [status for status, *_ in unsure['leaning']])
         moved = [self.merge[0], self.merge[1] | {'starts_at': '2026-12-01T02:00:00+00:00'}]
-        apart = self.report([decision('duplicate', moved), decision('different', moved)], rows=[self.rows[0]])
+        apart = self.report([decision('duplicate', moved), decision('different', moved)])
         self.assertEqual({'duplicate': {'not comparable': 1}, 'different': {'not comparable': 1}},
                          apart['agreement'])
-        self.assertEqual(([], {'duplicate': [], 'different': []}), (apart['disagreements'], apart['scores']))
         self.assertEqual([{row['id'] for row in moved}], [{a['id'], b['id']} for a, b in apart['ruled_out']])
 
+    def test_no_admin_decision_is_contradicted(self):
+        """The shipped thresholds cross no admin decision: the zero-error
+        promise the scorer acts on, checked against the admin's own record."""
+        data = json.loads((Path(__file__).parent / 'fixtures/duplicate-admin-decisions.json').read_text())
+        reviews = [{'status': pair['label'], 'event_snapshot': data['rows'][pair['a']],
+                    'other_snapshot': data['rows'][pair['b']]} for pair in data['pairs']]
+        report = scorer.admin_agreement(reviews, data['corpus'])
+        self.assertEqual([], [(status, a['title'], b['title']) for status, _, a, b in report['disagreements']])
+        self.assertGreater(len(reviews), 100)
 
-class ShadowStageTests(unittest.TestCase):
     def test_stage_logs_and_writes_nothing(self):
-        rows = [titled(*CARDS[0]), titled(*CARDS[1])]
-        speakers = [titled(*SPEAKERS[0]), titled(*SPEAKERS[1])]
-        decided = [{'event_id': a['id'], 'other_event_id': b['id'], 'status': status,
-                    'event_snapshot': a, 'other_snapshot': b}
-                   for status, (a, b) in (('different', speakers),
-                                          ('duplicate', (speakers[0], speakers[1] | {'starts_at': None})))]
+        decided = [decision('different', self.apart),
+                   decision('duplicate', (self.apart[0], self.apart[1] | {'starts_at': None}))]
         database = Mock()
-        with patch.object(reconcile, '_reconciliation_rows', return_value=rows), \
-             patch.object(db, 'get_duplicate_reviews', return_value=[]), \
+        with patch.object(reconcile, '_reconciliation_rows', return_value=self.merge), \
              patch.object(db, 'get_decided_duplicate_reviews', return_value=decided), \
              patch.object(db, 'client', return_value=database), \
              patch.object(scorer, 'word_accounts', return_value=CORPUS), \
-             patch.object(scorer, 'datetime') as clock, \
              self.assertLogs('pipeline.duplicate_scorer', level='INFO') as logs:
-            clock.now.return_value = min(reconcile._parse_instant(row['starts_at']) for row in rows)
             scorer.main()
-        database.assert_not_called()
         self.assertEqual([], database.mock_calls)
         text = '\n'.join(logs.output)
-        self.assertIn('Shadow scorer would merge (', text)
-        self.assertIn('1 pairs scored, 1 of them queued; would merge 1, dismiss 0, leave 0 for review, '
-                      'send 0 unqueued to review', text)
-        self.assertNotIn('leans against', text)
-        self.assertIn("on 1 admin 'different' decisions: merge 0, review 0, dismiss 1, not comparable 0", text)
-        self.assertRegex(text, r"scores for admin 'different' decisions: 0\.\d{3}$")
-        self.assertIn("on 1 admin 'duplicate' decisions: merge 0, review 0, dismiss 0, not comparable 1", text)
+        self.assertIn("on 1 admin 'different' decisions: merge 0, undecided 0, keep apart 1, not comparable 0", text)
+        self.assertRegex(text, r"scores for admin 'different' decisions: 0\.\d{3}")
+        self.assertIn("on 1 admin 'duplicate' decisions: merge 0, undecided 0, keep apart 0, not comparable 1", text)
         self.assertIn("scores for admin 'duplicate' decisions: none", text)
         self.assertIn("cannot compare admin decision 'duplicate': ", text)
 
-    def test_stage_names_what_the_queue_and_the_thresholds_hide(self):
-        rows = [titled(*CARDS[0]), titled(*CARDS[1])]
-        # An admin called the same two posts different, under other ids.
-        decided = [{'event_id': 'ig_a', 'other_event_id': 'ig_b', 'status': 'different',
-                    'event_snapshot': rows[0], 'other_snapshot': rows[1]}]
-        with patch.object(reconcile, '_reconciliation_rows', return_value=rows), \
-             patch.object(reconcile, 'review_candidates', return_value=[]), \
-             patch.object(db, 'get_duplicate_reviews', return_value=[]), \
-             patch.object(db, 'get_decided_duplicate_reviews', return_value=decided), \
-             patch.object(db, 'client', return_value=Mock()) as database, \
-             patch.object(scorer, 'Scorer', return_value=UNDECIDED), \
-             patch.object(scorer, 'word_accounts', return_value=CORPUS), \
-             patch.object(scorer, 'datetime') as clock, \
-             self.assertLogs('pipeline.duplicate_scorer', level='INFO') as logs:
-            clock.now.return_value = min(reconcile._parse_instant(row['starts_at']) for row in rows)
-            scorer.main()
-        database.assert_not_called()
-        text = '\n'.join(logs.output)
-        self.assertRegex(text, r'Shadow scorer would send to review \([01]\.\d{3}, not queued\): ')
-        self.assertIn('1 pairs scored, 0 of them queued; would merge 0, dismiss 0, leave 0 for review, '
-                      'send 1 unqueued to review', text)
-        self.assertRegex(text, r"Shadow scorer leans against admin decision 'different' \([01]\.\d{3}\): "
-                               + rows[0]['id'])
-        self.assertNotIn('disagrees', text)
-
     def test_stage_never_fails_the_run(self):
-        with patch.object(db, 'get_duplicate_reviews', side_effect=RuntimeError('database down')), \
+        with patch.object(db, 'get_decided_duplicate_reviews', side_effect=RuntimeError('database down')), \
              self.assertLogs('pipeline.duplicate_scorer', level='ERROR') as logs:
             scorer.main()
         self.assertIn('nothing was changed', logs.output[0])
@@ -326,12 +397,14 @@ class ShadowStageTests(unittest.TestCase):
     def test_decided_reviews_page_through_admin_decisions_only(self):
         query = Mock()
         query.table.return_value = query.select.return_value = query.neq.return_value = query
-        query.order.return_value = query.range.return_value = query
+        query.eq.return_value = query.order.return_value = query.range.return_value = query
         query.execute.return_value.data = [{'event_id': 'ig_a', 'other_event_id': 'ig_b', 'status': 'different'}]
         with patch.object(db, 'client', return_value=query):
             self.assertEqual(query.execute.return_value.data, db.get_decided_duplicate_reviews())
         query.table.assert_called_once_with('event_duplicate_reviews')
         query.neq.assert_called_once_with('status', 'pending')
+        # The pipeline's own decisions are no evidence about the scorer.
+        query.eq.assert_called_once_with('decided_by', 'admin')
         self.assertIn('event_snapshot', query.select.call_args.args[0])
 
 

@@ -450,38 +450,56 @@ preserved. The old actor is not cancelled and its unread output is not recovered
 replacement rechecks may incur new charges. Discovery-run access errors need
 separate review; this option only retires the saved recheck run.
 
-## Duplicate scorer (shadow mode)
+## Duplicate scorer
 
-`reconcile_events.py` merges only corroborated repeats and queues look-alike
-pairs for an admin. `duplicate_scorer.py` (stage `events.duplicate_shadow`,
-after reconciliation) scores every same-day pair of upcoming listings the
-rules left apart: a small logistic model over evidence the rules already
-compute (start, venue, sign-up link, title words weighted by how few accounts
-use them, co-host naming, "X at Y" titles). It **writes nothing**. Each run
-logs:
+`reconcile_events.py` merges only corroborated repeats. Every other pair of
+upcoming listings on one day goes to `duplicate_scorer.py` before `plan()`:
 
-- `Shadow scorer would merge / leave for review / dismiss from review (score,
-  queued|not queued): …` for every queued pair;
-- `Shadow scorer would merge / send to review (score, not queued): …` for a
-  pair the queue never offered that scores 0.5 or more. The queue asks only
-  about one account at one start or two shared title words, so these are the
-  duplicates nobody is shown;
-- `Shadow scorer on N admin 'duplicate' / 'different' decisions: merge, review,
-  dismiss` — the scorer run on the snapshots in `event_duplicate_reviews`, a
-  warning for each decision it contradicts, and `Shadow scorer leans against
-  admin decision …` for each one it leaves for review on the wrong side of
-  0.5. Those pairs are what stop a lower merge threshold or a higher dismiss
-  one.
+1. A pair that cannot be one occasion stays apart unscored (`comparable()`:
+   another day or kind, two sessions of one post, different numbers, or
+   `parts_of_one_occasion()`: a role and the event, a club's table or its own
+   activity at another host's fair, deadlines for different actions, a whole
+   day and one session of it).
+2. The rest are scored by a small logistic model over evidence the rules
+   already compute (start, venue, sign-up link, title words weighted by how
+   few accounts use them, co-host naming, "X at Y" titles, schedule lines),
+   how alike the titles and captions read, each word weighted by how few
+   accounts write it (TF-IDF), and whether both show the same flyer image
+   (`flyer_hash.py`: a 64-bit dHash per stored flyer, cached in
+   `event_flyer_hashes`, at most 150 new downloads a run). At or above
+   `merge_at` the pair merges; below `dismiss_below` it is recorded as kept
+   apart. Deadlines and events each have their own thresholds. Each merge
+   is recorded in `event_duplicate_reviews` with `decided_by = 'scorer'` and
+   its score; an admin's decision is never overwritten, and an admin's
+   "different" still blocks any merge.
+3. Every other pair stays apart. The admin page's "Unsure duplicates" list
+   offers the few the scorer was least sure of (`OPTIONAL_REVIEWS` in
+   `reconcile_events.py`: reschedulings first, then the highest scores).
+   Answering is optional: it corrects the site and becomes a training label.
 
-The second line is the evidence for letting it act. Until admin decisions
-back it, the merge threshold is deliberately timid.
+The model costs nothing to run: no model calls at run time. Its labels are
+the admin's decisions (`tests/fixtures/duplicate-admin-decisions.json`, each
+pair as the admin saw it), public listings Claude read
+(`tests/fixtures/duplicate-scorer-pairs.json`), and every undecided same-day
+pair on the calendar labelled by Claude Opus
+(`tests/fixtures/duplicate-opus-labels.json`; pairs it was unsure of are left
+out). Every few weeks, or after a batch of answers on the admin page,
+refresh the admin labels and refit:
 
-Weights and thresholds live in `duplicate_scorer_model.json`. Refit them with
-`python train_duplicate_scorer.py --write`; the report scores every pair with
-a model that never saw its day. Labelled pairs are in
-`tests/fixtures/duplicate-scorer-pairs.json` (public listings labelled by
-reading them, not admin decisions); add files of the same shape with
-`--pairs`.
+    python export_duplicate_labels.py && python train_duplicate_scorer.py --write
+
+Add files of the same shape with `--pairs`. Every pair is scored by a model
+that never saw its day. `merge_at` is the cut with the least expected cost on
+those held-out scores, a wrong merge counting `FALSE_MERGE_COST` (10) missed
+duplicates, since a wrong merge hides a real listing while a missed one only
+shows twice. `dismiss_below` sits under every held-out duplicate, with a
+margin. The trainer prints the held-out wrong merges it accepts.
+
+The stage `events.duplicate_report` logs how the shipped model scores every
+admin decision (`Duplicate scorer on N admin 'duplicate' / 'different'
+decisions: merge, undecided, keep apart`, and a warning naming any it
+contradicts), so drift shows in the run log. Reconcile logs each merge as
+`Duplicate scorer merges (score): …` and a `Duplicate scorer:` total.
 
 ## Local setup and tests
 

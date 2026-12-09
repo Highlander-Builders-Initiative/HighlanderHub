@@ -17,7 +17,13 @@
 (*                                                                         *)
 (* same_event() (pipeline/reconcile_events.py) is not modeled: the model   *)
 (* lets it answer either way for E and F, so the result holds for any      *)
-(* matching rules.                                                         *)
+(* matching rules. The same goes for the duplicate scorer                 *)
+(* (machine_verdicts), which only adds pairs for plan() to merge.          *)
+(*                                                                         *)
+(* After the remap, record_duplicate_decisions() writes the scorer's       *)
+(* merges and queue_duplicate_reviews() rewrites the pending queue. Both   *)
+(* update only rows `where status = 'pending'` and insert only when no row *)
+(* exists, so neither touches an admin decision; the model leaves them out.*)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, Sequences, TLC
 
