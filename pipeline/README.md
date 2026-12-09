@@ -457,12 +457,14 @@ upcoming listings on one day goes to `duplicate_scorer.py` before `plan()`:
 
 1. A pair that cannot be one occasion stays apart unscored (`comparable()`:
    another day or kind, two sessions of one post, different numbers, or
-   `parts_of_one_occasion()`: a role and the event, a club's table and the
-   fair, deadlines for different actions, a whole day and one session of it).
+   `parts_of_one_occasion()`: a role and the event, a club's table or its own
+   activity at another host's fair, deadlines for different actions, a whole
+   day and one session of it).
 2. The rest are scored by a small logistic model over evidence the rules
    already compute (start, venue, sign-up link, title words weighted by how
-   few accounts use them, co-host naming, "X at Y" titles, schedule lines).
-   At or above `merge_at` the pair merges; below `dismiss_below` it stays
+   few accounts use them, co-host naming, "X at Y" titles, schedule lines),
+   and how alike the titles and captions read, each word weighted by how few
+   accounts write it (TF-IDF). At or above `merge_at` the pair merges; below `dismiss_below` it stays
    apart. Each merge is recorded in `event_duplicate_reviews` with
    `decided_by = 'scorer'` and its score; an admin's decision is never
    overwritten, and an admin's "different" still blocks any merge.
