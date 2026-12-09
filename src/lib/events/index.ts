@@ -175,7 +175,7 @@ function indexAfter(
   return start;
 }
 
-function paginateEvents(
+export function paginateEvents(
   events: CampusEvent[],
   pageSize: number,
   after: EventFeedCursor | null
@@ -278,11 +278,15 @@ function cachePublicRead<Args extends unknown[], Result>(
  * the page's own, so the next page starts where the read left off.
  */
 function dropEndedEvents(page: EventsPageResult): EventsPageResult {
+  const events = withoutEnded(page.events);
+  return events.length === page.events.length ? page : { ...page, events };
+}
+
+function withoutEnded(events: CampusEvent[]): CampusEvent[] {
   const now = Date.now();
-  const events = page.events.filter(
+  return events.filter(
     (event) => Date.parse(event.endsAt ?? event.startsAt) >= now
   );
-  return events.length === page.events.length ? page : { ...page, events };
 }
 
 async function getEventsUpcomingThisWeekUncached(
@@ -486,6 +490,60 @@ async function getSitemapEventsUncached(): Promise<EventSitemapEntry[]> {
   );
 }
 
+/** Pacific midnight on `todayKey`: every listing still on today is on at it. */
+function upcomingSinceIso(todayKey: string): string {
+  const sinceIso = parsePacificDateTimeInput(`${todayKey}T00:00`);
+  if (!sinceIso) throw new Error("Unable to load upcoming events. Invalid date.");
+  return sinceIso;
+}
+
+/**
+ * getCalendarVersionUncached for every listing still on today. The clock
+ * stops at midnight so the count moves when events change, not each time one
+ * ends.
+ */
+async function getUpcomingEventsVersionUncached(todayKey: string): Promise<string> {
+  const sinceIso = upcomingSinceIso(todayKey);
+  const { data, count } = await withDbRetry("upcoming events version", () =>
+    supabase
+      .from("events")
+      .select("updated_at", { count: "exact" })
+      .in("content_kind", PUBLIC_CONTENT_KINDS)
+      .or(activeEventFilter(sinceIso))
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .overrideTypes<{ updated_at: string }[], { merge: false }>()
+  );
+  return `${count ?? 0}:${data?.[0]?.updated_at ?? ""}`;
+}
+
+/**
+ * One batch of the listings still on today, in feed order, starting after
+ * `after`. A batch stays under the Data Cache's 2 MB item limit, which the
+ * whole list would not; the cursor keeps batches read at different times
+ * from skipping or repeating a row.
+ */
+async function getUpcomingEventsBatchUncached(
+  todayKey: string,
+  after: EventFeedCursor | null
+): Promise<CampusEvent[]> {
+  const sinceIso = upcomingSinceIso(todayKey);
+  const { data } = await withDbRetry("upcoming events", () => {
+    let request = supabase
+      .from("events")
+      .select("*")
+      .in("content_kind", PUBLIC_CONTENT_KINDS)
+      .or(activeEventFilter(sinceIso));
+    if (after) request = request.or(afterCursorFilter(after));
+    return request
+      .order("sort_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(EVENTS_READ_BATCH_SIZE)
+      .overrideTypes<StoredEventRow[], { merge: false }>();
+  });
+  return (data ?? []).map(eventRowToCampusEvent);
+}
+
 function calendarRangeIso({ startDayKey, endDayKey }: CalendarEventsOptions) {
   const startIso = parsePacificDateTimeInput(`${startDayKey}T00:00`);
   const endIso = parsePacificDateTimeInput(
@@ -629,6 +687,36 @@ export async function getCalendarEvents(
     undefined,
     calendarRowsCacheOptions
   )(range);
+}
+const getUpcomingEventsVersion = cachePublicRead(
+  getUpcomingEventsVersionUncached,
+  ["upcoming-events-version"]
+);
+/**
+ * Every listing that has not ended, in feed order: what the public API
+ * serves. Its callers filter and page in memory, so however the API is
+ * queried, Supabase sends these rows once per change (see getCalendarEvents).
+ */
+export async function getUpcomingEvents(): Promise<CampusEvent[]> {
+  if (e2eFixturesEnabled()) return E2E_PUBLIC_FIXTURE_EVENTS;
+  const todayKey = pacificTodayKey();
+  const version = await getUpcomingEventsVersion(todayKey);
+  const readBatch = cachePublicRead(
+    getUpcomingEventsBatchUncached,
+    ["upcoming-events", version],
+    undefined,
+    undefined,
+    calendarRowsCacheOptions
+  );
+  const events: CampusEvent[] = [];
+  let after: EventFeedCursor | null = null;
+  for (;;) {
+    const batch = await readBatch(todayKey, after);
+    events.push(...batch);
+    if (batch.length < EVENTS_READ_BATCH_SIZE) break;
+    after = toCursor(batch.at(-1), after);
+  }
+  return withoutEnded(events);
 }
 export const getEventById = cachePublicRead(
   getEventByIdUncached,

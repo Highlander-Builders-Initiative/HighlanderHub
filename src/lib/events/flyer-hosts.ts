@@ -14,6 +14,25 @@ const SUPABASE_HOST = (() => {
   }
 })();
 
+/** Where the public flyer bucket's objects are served from. */
+export const FLYER_BUCKET_PATH = "/storage/v1/object/public/event-flyers/";
+
+/**
+ * A flyer's path inside our storage bucket ("instagram/club/posts/1/a.jpg"),
+ * or null for a flyer hosted anywhere else.
+ */
+export function storedFlyerPath(rawUrl: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.hostname !== SUPABASE_HOST) return null;
+  if (!url.pathname.startsWith(FLYER_BUCKET_PATH)) return null;
+  return url.pathname.slice(FLYER_BUCKET_PATH.length) || null;
+}
+
 export function isOptimizableFlyerHost(rawUrl: string): boolean {
   let url: URL;
   try {
@@ -31,7 +50,7 @@ export function isOptimizableFlyerHost(rawUrl: string): boolean {
 
   if (
     hostname === SUPABASE_HOST &&
-    pathname.startsWith("/storage/v1/object/public/event-flyers/")
+    pathname.startsWith(FLYER_BUCKET_PATH)
   ) {
     return true;
   }

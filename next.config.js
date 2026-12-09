@@ -91,6 +91,20 @@ const nextConfig = {
         headers: securityHeaders,
       },
       {
+        // The public API (/developers) is read by other sites' pages and
+        // apps. Set here rather than in each route so a preflight, a 404 and
+        // a crash carry them too; without them a browser reports every
+        // failure as a CORS error.
+        source: "/api/v1/:path*",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Access-Control-Allow-Methods", value: "GET, HEAD, OPTIONS" },
+          { key: "Access-Control-Allow-Headers", value: "*" },
+          { key: "Access-Control-Max-Age", value: "86400" },
+          { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+        ],
+      },
+      {
         // Public files default to max-age=0, so every reload revalidated each
         // club picture before painting it. The pipeline rewrites them in place
         // (no hash in the name), so cache for a day and refresh in the

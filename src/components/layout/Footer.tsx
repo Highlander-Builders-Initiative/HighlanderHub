@@ -28,6 +28,7 @@ const socialLinks = [
 const siteLinks = [
   { label: "Events", href: "/events" },
   { label: "About", href: "/about" },
+  { label: "API", href: "/developers" },
 ];
 
 export function Footer() {

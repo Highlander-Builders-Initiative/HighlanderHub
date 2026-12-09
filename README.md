@@ -29,6 +29,11 @@ Instagram handle so we can add it as a recurring source.
 If an event has the wrong date, a broken RSVP link, or shouldn't be there at
 all, open an issue and we'll fix it.
 
+## Use the data
+
+Upcoming events are available as JSON from a free, keyless API. See
+[highlanderhub.app/developers](https://highlanderhub.app/developers).
+
 ## Development
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the app, pipeline, and database fit together.
