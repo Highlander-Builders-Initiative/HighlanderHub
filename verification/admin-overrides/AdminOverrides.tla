@@ -269,6 +269,10 @@ RecRemapDelete ==
 \* ignores a row already there: an admin's decision is never overwritten.
 \* (A recorded duplicate names a pair one of whose rows the remap deleted;
 \* the model has no admin merge for it to race.)
+\* The run then rewrites the pending queue (queue_duplicate_reviews: empty
+\* while the judge is on). It only inserts pending rows that ignore an
+\* existing row and deletes rows `where status = 'pending'`, so it never
+\* touches a decision; the model leaves it out.
 RecRecord ==
     /\ recPc = "record"
     /\ different' = (different \/ judged)

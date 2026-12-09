@@ -476,8 +476,10 @@ admin:
    twice. An admin's decision is never overwritten, and an admin's
    "different" still blocks any merge.
 
-Only a pair the judge could not answer (an error, the per-run cap, or the
-judge off) is queued for an admin, and only if the rules would have queued it.
+With the judge on, nothing is queued for an admin: a pair it could not answer
+(an error or the per-run cap) stays apart and is asked again next run, and
+any pairs already pending are cleared from the queue. With the judge off, the
+pairs the rules would have queued are queued as before.
 The run log names each decision: `Duplicate scorer merges (score): …`,
 `Duplicate judge: same occasion|different occasions for …: reason`, and a
 `Duplicate decisions:` total.

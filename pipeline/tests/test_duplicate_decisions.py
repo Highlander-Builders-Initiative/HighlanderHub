@@ -105,7 +105,7 @@ class MachineVerdictTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
-    def run_main(self, rows, answers, queue=()):
+    def run_main(self, rows, answers, queue=(), *, judging=True):
         database = Mock()
         update = database.table.return_value.update.return_value
         update.eq.return_value = update
@@ -120,7 +120,7 @@ class MainTests(unittest.TestCase):
              patch.object(db, 'client', return_value=database), \
              patch.object(db, 'record_duplicate_decisions', side_effect=lambda rows: recorded.extend(rows)), \
              patch.object(db, 'queue_duplicate_reviews', side_effect=lambda pairs, _: queued.extend(pairs)), \
-             patch.object(judge, 'available', return_value=True), \
+             patch.object(judge, 'available', return_value=judging), \
              patch.object(judge, 'judge', side_effect=lambda pairs: {
                  key(a, b): answers[key(a, b)] for a, b in pairs if key(a, b) in answers}), \
              patch.object(scorer, 'Scorer', return_value=UNDECIDED), \
@@ -141,8 +141,16 @@ class MainTests(unittest.TestCase):
         self.assertEqual({('duplicate', 'judge'), ('different', 'judge')},
                          {(row['status'], row['decided_by']) for row in recorded})
 
-    def test_without_an_answer_the_rules_queue_stands(self):
-        _, recorded, queued = self.run_main([*CARDS, *SPEAKERS], {})
+    def test_an_unanswered_pair_waits_for_the_judge_not_an_admin(self):
+        pending = [{'event_id': a, 'other_event_id': b, 'status': 'pending'}
+                   for a, b in [sorted(row['id'] for row in CARDS)]]
+        with self.assertLogs('pipeline.reconcile_events', level='WARNING') as logs:
+            _, recorded, queued = self.run_main([*CARDS, *SPEAKERS], {}, pending)
+        self.assertEqual(([], []), (recorded, queued))
+        self.assertTrue(any('Waiting for the duplicate judge' in line for line in logs.output))
+
+    def test_without_the_judge_the_rules_queue_stands(self):
+        _, recorded, queued = self.run_main([*CARDS, *SPEAKERS], {}, judging=False)
         self.assertEqual([], recorded)
         self.assertIn(tuple(sorted(row['id'] for row in CARDS)), {tuple(sorted(pair)) for pair in queued})
 
