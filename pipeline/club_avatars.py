@@ -56,7 +56,7 @@ log = logging.getLogger("pipeline.club_avatars")
 def known_clubs() -> dict[str, str]:
     """Handle -> display label for every club the site knows."""
     activity = (json.loads(ACTIVITY_FILE.read_text()) if ACTIVITY_FILE.exists()
-                else json.loads((REPO / "src/lib/public-clubs.json").read_text())["activityHandles"])
+                else json.loads((REPO / "src/lib/club-activity.json").read_text())["activityHandles"])
     clubs = {handle.lower(): handle for handle in activity}
     clubs.update({account["handle"].lower(): account["label"]
                   for account in json.loads(ACCOUNTS_FILE.read_text())["accounts"]})

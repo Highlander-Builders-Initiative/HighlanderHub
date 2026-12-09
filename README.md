@@ -36,7 +36,7 @@ Upcoming events are available as JSON from a free, keyless API. See
 
 ## Development
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the app, pipeline, and database fit together.
+See [pipeline/README.md](pipeline/README.md) for how events get from Instagram into the database.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and checks, and
 [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
 

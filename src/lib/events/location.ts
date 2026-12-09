@@ -13,7 +13,7 @@ const LINKS =
 
 const FILLER = new Set([
   "a", "and", "at", "be", "bio", "call", "check", "code", "id", "in", "link",
-  "links", "linktree", "live", "meeting", "only", "or", "our", "over",
+  "links", "linktree", "live", "meeting", "on", "only", "or", "our", "over",
   "passcode", "password", "pwd", "see", "server", "tba", "tbd", "the", "via",
 ]);
 

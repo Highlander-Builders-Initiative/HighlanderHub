@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { SITE_NAV_LINKS, isNavLinkActive } from "@/lib/site-nav";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
 
-// Current page: ink with an underline (DESIGN.md's underline-from-active).
+// Current page: ink with an underline.
 // The rest sit a step quieter so the marker reads at a glance. Links sit inline
 // at every width (no menu button), each a 44px-tall touch target.
 const NAV_LINK_CLASS =

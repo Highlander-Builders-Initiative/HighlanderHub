@@ -1,0 +1,23 @@
+{
+  "_comment": "Read by tests/migration-ledger.test.mjs and pipeline/tests/test_migration_ledger.py so the build and the pipeline judge a migration the same way. Each sql is a file named 20261205000000_case.sql.",
+  "cases": [
+    { "name": "ends with its own record call", "records": true,
+      "sql": "alter table events add column x int;\n\nselect public.record_migration('20261205000000');\n" },
+    { "name": "a trailing comment after the record call", "records": true,
+      "sql": "alter table events add column x int;\nselect public.record_migration('20261205000000');\n-- done\n" },
+    { "name": "upper case and spacing", "records": true,
+      "sql": "alter table events add column x int;\nSELECT  public.record_migration('20261205000000') ;" },
+    { "name": "no record call", "records": false,
+      "sql": "alter table events add column x int;\n" },
+    { "name": "record call only in a line comment", "records": false,
+      "sql": "alter table events add column x int;\n-- select public.record_migration('20261205000000');\n" },
+    { "name": "record call only in a block comment", "records": false,
+      "sql": "alter table events add column x int;\n/* select public.record_migration('20261205000000'); */\n" },
+    { "name": "record call before the last statement", "records": false,
+      "sql": "select public.record_migration('20261205000000');\nalter table events add column x int;\n" },
+    { "name": "records another migration's version", "records": false,
+      "sql": "alter table events add column x int;\nselect public.record_migration('20261204000000');\n" },
+    { "name": "records itself twice", "records": false,
+      "sql": "select public.record_migration('20261205000000');\nalter table events add column x int;\nselect public.record_migration('20261205000000');\n" }
+  ]
+}

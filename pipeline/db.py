@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import logging
 import os
+import re
+from pathlib import Path
 from typing import Any, Iterable
 
 from dotenv import load_dotenv
+from postgrest.exceptions import APIError
 from supabase import Client, create_client
 
 from config import ROOT
@@ -28,6 +31,64 @@ log = logging.getLogger("pipeline.db")
 
 _client: Client | None = None
 
+MIGRATIONS_DIR = ROOT.parent / "supabase" / "migrations"
+# Migrations from here on record themselves; earlier ones predate the ledger.
+LEDGER_VERSION = "20261204010000"
+# scripts/check-migrations.mjs holds the same three patterns; both are tested
+# against pipeline/tests/fixtures/migration-record-cases.json.
+_COMMENTS = re.compile(r"/\*.*?\*/|--[^\n]*", re.S)
+_RECORD = re.compile(r"record_migration\('(\d{14})'\)")
+_LAST_STATEMENT = re.compile(r"select\s+public\.record_migration\('(\d{14})'\)\s*;\s*\Z", re.I)
+
+
+def records_itself(sql: str, version: str) -> bool:
+    """True when the SQL records `version` once, as its last statement outside comments."""
+    code = _COMMENTS.sub("", sql)
+    last = _LAST_STATEMENT.search(code)
+    return len(_RECORD.findall(code)) == 1 and last is not None and last.group(1) == version
+
+
+def tracked_migrations(directory: Path | None = None) -> dict[str, Path]:
+    """Version -> path of every migration from the ledger on, in order."""
+    return {path.name[:14]: path for path in sorted((directory or MIGRATIONS_DIR).glob("*.sql"))
+            if path.name[:14] >= LEDGER_VERSION}
+
+
+def unrecorded_migrations(directory: Path | None = None) -> list[str]:
+    """Files that would apply without recording themselves, each with the fix."""
+    return [f"supabase/migrations/{path.name} must end with: "
+            f"select public.record_migration('{version}');"
+            for version, path in tracked_migrations(directory).items()
+            if not records_itself(path.read_text(encoding="utf-8"), version)]
+
+
+def missing_migrations(applied: Iterable[str], directory: Path | None = None) -> list[str]:
+    """File names of this checkout's migrations that the database has not applied."""
+    applied = set(applied)
+    return [path.name for version, path in tracked_migrations(directory).items()
+            if version not in applied]
+
+
+def require_migrations(c: Client, directory: Path | None = None) -> None:
+    """Refuse to run code against a database that lacks the migrations it ships with."""
+    unrecorded = unrecorded_migrations(directory)
+    if unrecorded:
+        # Applied, such a file would never appear in the ledger.
+        raise SystemExit("\n".join(unrecorded))
+    try:
+        applied = [row["version"] for row in c.rpc("applied_migrations").execute().data or []]
+    except APIError as error:
+        # PGRST202: the ledger itself (20261204010000) is not applied yet.
+        if error.code != "PGRST202":
+            raise
+        applied = []
+    missing = missing_migrations(applied, directory)
+    if missing:
+        raise SystemExit(
+            "The database is missing migrations this code needs. Apply them in order, "
+            "then rerun: " + ", ".join(f"supabase/migrations/{name}" for name in missing)
+        )
+
 
 def client() -> Client:
     # Reuse one client across the whole run so HTTP connections (and TLS
@@ -39,7 +100,9 @@ def client() -> Client:
                 "Supabase env missing. Set SUPABASE_URL and SUPABASE_SERVICE_KEY "
                 "in pipeline/.env."
             )
-        _client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+        created = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+        require_migrations(created)
+        _client = created
     return _client
 
 

@@ -45,3 +45,6 @@ pipeline/data/*
 
 # Hypothesis example database (property tests)
 .hypothesis/
+
+# Managed by Next.js (see its TypeScript config docs); dev and build rewrite it.
+next-env.d.ts
