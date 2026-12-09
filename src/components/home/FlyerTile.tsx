@@ -8,7 +8,6 @@ import { eventFlyerAlt, eventTileLinkLabel } from "@/lib/events/a11y";
 import { track } from "@/lib/analytics";
 import { saveEventFeedReturn } from "@/lib/events/feed-session";
 import { stashEventForDetail } from "@/lib/events/detail-handoff";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export type FlyerTileSize = "large" | "medium" | "small" | "wide";
@@ -40,6 +39,7 @@ export function FlyerTile({
   sizes = "(max-width: 768px) 100vw, 50vw",
   decorative = false,
   hoverCaption = false,
+  loading,
 }: {
   event: CampusEvent;
   size: FlyerTileSize;
@@ -55,8 +55,9 @@ export function FlyerTile({
   /** Carousel treatment: the flyer reads clean at rest, and the caption fades
    *  in over a soft scrim on hover/focus instead of a persistent gradient. */
   hoverCaption?: boolean;
+  /** Lazy unless set: tiles in the first screenful pass "eager". */
+  loading?: "eager" | "lazy";
 }) {
-  const router = useRouter();
   const [imageBroken, setImageBroken] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -81,8 +82,10 @@ export function FlyerTile({
       href={href}
       // Opens as an overlay (@modal intercepted route); the page keeps its place.
       scroll={false}
-      onMouseEnter={() => router.prefetch(href)}
-      onFocus={() => router.prefetch(href)}
+      // Not prefetched: on view or hover, each tile's prefetch was a server
+      // render of the event route. A click streams the overlay's loading
+      // state first, which paints this event from stashEventForDetail.
+      prefetch={false}
       onClick={(clickEvent) => {
         stashEventForDetail(event);
         saveEventFeedReturn(href, {
@@ -111,6 +114,7 @@ export function FlyerTile({
           width={1000}
           height={1250}
           sizes={sizes}
+          loading={loading}
           className={
             pinned
               ? "absolute inset-0 m-auto h-auto max-h-[calc(100%-1.5rem)] w-auto max-w-[calc(100%-1.5rem)] rounded-md shadow-flyer ring-1 ring-ink/10"

@@ -126,6 +126,12 @@ const nextConfig = {
     // 75 is the default for flyers. 90 is for the hero skyline, whose flat
     // facets and smooth sky band visibly at 75.
     qualities: [75, 90],
+    // Next's default ladder has 15 widths, and every width a browser asks for
+    // is a separate Vercel transformation and a separate CDN cache entry. Six
+    // shared widths mean fewer transformations per flyer, and phones, tablets
+    // and desktops at different DPRs land on the same cached variants.
+    imageSizes: [96, 256, 384],
+    deviceSizes: [640, 1080, 1920],
     // Supabase serves flyers with `cache-control: no-cache`, so the optimized
     // copies fell back to the 4-hour default and every expiry spent another
     // Vercel transformation. Flyer paths never change (they carry the post id),

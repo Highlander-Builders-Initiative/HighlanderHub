@@ -352,6 +352,9 @@ test("loading placeholders shimmer and flyers fade in over them", () => {
   // An optimizer refusal (e.g. a Vercel 402) retries the original file.
   assert.match(image, /onError=\{\(\) => setOptimizerFailedSrc\(src\)\}/);
   assert.match(image, /isOptimizableFlyerHost\(src\) && optimizerFailedSrc !== src/);
+  // That retry of a stored flyer goes through our CDN-cached route, never to
+  // storage, which answers no-cache and spends Supabase egress on every view.
+  assert.match(image, /storedPath \? `\/api\/v1\/flyers\/\$\{storedPath\}` : src/);
 });
 
 test("non-flyer optimized images fall back to their original file", () => {
@@ -458,6 +461,10 @@ test("home flyer marquee animates with wrapped transforms", () => {
   assert.match(source, /drag="x"/);
   assert.match(source, /decorative/);
   assert.doesNotMatch(source, /scrollLeft/);
+  // Off screen, and at rest with no spotlight, the loop writes no styles.
+  assert.match(source, /IntersectionObserver/);
+  assert.match(source, /!visibleRef\.current\) return;/);
+  assert.match(source, /if \(tilesFlatRef\.current\) return;/);
 });
 
 test("event detail page exposes RSVP / calendar / share actions", () => {

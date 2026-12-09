@@ -66,10 +66,12 @@ export default async function HomePage() {
                 className="interactive-focus group inline-flex items-center gap-2 md:mr-8 lg:mr-16 active:opacity-70"
               >
                 <FallbackImage
-                  src="/logo_icon.png"
+                  src="/logo_icon_80.png"
                   alt=""
                   width={20}
                   height={20}
+                  // Already sized for 2x screens (80px), so the optimizer would add nothing.
+                  unoptimized
                   aria-hidden
                   className="h-5 w-5 shrink-0 transition-transform"
                 />
