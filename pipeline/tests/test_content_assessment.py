@@ -445,6 +445,76 @@ class ContentAssessmentTests(unittest.TestCase):
             result["occurrences"][0].update(starts_at=start+"T00:00:00-07:00", ends_at=end+"T00:00:00-07:00", all_day=True)
             self.assertEqual(result, assess.validate(result, src))
 
+    def all_day(self, text, start, end, posted_at="2026-09-10T17:00:00Z"):
+        src = source(text)
+        src["posted_at"] = posted_at
+        result = decision(src)
+        result["occurrences"][0].update(starts_at=start, ends_at=end, all_day=True)
+        return result, src
+
+    def test_an_all_day_occurrence_runs_at_most_a_week(self):
+        for text, start, end in (
+            # Dec 12 through Dec 18 is seven days; the end is the midnight after.
+            ("Ski trip December 12-18, 2026", "2026-12-12T00:00:00-08:00", "2026-12-19T00:00:00-08:00"),
+            # Seven calendar days across the fall DST change are 7 days and an hour.
+            ("Retreat October 29 - November 4, 2026", "2026-10-29T00:00:00-07:00", "2026-11-05T00:00:00-08:00"),
+        ):
+            with self.subTest(text=text):
+                result, src = self.all_day(text, start, end)
+                self.assertEqual(result, assess.validate(result, src))
+        for text, start, end in (
+            ("Ski trip December 12-19, 2026", "2026-12-12T00:00:00-08:00", "2026-12-20T00:00:00-08:00"),
+            ("Finals Week Stress Relief, Nov. 30 - Dec. 10, 2026", "2026-11-30T00:00:00-08:00",
+             "2026-12-11T00:00:00-08:00"),
+            ("Student Art Exhibition September 12 - December 20, 2026", "2026-09-12T00:00:00-07:00",
+             "2026-12-21T00:00:00-08:00"),
+        ):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "specific occasion within it"):
+                result, src = self.all_day(text, start, end)
+                assess.validate(result, src)
+
+    def test_an_occurrence_starts_at_most_300_days_after_the_post(self):
+        # Posted Sept 10 local; July 7, 2027 is day 300.
+        result, src = self.all_day("Conference July 7, 2027", "2027-07-07T00:00:00-07:00", "2027-07-08T00:00:00-07:00")
+        self.assertEqual(result, assess.validate(result, src))
+        for posted_at, text, start, end in (
+            ("2026-09-10T17:00:00Z", "Conference July 8, 2027", "2027-07-08T00:00:00-07:00", "2027-07-09T00:00:00-07:00"),
+            # 8 PM on Sept 10 in Riverside is Sept 11 in UTC: the count starts from the local date.
+            ("2026-09-11T03:00:00Z", "Conference July 8, 2027", "2027-07-08T00:00:00-07:00", "2027-07-09T00:00:00-07:00"),
+            # LBSA, Nov 2026: a caption typo "December 18th, 2025" was published as Dec 18, 2027.
+            ("2026-11-26T20:00:00Z", "Applications are open now through December December 18th, 2025.",
+             "2027-12-18T00:00:00-08:00", "2027-12-19T00:00:00-08:00"),
+        ):
+            with self.subTest(posted_at=posted_at, start=start), \
+                    self.assertRaisesRegex(ValueError, "year is probably wrong"):
+                result, src = self.all_day(text, start, end, posted_at)
+                assess.validate(result, src)
+        # A source with no usable publication date has nothing to measure from.
+        for posted_at in (None, "", "2026-09-10", "not a date", " 2026-09-10T17:00:00Z "):
+            with self.subTest(posted_at=posted_at):
+                result, src = self.all_day("Gala December 18, 2027", "2027-12-18T00:00:00-08:00",
+                                           "2027-12-19T00:00:00-08:00", posted_at)
+                self.assertEqual(result, assess.validate(result, src))
+        del src["posted_at"]
+        self.assertEqual(result, assess.validate(result, src))
+
+    def test_a_schedule_ends_at_most_300_days_after_the_post(self):
+        # Posted Sept 10 local; July 7, 2027 is day 300 and a Wednesday.
+        for last_day, text in (("2027-07-07", "Advising July 6 to July 7, 2027. Tuesday-Wednesday, 10:00 AM to 3:00 PM."),
+                               ("2027-07-08", "Advising July 6 to July 8, 2027. Tuesday-Thursday, 10:00 AM to 3:00 PM.")):
+            src = source(text)
+            result = decision(src, "service_schedule", "recurring_hours")
+            result.update(occurrences=[], schedule={
+                "first_day": "2027-07-06", "last_day": last_day, "weekdays": [1, 2] if last_day.endswith("07") else [1, 2, 3],
+                "windows": [{"start": "10:00", "end": "15:00"}], "title": "Advising", "location": "",
+                "location_evidence": []})
+            with self.subTest(last_day=last_day):
+                if last_day == "2027-07-07":
+                    self.assertEqual(result, assess.validate(result, src))
+                else:
+                    with self.assertRaisesRegex(ValueError, "year is probably wrong"):
+                        assess.validate(result, src)
+
     def test_seasonal_hours_cannot_publish_as_one_timed_span(self):
         # Every endpoint and clock below is printed, so evidence grounding
         # alone accepts the blob; only the duration rule rejects it.

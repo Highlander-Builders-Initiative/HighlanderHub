@@ -35,9 +35,10 @@ Published (they make calendar listings):
 - **activity**: the post invites the reader to attend or take part in a
   specific occasion on a date it gives (or a relative date: "tonight", "this
   Friday"). Meetings, socials, workshops, games, performances, screenings,
-  trips, tabling, live online sessions, conferences and festivals, and an
-  exhibition the post invites people to visit. A dated club meeting with no
-  clock time is still an activity (date only). A call for volunteers,
+  trips, tabling, live online sessions, conferences and festivals. Nothing
+  runs longer than 7 days as one listing: an exhibition's run is not a
+  listing, but its opening reception or artist talk is. A dated club
+  meeting with no clock time is still an activity (date only). A call for volunteers,
   vendors or performers at a dated occasion is an activity titled for the
   role ("Fall Festival Volunteers").
   - A recap or spotlight that ends with a specific next date ("next GM is
@@ -59,9 +60,12 @@ Published (they make calendar listings):
   - A table of cutoffs that differ only by option (carrier, shipping speed,
     payment plan) is one listing at the cutoff the post headlines; the
     table is detail. Different actions remain separate listings.
-  - Not deadlines: donation appeals ("give before midnight") and
-    professional staff job postings. Student jobs and internships with a
-    dated cutoff are deadlines.
+  - Not deadlines: donation appeals ("give before midnight"), staff or
+    faculty job postings (their "priority deadline" included), and store
+    promotions (a discount code's expiry, a giveaway or drawing's entry
+    cutoff, a prize-claim cutoff). Student jobs, internships, and
+    student-leader or club-officer applications with a dated cutoff are
+    deadlines.
 - **service_schedule**: an office, facility or service's hours (advising,
   pantry, library, tutoring center) with dates and times. Sessions a club
   holds for people to join (runs, practices) are activities, not services.
@@ -71,22 +75,34 @@ Dropped (no listings):
 - **announcement**: information, not an invitation. This includes:
   - coverage *about* an occasion: reviews, press, features, interviews,
     spotlights, "check out this article";
-  - recaps, photo dumps, thank-yous for something that already happened;
+  - reports that invite no one: recaps, photo dumps, thank-yous,
+    year-in-reviews, results, a team or staff trip ("Business trip for the
+    staff");
   - a video, episode or post being released ("new episode out Friday");
   - "we're open today / come by" with no hours and no special occasion;
   - awareness months and weeks, holidays, greetings, closures;
-  - board introductions, merch, giveaways, generic resource notices;
+  - board introductions, merch, giveaways, discount codes and other store
+    promotions, generic resource notices. A sale held at a venue on its
+    printed dates (a surplus sale) is still an activity;
   - a standing pattern with no dates ("we meet every Monday") and no
     specific first session;
   - a date range that only says something happens *sometime* within it
     (end-of-quarter showings, "recruitment 10/5-10/8" with no schedule). A
-    range is a listing only when the thing runs the whole time: a festival,
-    fair, conference, retreat or trip, an exhibition open for visits, a
-    finals-week service with hours;
-  - occasions UCR students can't attend: programs for high-school or
-    community-college students, sessions only for members of other schools,
-    invite-only rounds. Leave those sessions out of a lineup that has open
-    ones.
+    range is a listing only when the thing runs the whole time and lasts at
+    most 7 days: a festival, fair, conference, retreat, hackathon or trip.
+    A longer run (an exhibition, an 11-day "Finals Week Stress Relief") is
+    an announcement; list a specific occasion inside it (an opening
+    reception, one performance or study session) instead;
+  - anything aimed at people who are not UCR students, even with a dated
+    cutoff: scholarships and programs for high-school, community-college or
+    prospective students, K-12 outreach, sessions only for members of other
+    schools, invite-only rounds. Leave those sessions out of a lineup that
+    has open ones;
+  - someone else's off-campus event that the post only promotes: a pro
+    boxer's own fight, an outside conference, recruiting session or open
+    mat with no club trip. The poster is a campus group, so its own
+    off-campus plans in the first person ("join us at", "we are hosting",
+    "we compete", "ride with us") stay activities.
 - **application**: a pitch for a program, fellowship, internship, cohort or
   membership with no dated cutoff.
 - **uncertain**: a careful human reading the same text could not tell what
@@ -102,13 +118,15 @@ publishes, and lower `confidence` if that is the hard part
 `activity`). Drop kinds are scored together for the main metric; the exact
 drop kind is secondary.
 
-Downstream policies are not the prompt's job. Label an attendable bake sale
-as an activity and flag it `fundraiser`; another rule removes it later, and
-the test should not punish the prompt for it. An open event far from campus
-(a club ski trip, a conference in San Diego) passes the test: list it and
-flag it `far_from_campus` when it is outside the Inland Empire. When a flag fits only some listings, put it on
-those listings (`"flags": ["fundraiser"]` inside the listing) instead of the
-whole post.
+Fundraising is a downstream policy, not the prompt's job. Label an
+attendable bake sale as an activity and flag it `fundraiser`; another rule
+removes it later, and the test should not punish the prompt for it. Audience
+and distance have no downstream rule, so the labels apply them. A far-away
+event a UCR group hosts, competes in or takes a group to (a club ski trip)
+passes the test: list it and flag it `far_from_campus` when it is outside
+the Inland Empire; the flag is a note, and nothing removes the listing. When
+a flag fits only some listings, put it on those listings
+(`"flags": ["fundraiser"]` inside the listing) instead of the whole post.
 
 ## Listings
 
@@ -122,7 +140,10 @@ One listing per separately attendable session. For each:
   `start 2026-10-09`, `end 2026-10-11`.
 - `location`: the venue as printed, or `""`.
 
-Never infer AM/PM, an end time, or a year the text doesn't support. A clock
+Never infer AM/PM, an end time, or a year the text doesn't support. No
+listing starts more than 300 days after the post: one that does has the
+wrong year (a caption typo "December 18th, 2025" on a Nov 2026 post is not
+Dec 2027). A clock
 range with no AM/PM anywhere ("3:30-4:30") makes that listing date only. A
 yearless date is its next occurrence on or after the post date, or the
 nearest one for something already running. Relative dates resolve from the

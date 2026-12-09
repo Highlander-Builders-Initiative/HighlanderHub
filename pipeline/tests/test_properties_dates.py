@@ -110,7 +110,9 @@ token_soup = st.lists(st.tuples(st.sampled_from(TOKENS), st.sampled_from([" ", "
 CASEFOLD_TWINS = "ſıİK"  # long s, dotless i, dotted I, Kelvin sign
 
 
-def occurrence_source(text: str, posted_at: str = "2026-01-10T17:00:00Z") -> dict:
+# No publication date: the generated days span 2025-2027 with printed years, and a
+# post dated Jan 2026 would put later days past the 300-day wrong-year limit.
+def occurrence_source(text: str, posted_at: str | None = None) -> dict:
     return {"source_key": "instagram:post:prop", "origin": "instagram", "posted_at": posted_at,
             "texts": {"ocr_text": text}, "source_occurrences": []}
 
