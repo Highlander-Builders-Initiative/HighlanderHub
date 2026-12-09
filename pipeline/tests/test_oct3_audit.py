@@ -117,7 +117,41 @@ class FlyerStorageTests(unittest.TestCase):
         self.assertLessEqual(len(uploaded), extraction.MAX_FLYER_BYTES)
         with Image.open(io.BytesIO(uploaded)) as decoded:
             self.assertEqual('JPEG', decoded.format)
-            self.assertEqual((2560, 1707), decoded.size)
+            self.assertEqual((1280, 853), decoded.size)
+
+    def test_every_flyer_is_bounded_progressive_jpeg_without_exif(self):
+        from PIL import Image
+        # A portrait PNG under the bucket limit, stored sideways with an EXIF
+        # rotation, as phones save them.
+        exif = Image.Exif()
+        exif[0x0112] = 6  # Orientation: rotate 90 degrees clockwise to display.
+        exif[0x010F] = 'Phone'
+        noisy = Image.effect_noise((500, 375), 64).convert('RGB').resize((2000, 1500))
+        for fmt in ('PNG', 'JPEG'):
+            with self.subTest(fmt=fmt):
+                source = io.BytesIO()
+                noisy.save(source, fmt, exif=exif, **({'quality': 98} if fmt == 'JPEG' else {}))
+                original = source.getvalue()
+                self.assertLess(len(original), extraction.MAX_FLYER_BYTES)
+                stored = extraction._normalize_flyer_image(original)
+                self.assertLess(len(stored), len(original))
+                with Image.open(io.BytesIO(stored)) as decoded:
+                    self.assertEqual('JPEG', decoded.format)
+                    self.assertTrue(decoded.info.get('progressive'))
+                    self.assertEqual((1200, 1600), decoded.size)
+                    self.assertEqual(0, len(decoded.getexif()))
+
+    def test_small_jpeg_is_kept_when_reencoding_would_grow_it(self):
+        from PIL import Image
+        source = io.BytesIO()
+        Image.effect_noise((400, 500), 32).convert('RGB').save(source, 'JPEG', quality=50)
+        original = source.getvalue()
+        self.assertEqual(original, extraction._normalize_flyer_image(original))
+
+    def test_unreadable_bytes_fit_or_fail(self):
+        self.assertEqual(b'unchanged', extraction._normalize_flyer_image(b'unchanged'))
+        with self.assertRaises(OSError):
+            extraction._normalize_flyer_image(b'\0' * (extraction.MAX_FLYER_BYTES + 1))
 
     def test_small_images_are_preserved_and_upload_failures_remain_retryable(self):
         record = {'handle': 'club', 'media_id': '123'}

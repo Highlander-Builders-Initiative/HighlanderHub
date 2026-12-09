@@ -37,6 +37,10 @@ log = logging.getLogger("pipeline.extract_posts")
 EXTRACTION_VERSION = 3
 # Match the event-flyers bucket; downloads/OCR can accept larger originals.
 MAX_FLYER_BYTES = 5 * 1024 * 1024
+# Stored flyers are served as-is, so size them for the widest card (336 CSS px)
+# at 3x DPR and a detail view, not for Instagram's originals.
+FLYER_MAX_SIZE = (1280, 1600)
+FLYER_JPEG_QUALITY = 82
 
 # Retain unsupported_media for reading legacy caches, but reopen those skips:
 # carousel length no longer prevents reading every slide.
@@ -194,6 +198,40 @@ def _storage_object_path(record: dict[str, Any], media_key: str) -> str | None:
     return f"instagram/{handle}/posts/{media_id}/{slug}.jpg"
 
 
+def _normalize_flyer_image(image: bytes) -> bytes:
+    """Re-encode a flyer as a bounded, progressive JPEG without EXIF.
+
+    Keeps the original when it is already a JPEG within the bounds and smaller
+    than the re-encode. Bytes Pillow cannot read are kept when they fit the
+    bucket; past it they raise, since the upload would be refused anyway.
+    """
+    from PIL import Image, ImageOps
+
+    try:
+        with Image.open(io.BytesIO(image)) as original:
+            source_format = original.format
+            icc_profile = original.info.get("icc_profile")
+            flyer = ImageOps.exif_transpose(original).convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError):
+        if len(image) <= MAX_FLYER_BYTES:
+            return image
+        raise
+    fits = flyer.width <= FLYER_MAX_SIZE[0] and flyer.height <= FLYER_MAX_SIZE[1]
+    flyer.thumbnail(FLYER_MAX_SIZE)
+    while True:
+        output = io.BytesIO()
+        # Keep the colour profile (a few KB) so wide-gamut flyers render true.
+        flyer.save(output, format="JPEG", quality=FLYER_JPEG_QUALITY, optimize=True,
+                   progressive=True, icc_profile=icc_profile)
+        encoded = output.getvalue()
+        if len(encoded) <= MAX_FLYER_BYTES:
+            break
+        flyer.thumbnail((max(1, flyer.width // 2), max(1, flyer.height // 2)))
+    if source_format == "JPEG" and fits and len(image) < len(encoded):
+        return image
+    return encoded
+
+
 def _upload_flyer(record: dict[str, Any], media_key: str, image: bytes) -> str | None:
     path = _storage_object_path(record, media_key)
     if path is None:
@@ -201,19 +239,7 @@ def _upload_flyer(record: dict[str, Any], media_key: str, image: bytes) -> str |
     try:
         from db import client
 
-        if len(image) > MAX_FLYER_BYTES:
-            from PIL import Image, ImageOps
-
-            with Image.open(io.BytesIO(image)) as original:
-                flyer = ImageOps.exif_transpose(original).convert("RGB")
-                flyer.thumbnail((2560, 2560))
-                while True:
-                    output = io.BytesIO()
-                    flyer.save(output, format="JPEG", quality=90, optimize=True)
-                    image = output.getvalue()
-                    if len(image) <= MAX_FLYER_BYTES:
-                        break
-                    flyer.thumbnail((max(1, flyer.width // 2), max(1, flyer.height // 2)))
+        image = _normalize_flyer_image(image)
         bucket = client().storage.from_(DURABLE_FLYER_BUCKET)
         bucket.upload(
             path,

@@ -227,10 +227,12 @@ class RepeatedAnnouncementsTests(unittest.TestCase):
                 {'id': 'ucr_events_wrong', 'source': 'instagram'},
                 {'id': 'ig_wrong', 'source': 'campus_website'}]
         query = Mock()
-        query.table.return_value = query.select.return_value = query.order.return_value = query.range.return_value = query
+        query.table.return_value = query.select.return_value = query.eq.return_value = query
+        query.order.return_value = query.range.return_value = query
         query.execute.return_value.data = rows
         with patch.object(db, 'client', return_value=query):
             self.assertEqual([rows[1]], db.get_imported_events())
+            query.eq.assert_called_once_with('source', 'instagram')
             self.assertEqual(rows[:2], _reconciliation_rows())
 
 

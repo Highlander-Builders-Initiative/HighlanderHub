@@ -199,8 +199,19 @@ def get_event_rows() -> list[dict[str, Any]]:
 
 
 def get_imported_events() -> list[dict[str, Any]]:
-    """Read the supported Instagram imports for publication."""
-    return [row for row in get_event_rows() if imported_row_kind(row) == 'instagram']
+    """Read the supported Instagram imports for publication.
+
+    Filters by source in the query, so other sources' rows are never fetched;
+    imported_row_kind still checks the ID namespace.
+    """
+    rows = []
+    for offset in range(0, 1_000_000, 1000):
+        batch = (client().table("events").select("*").eq("source", "instagram")
+                 .order("id").range(offset, offset+999).execute().data or [])
+        rows.extend(row for row in batch if imported_row_kind(row) == 'instagram')
+        if len(batch) < 1000:
+            return rows
+    raise RuntimeError("Event pagination exceeded its safety limit")
 
 
 def get_event_rows_by_ids(
