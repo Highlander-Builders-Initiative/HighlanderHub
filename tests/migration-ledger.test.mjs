@@ -9,7 +9,7 @@ import {
   LEDGER_VERSION, MIGRATIONS_DIR, missingMigrations, recordsItself, trackedMigrations, unrecordedMigrations,
 } from '../scripts/check-migrations.mjs';
 
-const LEDGER = '20261204000000_migration_ledger.sql';
+const LEDGER = '20261204010000_migration_ledger.sql';
 const FOLLOW_UP = '20261125000000_follow_up_posts.sql';
 const script = fileURLToPath(new URL('../scripts/check-migrations.mjs', import.meta.url));
 
@@ -32,6 +32,11 @@ const replayed = '20261205000000_follow_up_posts.sql';
 test('every migration from the ledger on records its own version', () => {
   assert.deepEqual(unrecordedMigrations(), []);
   assert.equal(trackedMigrations()[0].version, LEDGER_VERSION);
+});
+
+test('no two migrations share a version, the key the ledger records', () => {
+  const versions = readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith('.sql')).map((name) => name.slice(0, 14));
+  assert.deepEqual(versions.filter((version, i) => versions.indexOf(version) !== i), []);
 });
 
 // The pipeline (pipeline/db.py records_itself) is tested against the same cases.

@@ -26,11 +26,11 @@ test('applied migrations record themselves; the service role reads them and no r
         created_at timestamptz default now(), updated_at timestamptz default now());`);
     const files = (await readdir(migrations)).filter((f) => f.endsWith('.sql')).sort();
     for (const file of files) await db.exec(await readFile(new URL(file, migrations), 'utf8'));
-    const ledger = await readFile(new URL('20261204000000_migration_ledger.sql', migrations), 'utf8');
+    const ledger = await readFile(new URL('20261204010000_migration_ledger.sql', migrations), 'utf8');
     await db.exec(ledger); // Reapplying is harmless.
 
     const { rows } = await asRole('service_role', 'select version from public.applied_migrations()');
-    const tracked = files.filter((f) => f >= '20261204000000').map((f) => f.slice(0, 14));
+    const tracked = files.filter((f) => f >= '20261204010000').map((f) => f.slice(0, 14));
     assert.deepEqual(rows.map((r) => r.version), tracked);
     for (const role of ['anon', 'authenticated']) {
       await assert.rejects(asRole(role, 'select * from public.applied_migrations()'), { code: '42501' });

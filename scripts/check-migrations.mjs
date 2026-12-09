@@ -1,6 +1,6 @@
 // Refuses a production deploy whose code needs a migration the database lacks.
 // Each migration from LEDGER_VERSION on records itself in public.migration_ledger
-// (see supabase/migrations/20261204000000_migration_ledger.sql); the pipeline
+// (see supabase/migrations/20261204010000_migration_ledger.sql); the pipeline
 // makes the same comparison in pipeline/db.py require_migrations().
 //
 //   node scripts/check-migrations.mjs   # runs before every `npm run build`
@@ -10,7 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const LEDGER_VERSION = '20261204000000';
+export const LEDGER_VERSION = '20261204010000';
 export const MIGRATIONS_DIR = fileURLToPath(new URL('../supabase/migrations/', import.meta.url));
 
 // pipeline/db.py holds the same three patterns; both are tested against

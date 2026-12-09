@@ -1,4 +1,4 @@
--- 20261204000000 took the ledger table away from public, anon and authenticated
+-- 20261204010000 took the ledger table away from public, anon and authenticated
 -- but not from service_role, which Supabase's default privileges give every new
 -- public table. Any holder of the service key could then insert a version
 -- without applying its migration, and the deploy and pipeline checks would pass.

@@ -8,7 +8,7 @@ the saved archive; partial collection permits extraction of newly saved posts.
 
 ## Migrations come first
 
-Every migration from `20261204000000_migration_ledger.sql` on ends with
+Every migration from `20261204010000_migration_ledger.sql` on ends with
 `select public.record_migration('<its version>');`. The first stage,
 `supabase.migrations`, compares that ledger with `supabase/migrations/` and
 stops the run, naming each file to apply, when this checkout's code needs a

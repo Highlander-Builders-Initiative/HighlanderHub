@@ -33,7 +33,7 @@ _client: Client | None = None
 
 MIGRATIONS_DIR = ROOT.parent / "supabase" / "migrations"
 # Migrations from here on record themselves; earlier ones predate the ledger.
-LEDGER_VERSION = "20261204000000"
+LEDGER_VERSION = "20261204010000"
 # scripts/check-migrations.mjs holds the same three patterns; both are tested
 # against pipeline/tests/fixtures/migration-record-cases.json.
 _COMMENTS = re.compile(r"/\*.*?\*/|--[^\n]*", re.S)
@@ -78,7 +78,7 @@ def require_migrations(c: Client, directory: Path | None = None) -> None:
     try:
         applied = [row["version"] for row in c.rpc("applied_migrations").execute().data or []]
     except APIError as error:
-        # PGRST202: the ledger itself (20261204000000) is not applied yet.
+        # PGRST202: the ledger itself (20261204010000) is not applied yet.
         if error.code != "PGRST202":
             raise
         applied = []

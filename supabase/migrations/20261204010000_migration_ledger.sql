@@ -38,4 +38,4 @@ $$;
 revoke all on function public.applied_migrations() from public, anon, authenticated;
 grant execute on function public.applied_migrations() to service_role;
 
-select public.record_migration('20261204000000');
+select public.record_migration('20261204010000');
