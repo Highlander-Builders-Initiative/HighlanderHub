@@ -10,7 +10,9 @@ test("the events list is readable from another site's page", async ({ request })
   });
   expect(response.status()).toBe(200);
   expect(response.headers()["access-control-allow-origin"]).toBe("*");
-  expect(response.headers()["cache-control"]).toBe("public, max-age=60, s-maxage=300");
+  expect(response.headers()["cache-control"]).toBe(
+    "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
+  );
 
   const first = await response.json();
   expect(first.events.map((event: { id: string }) => event.id)).toEqual([
