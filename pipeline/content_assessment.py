@@ -145,12 +145,14 @@ Prevention Week notice are announcements. A vigil, walk, workshop or
 celebration during either campaign IS an activity; extract that activity's
 dates, not the campaign span. Exact clock times are optional for all-day events.
 An application or booking window is not an occasion. Fundraising is a separate
-downstream policy, not a reason to invent or drop an event. Audience is not:
-anything aimed at people who are not UCR students (a scholarship or program for
-high-school or prospective students, K-12 outreach) is an announcement, even
-with a printed deadline. So is an off-campus event the source names no UCR
-group hosting, competing or performing in, or taking a group to (a pro
-athlete's own fight, an outside conference with no club trip).
+downstream policy, not a reason to invent or drop an event. Audience is decided
+here: anything aimed at people who are not UCR students (a scholarship or
+program for high-school or prospective students, K-12 outreach) is an
+announcement, even with a printed deadline. So is someone else's off-campus
+event that the post only promotes (a pro athlete's own fight, an outside
+organization's conference or recruiting session). The poster is a campus group,
+so its own off-campus plans in the first person ('join us at', 'we are
+hosting', 'we compete', 'ride with us') remain activities.
 
 Distinguish an occasion from content publication or ordinary availability:
 - A video, episode, recording, or social-media post dropping on a date is an

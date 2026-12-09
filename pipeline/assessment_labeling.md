@@ -98,9 +98,11 @@ Dropped (no listings):
     prospective students, K-12 outreach, sessions only for members of other
     schools, invite-only rounds. Leave those sessions out of a lineup that
     has open ones;
-  - an off-campus event that the text names no UCR group hosting,
-    competing or performing in, or taking a group to: a pro boxer's own
-    fight, an outside conference or open mat with no club trip.
+  - someone else's off-campus event that the post only promotes: a pro
+    boxer's own fight, an outside conference, recruiting session or open
+    mat with no club trip. The poster is a campus group, so its own
+    off-campus plans in the first person ("join us at", "we are hosting",
+    "we compete", "ride with us") stay activities.
 - **application**: a pitch for a program, fellowship, internship, cohort or
   membership with no dated cutoff.
 - **uncertain**: a careful human reading the same text could not tell what
