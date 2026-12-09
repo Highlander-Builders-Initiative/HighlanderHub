@@ -23,8 +23,14 @@ from zoneinfo import ZoneInfo
 from event_dates import _WEEKDAY_PATTERN
 
 # Recorded for provenance; policy changes currently do not invalidate caches.
-VERSION = 11
+VERSION = 12
 MAX_OCCURRENCES = 100
+# One listing longer than a week is a season, not an occasion: an exhibition's
+# run, an 11-day "Finals Week Stress Relief". A Dec 12-18 ski trip is 7.
+MAX_ALL_DAY_DAYS = 7
+# A start this far past the post is a wrong year: a caption typo "December
+# 18th, 2025" on a Nov 2026 post became Dec 2027, and a recap became Apr 2028.
+MAX_DAYS_AFTER_POST = 300
 MODEL = "gemini-3.1-flash-lite"
 # Google recommends 1.0 for Gemini 3, but cached refusals assume a repeat call
 # refuses again. In a 2026-09 trial, 0 reproduced 46/46 decisions; 1.0 changed 5.
@@ -660,6 +666,17 @@ def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) 
     if end and end <= start:
         raise ValueError("Invalid occurrence duration: ends_at must be after starts_at; "
                          "use ends_at=null for a timed event with no printed end time")
+    if item["all_day"] and end and (end.date() - start.date()).days > MAX_ALL_DAY_DAYS:
+        raise ValueError(f"An all-day occurrence spans at most {MAX_ALL_DAY_DAYS} days. A longer run (an "
+                         "exhibition, a multi-week series, an umbrella program) is an announcement unless the "
+                         "source advertises a specific occasion within it, such as an opening reception, a talk "
+                         "or one dated session: return that occasion instead of the run")
+    if isinstance(source.get("posted_at"), str):
+        posted = _instant(source["posted_at"]).astimezone(PACIFIC).date()
+        if (start.astimezone(PACIFIC).date() - posted).days > MAX_DAYS_AFTER_POST:
+            raise ValueError(f"Occurrence starts {start.date()}, more than {MAX_DAYS_AFTER_POST} days after the "
+                             f"source was published ({posted}); the year is probably wrong. Recheck it against "
+                             "the publication date, and return uncertain if the source cannot settle it")
     # A seasonal range printed with its daily hours ("August 11 to September 17
     # ... 10:00 AM to 3:00 PM") reads as one long timed span whose endpoints and
     # clocks are all genuinely printed, so grounding alone cannot reject it.
