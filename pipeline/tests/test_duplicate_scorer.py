@@ -104,6 +104,20 @@ class ShippedModelTests(unittest.TestCase):
                                       {'id': '2', 'host_handle': 'ucrlibrelab', 'host': 'LIBRE Lab at UCR'}])
         self.assertEqual({'lab': 2, 'scdn': 1, 'libre': 1, 'scdnlabucr': 1, 'ucrlibrelab': 1}, hosts['hosts'])
 
+    def test_captions_that_share_rare_words_read_alike(self):
+        offering = 'Join us to build an ofrenda for Dia de los Muertos with pan dulce'
+        left = listing('Ofrenda Night', 'chicanx', 'Chicanx Union', description=offering)
+        right = listing('Día de los Muertos', 'csp_ucr', 'Chicano Student Programs',
+                        description='Bring a photo for the ofrenda! Dia de los Muertos, pan dulce provided')
+        other = listing('General Meeting', 'acm_ucr', 'ACM', description='Pizza and board games tonight')
+        corpus = scorer.word_accounts([left, right, other])
+        self.assertEqual(2, corpus['text']['ofrenda'])
+        alike = scorer.features(left, right, corpus)
+        unlike = scorer.features(left, other, corpus)
+        self.assertGreater(alike['caption_similarity'], unlike['caption_similarity'])
+        self.assertEqual(0.0, unlike['caption_rarest_shared'])
+        self.assertGreater(alike['caption_rarest_shared'], 0.0)
+
 
 def listing(title, handle, host, start='2026-12-02T01:00:00+00:00', end='2026-12-02T03:00:00+00:00', **extra):
     return {'id': f'ig_{handle}_p{abs(hash(title)) % 10**9}', 'title': title, 'host_handle': handle, 'host': host,
@@ -248,6 +262,13 @@ class PartsOfOneOccasionTests(unittest.TestCase):
         self.assertFalse(scorer.parts_of_one_occasion(line, shift))
         # Not across accounts: another club's line is that club's own outing.
         self.assertTrue(scorer.parts_of_one_occasion(line, shift | {'host_handle': 'ucrrelay'}))
+
+    def test_a_clubs_own_activity_at_another_hosts_occasion_is_not_the_occasion(self):
+        fair = listing('Fall Involvement Fair', 'ucrstudentlife', 'UCR Student Life')
+        stall = listing('KDSAP at Involvement Fair', 'ucrkdsap', 'KDSAP at UCR')
+        self.assertTrue(scorer.parts_of_one_occasion(fair, stall))
+        # From the fair's own account, "at" names where the fair is.
+        self.assertFalse(scorer.parts_of_one_occasion(fair, stall | {'host_handle': 'ucrstudentlife'}))
 
     def test_deadlines_for_different_actions_are_two_deadlines(self):
         add = deadline('Last Day to add a course through Student Forms (no fee)', 'cnasadvising', 'CNAS Advising')

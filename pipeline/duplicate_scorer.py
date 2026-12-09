@@ -74,13 +74,36 @@ def word_accounts(rows: list[dict]) -> dict:
     """
     titles: dict[str, set[str]] = {}
     hosts: dict[str, set[str]] = {}
+    texts: dict[str, set[str]] = {}
     for row in rows:
         account = rules._account(row) or str(row.get("id"))
         titles.setdefault(account, set()).update(_title_words(row))
         hosts.setdefault(account, set()).update(_host_words(row))
+        texts.setdefault(account, set()).update(_text_words(row.get("title")), _text_words(row.get("description")))
     return {"accounts": len(titles),
             "words": dict(Counter(word for words in titles.values() for word in words)),
-            "hosts": dict(Counter(word for words in hosts.values() for word in words))}
+            "hosts": dict(Counter(word for words in hosts.values() for word in words)),
+            "text": dict(Counter(word for words in texts.values() for word in words))}
+
+
+def _text_words(text) -> list[str]:
+    return [word for word in re.findall(r"[a-z0-9]+", str(text or "").casefold())
+            if len(word) > 2 and not word.isdigit()]
+
+
+def _weighted(text, corpus: dict) -> dict[str, float]:
+    """Each word of a title or caption, weighted by how few accounts write it
+    anywhere (TF-IDF): "join" and "free" weigh little, "ofrenda" a lot."""
+    return {word: count * _text_rarity(word, corpus) for word, count in Counter(_text_words(text)).items()}
+
+
+def _text_rarity(word: str, corpus: dict) -> float:
+    return math.log((corpus["accounts"] + 1) / (corpus["text"].get(word, 0) + 1))
+
+
+def _cosine(a: dict[str, float], b: dict[str, float]) -> float:
+    norm = math.sqrt(sum(x * x for x in a.values()) * sum(x * x for x in b.values()))
+    return sum(weight * b.get(word, 0.0) for word, weight in a.items()) / norm if norm else 0.0
 
 
 def _rarity(word: str, corpus: dict) -> float:
@@ -110,12 +133,15 @@ FEATURES = (
     "same_title", "title_rare_unshared", "title_rare_extra", "both_own_named", "at_shared_occasion",
     "slot_venue_word", "account_start_word", "cross_far_start", "untimed_word",
     "cross_slot", "cross_slot_venue", "account_slot_line", "cross_generic", "account_start_unrelated",
+    "caption_similarity", "title_similarity", "caption_rarest_shared", "title_in_other_caption",
 )
 
 
 def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
     """The evidence for and against one occasion, each between 0 and 1."""
     same_account = rules._same_account(left, right)
+    caption_text = [_weighted(row.get("description"), corpus) for row in (left, right)]
+    title_text = [_weighted(row.get("title"), corpus) for row in (left, right)]
     starts = [rules._parse_instant(row.get("starts_at")) for row in (left, right)]
     untimed = [rules._untimed(row) or not rules._specific_slot(row) for row in (left, right)]
     timed = not any(untimed)
@@ -232,6 +258,13 @@ def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
         "account_slot_line": float(account_slot_line),
         "cross_generic": float(cross_generic),
         "account_start_unrelated": float(same_account and same_start and not shared),
+        # How alike the wording is, weighted by rarity: two captions about one
+        # occasion share its rare words even when every title differs.
+        "caption_similarity": _cosine(caption_text[0], caption_text[1]),
+        "title_similarity": _cosine(title_text[0], title_text[1]),
+        "caption_rarest_shared": max((_text_rarity(word, corpus) for word in set(caption_text[0]) & set(caption_text[1])),
+                                     default=0.0) / math.log(corpus["accounts"] + 1),
+        "title_in_other_caption": (_cosine(title_text[0], caption_text[1]) + _cosine(title_text[1], caption_text[0])) / 2,
     }
 
 
@@ -261,6 +294,8 @@ def parts_of_one_occasion(left: dict, right: dict) -> bool:
       STRIDES") names what the club does there, so its volunteering post is
       the same outing.
     - Deadlines for different actions: adding a course and withdrawing.
+    - One club's own activity at another host's occasion: "KDSAP at
+      Involvement Fair" and "Fall Involvement Fair".
     - A post naming a whole day or days, and one timed session its account's
       schedule lists then ("RoseHack '27" and "RoseHack '27 Opening
       Ceremony").
@@ -274,6 +309,9 @@ def parts_of_one_occasion(left: dict, right: dict) -> bool:
             return True
     actions = [_actions(row) for row in (left, right)]
     if actions[0] and actions[1] and actions[0] != actions[1]:
+        return True
+    if not same_account and any(rules._slot_title_words(other) and rules._held_at(row, rules._slot_title_words(other))
+                                for row, other in ((left, right), (right, left))):
         return True
     if same_account:
         for whole, session in ((left, right), (right, left)):
