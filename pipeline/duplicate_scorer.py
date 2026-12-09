@@ -4,7 +4,8 @@ reconcile_events merges only corroborated repeats. Every other same-day pair
 of upcoming listings is scored here by a small logistic model over the
 evidence the rules already compute. A pair scored at or above merge_at
 merges; one below dismiss_below, or one that cannot be a single occasion at
-all (comparable), stays apart. Both thresholds come from held-out labels,
+all (comparable), stays apart. Deadlines and events have thresholds of their
+own. Both thresholds come from held-out labels,
 the admin's own decisions among them, and neither crosses a single one.
 The pairs between them go to the admin queue.
 
@@ -352,8 +353,13 @@ class Scorer:
         total = self.model["bias"] + sum(self.model["weights"][name] * values[name] for name in FEATURES)
         return 1 / (1 + math.exp(-max(-30.0, min(30.0, total))))
 
-    def verdict(self, score: float) -> str:
-        return "merge" if score >= self.merge_at else "dismiss" if score < self.dismiss_below else "review"
+    def verdict(self, score: float, kind: str | None = None) -> str:
+        """Merge, review or dismiss. Deadlines and events each have their own
+        thresholds: a deadline's title is mostly boilerplate, so its scores
+        spread differently."""
+        limits = self.model.get("by_kind", {}).get(kind or "student_event", {})
+        merge_at, dismiss_below = limits.get("merge_at", self.merge_at), limits.get("dismiss_below", self.dismiss_below)
+        return "merge" if score >= merge_at else "dismiss" if score < dismiss_below else "review"
 
 
 
@@ -401,7 +407,7 @@ def decide(rows: list[dict], *, now: datetime, reviews: rules.Reviews = rules.Re
                     apart.add(frozenset((left["id"], right["id"])))
                     continue
                 score = scorer.score(left, right, corpus)
-                verdict = scorer.verdict(score)
+                verdict = scorer.verdict(score, left.get("content_kind"))
                 if verdict == "merge":
                     merge.append((score, left, right))
                 elif verdict == "review":
@@ -431,7 +437,7 @@ def admin_agreement(reviews: list[dict], corpus: dict, *, scorer: Scorer | None 
                 ruled_out.append((left, right))
             continue
         score = scorer.score(left, right, corpus)
-        verdict = scorer.verdict(score)
+        verdict = scorer.verdict(score, left.get("content_kind"))
         agreement[review["status"]][verdict] += 1
         scores[review["status"]].append(score)
         if (review["status"], verdict) in {("duplicate", "dismiss"), ("different", "merge")}:

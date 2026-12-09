@@ -15,7 +15,7 @@ import reconcile_events as reconcile  # noqa: E402
 DATA = json.loads((Path(__file__).parent / 'fixtures/duplicate-scorer-pairs.json').read_text())
 CORPUS = DATA['corpus']
 MODEL = scorer.Scorer()
-UNDECIDED = scorer.Scorer(MODEL.model | {'merge_at': 1.1, 'dismiss_below': 0.0})
+UNDECIDED = scorer.Scorer(MODEL.model | {'merge_at': 1.1, 'dismiss_below': 0.0, 'by_kind': {}})
 
 
 def titled(title, handle):

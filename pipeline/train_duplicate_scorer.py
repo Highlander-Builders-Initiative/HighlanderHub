@@ -92,6 +92,24 @@ def held_out(examples: list[dict]) -> list[float]:
     return scores
 
 
+KINDS = ("student_deadline", "student_event")
+
+
+def _kind(example: dict) -> str:
+    return example["pair"][0].get("content_kind") or "student_event"
+
+
+def thresholds(hard: list[tuple[float, dict]]) -> tuple[float, float, float, float]:
+    """merge_at clears every held-out non-duplicate, and dismiss_below sits
+    under every held-out duplicate, each by MERGE_MARGIN in log-odds."""
+    highest_different = max(s for s, e in hard if not e["y"])
+    clear = 1 / (1 + math.exp(-(math.log(highest_different / (1 - highest_different)) + MERGE_MARGIN)))
+    lowest_duplicate = min(s for s, e in hard if e["y"])
+    under = 1 / (1 + math.exp(-(math.log(lowest_duplicate / (1 - lowest_duplicate)) - MERGE_MARGIN)))
+    return (math.ceil(max(MERGE_FLOOR, clear) * 1000) / 1000, math.floor(min(DISMISS_CEILING, under) * 1000) / 1000,
+            highest_different, lowest_duplicate)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pairs", type=Path, action="append", default=[])
@@ -103,26 +121,32 @@ def main() -> None:
     # Pairs the rules already merge teach the shape of a duplicate but are
     # never scored in production, so thresholds ignore them.
     hard = [(s, e) for s, e in zip(scores, examples) if e["source"] != "rules"]
-    highest_different = max(s for s, e in hard if not e["y"])
-    clear = 1 / (1 + math.exp(-(math.log(highest_different / (1 - highest_different)) + MERGE_MARGIN)))
-    merge_at = math.ceil(max(MERGE_FLOOR, clear) * 1000) / 1000
-    lowest_duplicate = min(s for s, e in hard if e["y"])
-    under = 1 / (1 + math.exp(-(math.log(lowest_duplicate / (1 - lowest_duplicate)) - MERGE_MARGIN)))
-    dismiss_below = math.floor(min(DISMISS_CEILING, under) * 1000) / 1000
-    counts = Counter((e["y"], "merge" if s >= merge_at else "dismiss" if s < dismiss_below else "review")
-                     for s, e in hard)
+    merge_at, dismiss_below, highest_different, lowest_duplicate = thresholds(hard)
+    # Deadlines and events, each against its own held-out labels.
+    by_kind = {}
+    for kind in KINDS:
+        own = [(s, e) for s, e in hard if _kind(e) == kind]
+        if any(e["y"] for _, e in own) and not all(e["y"] for _, e in own):
+            kind_merge, kind_dismiss, _, _ = thresholds(own)
+            by_kind[kind] = {"merge_at": kind_merge, "dismiss_below": kind_dismiss}
+
+    def verdict(s, e):
+        limits = by_kind.get(_kind(e), {"merge_at": merge_at, "dismiss_below": dismiss_below})
+        return "merge" if s >= limits["merge_at"] else "dismiss" if s < limits["dismiss_below"] else "review"
+    counts = Counter((e["y"], verdict(s, e)) for s, e in hard)
     print(f"{len(examples)} pairs ({sum(e['y'] for e in examples)} duplicates); "
           f"{len(hard)} the rules leave apart")
     print(f"held out: highest non-duplicate {highest_different:.3f}, lowest duplicate "
           f"{lowest_duplicate:.3f}; merge_at {merge_at}; dismiss_below {dismiss_below}")
+    for kind, limits in by_kind.items():
+        print(f"  {kind}: merge_at {limits['merge_at']}; dismiss_below {limits['dismiss_below']}")
     for label, name in ((True, "duplicates"), (False, "non-duplicates")):
         print(f"  {name}: merge {counts[(label, 'merge')]}, review {counts[(label, 'review')]}, "
               f"dismiss {counts[(label, 'dismiss')]}")
     # The review queue is where a verdict would save an admin's time; random
     # same-day pairs are easy to dismiss and flatter the totals above.
     queue = [(s, e) for s, e in hard if e["source"] != "random"]
-    by_verdict = Counter((e["y"], "merge" if s >= merge_at else "dismiss" if s < dismiss_below else "review")
-                         for s, e in queue)
+    by_verdict = Counter((e["y"], verdict(s, e)) for s, e in queue)
     ordered = sum((a > b) + 0.5 * (a == b) for a, x in queue if x["y"] for b, z in queue if not z["y"])
     print(f"  queue-like pairs only ({len(queue)}): duplicates merge {by_verdict[(True, 'merge')]}, "
           f"review {by_verdict[(True, 'review')]}, dismiss {by_verdict[(True, 'dismiss')]}; non-duplicates "
@@ -141,7 +165,7 @@ def main() -> None:
         print(f"  {w:+.2f} {name}")
     if args.write:
         model = {"bias": round(bias, 4), "weights": {n: round(w, 4) for n, w in zip(scorer.FEATURES, weights)},
-                 "merge_at": merge_at, "dismiss_below": dismiss_below,
+                 "merge_at": merge_at, "dismiss_below": dismiss_below, "by_kind": by_kind,
                  "trained_on": {"pairs": len(examples), "duplicates": sum(e["y"] for e in examples),
                                 "held_out_duplicates": {v: counts[(True, v)] for v in ("merge", "review", "dismiss")},
                                 "held_out_non_duplicates": {v: counts[(False, v)] for v in ("merge", "review", "dismiss")}}}

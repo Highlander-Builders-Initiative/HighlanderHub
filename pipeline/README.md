@@ -464,9 +464,10 @@ upcoming listings on one day goes to `duplicate_scorer.py` before `plan()`:
    already compute (start, venue, sign-up link, title words weighted by how
    few accounts use them, co-host naming, "X at Y" titles, schedule lines),
    and how alike the titles and captions read, each word weighted by how few
-   accounts write it (TF-IDF). At or above `merge_at` the pair merges; below `dismiss_below` it stays
-   apart. Each merge is recorded in `event_duplicate_reviews` with
-   `decided_by = 'scorer'` and its score; an admin's decision is never
+   accounts write it (TF-IDF). At or above `merge_at` the pair merges;
+   below `dismiss_below` it stays apart. Deadlines and events each have
+   their own pair of thresholds. Each merge is recorded in
+   `event_duplicate_reviews` with `decided_by = 'scorer'` and its score; an admin's decision is never
    overwritten, and an admin's "different" still blocks any merge.
 3. Pairs in between that the rules flag go to the admin queue as before.
 

@@ -45,18 +45,28 @@
  },
  "merge_at": 0.994,
  "dismiss_below": 0.021,
+ "by_kind": {
+  "student_deadline": {
+   "merge_at": 0.99,
+   "dismiss_below": 0.021
+  },
+  "student_event": {
+   "merge_at": 0.994,
+   "dismiss_below": 0.034
+  }
+ },
  "trained_on": {
   "pairs": 1525,
   "duplicates": 356,
   "held_out_duplicates": {
-   "merge": 94,
-   "review": 231,
+   "merge": 100,
+   "review": 225,
    "dismiss": 0
   },
   "held_out_non_duplicates": {
    "merge": 0,
-   "review": 490,
-   "dismiss": 679
+   "review": 358,
+   "dismiss": 811
   }
  }
 }

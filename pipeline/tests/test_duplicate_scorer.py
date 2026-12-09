@@ -21,7 +21,7 @@ DATA = json.loads((Path(__file__).parent / 'fixtures/duplicate-scorer-pairs.json
 ROWS, CORPUS = DATA['rows'], DATA['corpus']
 MODEL = scorer.Scorer()
 # The same weights, too cautious to merge or dismiss anything.
-UNDECIDED = scorer.Scorer(MODEL.model | {'merge_at': 1.1, 'dismiss_below': 0.0})
+UNDECIDED = scorer.Scorer(MODEL.model | {'merge_at': 1.1, 'dismiss_below': 0.0, 'by_kind': {}})
 NOW = datetime(2026, 11, 13, 22, tzinfo=timezone.utc)
 
 
@@ -117,6 +117,15 @@ class ShippedModelTests(unittest.TestCase):
         self.assertGreater(alike['caption_similarity'], unlike['caption_similarity'])
         self.assertEqual(0.0, unlike['caption_rarest_shared'])
         self.assertGreater(alike['caption_rarest_shared'], 0.0)
+
+
+class ThresholdTests(unittest.TestCase):
+    def test_deadlines_and_events_each_have_their_own_thresholds(self):
+        model = scorer.Scorer(MODEL.model | {'merge_at': 0.99, 'dismiss_below': 0.05, 'by_kind': {
+            'student_deadline': {'merge_at': 0.9, 'dismiss_below': 0.2}}})
+        self.assertEqual(('merge', 'review'), (model.verdict(0.95, 'student_deadline'), model.verdict(0.95, 'student_event')))
+        self.assertEqual(('dismiss', 'review'), (model.verdict(0.1, 'student_deadline'), model.verdict(0.1, None)))
+        self.assertIn('student_deadline', MODEL.model['by_kind'])
 
 
 def listing(title, handle, host, start='2026-12-02T01:00:00+00:00', end='2026-12-02T03:00:00+00:00', **extra):
