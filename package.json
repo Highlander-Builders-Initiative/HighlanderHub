@@ -43,7 +43,7 @@
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.12"
     },
     "js-yaml": "5.4.2",
     "postcss": "8.5.32",
