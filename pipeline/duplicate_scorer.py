@@ -23,6 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
+import flyer_hash
 import reconcile_events as rules
 from event_dates import PACIFIC_TZ
 
@@ -135,6 +136,7 @@ FEATURES = (
     "slot_venue_word", "account_start_word", "cross_far_start", "untimed_word",
     "cross_slot", "cross_slot_venue", "account_slot_line", "cross_generic", "account_start_unrelated",
     "caption_similarity", "title_similarity", "caption_rarest_shared", "title_in_other_caption",
+    "same_flyer",
 )
 
 
@@ -266,6 +268,9 @@ def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
         "caption_rarest_shared": max((_text_rarity(word, corpus) for word in set(caption_text[0]) & set(caption_text[1])),
                                      default=0.0) / math.log(corpus["accounts"] + 1),
         "title_in_other_caption": (_cosine(title_text[0], caption_text[1]) + _cosine(title_text[1], caption_text[0])) / 2,
+        # The same flyer image (corpus["flyers"]: image_url -> hash, when known).
+        "same_flyer": float(flyer_hash.same_flyer(*(corpus.get("flyers", {}).get(row.get("image_url"))
+                                                    for row in (left, right)))),
     }
 
 
@@ -382,13 +387,15 @@ class Decisions(NamedTuple):
 
 
 def decide(rows: list[dict], *, now: datetime, reviews: rules.Reviews = rules.Reviews(),
-           scorer: Scorer | None = None, corpus: dict | None = None) -> Decisions:
+           scorer: Scorer | None = None, corpus: dict | None = None, flyers: dict | None = None) -> Decisions:
     """Score every upcoming same-day pair of one kind that no rule merges and
     no admin decided. Pure: the caller acts on the result."""
     scorer = scorer or Scorer()
     # Word rarity needs the whole feed: among a handful of listings every
     # word looks equally rare.
     corpus = corpus or word_accounts(rows)
+    if flyers is not None:
+        corpus = {**corpus, "flyers": flyers}
     by_day: dict[tuple, list[dict]] = {}
     for row in rows:
         start = rules._parse_instant(row.get("starts_at"))

@@ -1,5 +1,5 @@
 {
- "note": "Admin decisions from event_duplicate_reviews, exported read-only on 2026-12-09: each pair as the admin saw it (event_snapshot, other_snapshot), keyed by listing id and decision time. corpus counts the live feed that day. corpus.text (title and caption words) counts the feed exported on 2026-12-09.",
+ "note": "Admin decisions from event_duplicate_reviews, exported read-only on 2026-12-09: each pair as the admin saw it (event_snapshot, other_snapshot), keyed by listing id and decision time. corpus counts the live feed that day. corpus.text (title and caption words) counts the feed exported on 2026-12-09. corpus.flyers holds the dHash of each flyer still in storage on 2026-12-09 (flyer_hash.py).",
  "corpus": {
   "accounts": 426,
   "words": {
@@ -10935,6 +10935,29 @@
    "hbi": 1,
    "separate": 1,
    "2bdakwbrkdcdduuo9": 1
+  },
+  "flyers": {
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/aart.ucr/posts/4037057826521172719/927846602_18146004760718263_5656385886699987391_n.jpg": "136c713faaa19058",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/aart.ucr/posts/4037058039893788141/927642395_18146005003718263_3063409571507397982_n.jpg": "0361713daaa19058",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/acm_ucr/posts/4029051770872364839/900977476_18214112434366323_4495257379413678276_n.jpg": "4a6e0d23b1939364",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/acm_ucr/posts/4030410813567814437/903838704_18214315648366323_8880261905248051878_n.jpg": "18c63260c87266cc",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/apecucr/posts/3999151203758604961/831568066_18068749175599053_1350351415492833427_n.jpg": "e68a9a96969696cd",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/apecucr/posts/4042069615005149773/937286947_18077364017599053_3101061107394185087_n.jpg": "da9a07e0390fcdac",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/cnasadvising/posts/4018915431670057744/870664192_17890628274686471_8507585154855390129_n.jpg": "6d6ec61796bce5e4",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/csp_ucr/posts/4029803260579266037/903972152_18644847820059928_4235839458179998959_n.jpg": "d4d4e8ccd6cc9c94",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/csp_ucr/posts/4033433436088089599/914498972_18646673614059928_8349037487731873380_n.jpg": "9aaa70f1f8dcacb2",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/engr_studentsuccess/posts/4027057406603360232/896454462_18039899597893821_897026413680914059_n.jpg": "720b2b37324b3707",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ideasandsociety/posts/4022411233478138146/878258071_1753175300144787_739629973313259269_n.jpg": "a7b47a7aa082f06d",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/4021869962753548368/880794727_18658715242030957_1270537621652807028_n.jpg": "6967383a75c37171",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.business.transfermentors/posts/4026806760312390737/897641622_18142479169616813_7523730508330157929_n.jpg": "8717030b0711a981",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_busambassadors/posts/4027044014558263446/860365411_18030400886914567_6966069101906545682_n.jpg": "c151695d61654543",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_msp/posts/4037669090373901385/925732171_18103490666454715_4466865100319025439_n.jpg": "742b6b3b2b3373d2",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucragsm_gradbusiness/posts/4037676873463558337/930280007_18103688975454446_5858096249529693722_n.jpg": "9b3e565c1f333316",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucragsm_gradbusiness/posts/4042042720422229220/935519475_18104219729454446_5071118682620156623_n.jpg": "f607111111151593",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrarts/posts/4035759212097055973/924253137_18648465163044255_3692372683048781836_n.jpg": "10c841f05a54e4dc",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrchass/posts/4042130857009968083/938055838_1517376560262380_1466561802817715573_n.jpg": "0091727e6c0a242c",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrperforms/posts/4034008081319325694/919762311_18098333105676227_7361746815680306865_n.jpg": "f21309a08ccb3730",
+   "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/usp_ucr/posts/4032631646209299905/915355383_18600949459068170_2039867846296778_n.jpg": "6070707070707869"
   }
  },
  "rows": {
@@ -10952,7 +10975,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/stories/ucr_dance/3981938468179320274/",
    "starts_at": "2026-09-26T07:00:00+00:00",
-   "title": "Joel Mejia Smith: it's been a while..."
+   "title": "Joel Mejia Smith: it's been a while...",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_dance/3981938468179320274.jpg"
   },
   "ig_bluejadeandjoel_p3981934097668906335@2026-09-26T17:10:23.130532+00:00": {
    "all_day": false,
@@ -10977,7 +11001,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdCq_bykh1f/",
    "starts_at": "2026-09-27T02:00:00+00:00",
-   "title": "Film Screening and Live Performance by Joel Mejia Smith"
+   "title": "Film Screening and Live Performance by Joel Mejia Smith",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_dance/posts/3981934097668906335/800398873_18625817812020627_2429794599526190860_n.jpg"
   },
   "ig_rivchamber_p3983234145506086926@2026-09-26T17:10:59.419148+00:00": {
    "all_day": true,
@@ -10993,7 +11018,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdHSlnsGNAO/",
    "starts_at": "2026-09-26T07:00:00+00:00",
-   "title": "Crosstown Showdown Women's Soccer: UCR vs. CBU"
+   "title": "Crosstown Showdown Women's Soccer: UCR vs. CBU",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_athletics/posts/3983234145506086926/798077757_1534065502086656_6087031898573527607_n.jpg"
   },
   "ig_ucrwsoc_p3989236626873105735@2026-09-26T17:10:59.419148+00:00": {
    "all_day": false,
@@ -11009,7 +11035,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdcnZOFv71H/",
    "starts_at": "2026-09-26T20:00:00+00:00",
-   "title": "Crosstown Showdown: UCR vs. California Baptist"
+   "title": "Crosstown Showdown: UCR vs. California Baptist",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrwsoc/posts/3989236626873105735/814400201_18625745500042678_4867504748361468550_n.jpg"
   },
   "ig_awwcucr_p3979182528484830981-20260929T0000Z@2026-09-26T17:11:41.287603+00:00": {
    "all_day": false,
@@ -11025,7 +11052,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dc45W1Sx28F/",
    "starts_at": "2026-09-29T00:00:00+00:00",
-   "title": "First General Meeting"
+   "title": "First General Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/awwcucr/posts/3979182528484830981/796641204_18112957547042669_3193241368505039382_n.jpg"
   },
   "ig_awwcucr_p3992906422932732771@2026-09-26T17:11:41.287603+00:00": {
    "all_day": false,
@@ -11041,7 +11069,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdppzyAR_tj/",
    "starts_at": "2026-09-29T00:00:00+00:00",
-   "title": "Trivia Night"
+   "title": "Trivia Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/awwcucr/posts/3992906422932732771/819741891_18114896513042669_5165592665429074574_n.jpg"
   },
   "ig_blackpsychsociety_p3992768964224331461@2026-09-26T17:17:06.59+00:00": {
    "all_day": false,
@@ -11057,7 +11086,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpKjfmy67F/",
    "starts_at": "2026-09-30T01:00:00+00:00",
-   "title": "Meet N’ Greet Game Night: B’Psych Edition"
+   "title": "Meet N’ Greet Game Night: B’Psych Edition",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/blackpsychsociety/posts/3992768964224331461/820392889_17971130967159539_7711884414199485185_n.jpg"
   },
   "ig_hbsucr_p3993676213642828273-20260930T0200Z@2026-09-26T17:17:06.59+00:00": {
    "all_day": false,
@@ -11073,7 +11103,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdsY1teG5nx/",
    "starts_at": "2026-09-30T02:00:00+00:00",
-   "title": "Game Night"
+   "title": "Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hbsucr/posts/3993676213642828273/819684270_18089526686671394_1460233252894502253_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-26T17:17:27.858+00:00": {
    "all_day": true,
@@ -11089,7 +11120,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_ucrkdsap_p3992840778807560105@2026-09-26T17:17:27.858+00:00": {
    "all_day": false,
@@ -11105,7 +11137,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddpa4iJhMep/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "KDSAP at Involvement Fair"
+   "title": "KDSAP at Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrkdsap/posts/3992840778807560105/809062879_18091630868345622_1003471460571422164_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-26T17:17:45.932+00:00": {
    "all_day": true,
@@ -11121,7 +11154,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_ucrstudentlife_p3992616370000457243@2026-09-26T17:17:45.932+00:00": {
    "all_day": false,
@@ -11146,7 +11180,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddon29KSW4b/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Fall Involvement Fair"
+   "title": "Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrstudentlife/posts/3992616370000457243/820076570_18648866842048341_4911728631657767171_n.jpg"
   },
   "ig_ucrkdsap_p3992840778807560105@2026-09-26T17:17:49.382+00:00": {
    "all_day": false,
@@ -11162,7 +11197,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddpa4iJhMep/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "KDSAP at Involvement Fair"
+   "title": "KDSAP at Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrkdsap/posts/3992840778807560105/809062879_18091630868345622_1003471460571422164_n.jpg"
   },
   "ig_ucrstudentlife_p3992616370000457243@2026-09-26T17:17:49.382+00:00": {
    "all_day": false,
@@ -11187,7 +11223,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddon29KSW4b/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Fall Involvement Fair"
+   "title": "Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrstudentlife/posts/3992616370000457243/820076570_18648866842048341_4911728631657767171_n.jpg"
   },
   "ig_bsibucr_p3994144107382943814-20261001T0100Z@2026-09-26T17:18:23.357182+00:00": {
    "all_day": false,
@@ -11203,7 +11240,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DduDOdeR7BG/",
    "starts_at": "2026-10-01T01:00:00+00:00",
-   "title": "First General Body Meeting"
+   "title": "First General Body Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/3994144107382943814/825322934_17996417790042999_6004927930394622936_n.jpg"
   },
   "ig_bsibucr_p3994269473225256935@2026-09-26T17:18:23.357182+00:00": {
    "all_day": false,
@@ -11219,7 +11257,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddufuxgxy_n/",
    "starts_at": "2026-10-01T01:00:00+00:00",
-   "title": "BSIB General Body Meeting"
+   "title": "BSIB General Body Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/3994269473225256935/825322726_17996444928042999_6080864048904331920_n.jpg"
   },
   "ig_swe.ucr_p3992713400886284255-20260929T0000Z@2026-09-26T17:22:49.072+00:00": {
    "all_day": false,
@@ -11235,7 +11274,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddo968NxM_f/",
    "starts_at": "2026-09-29T00:00:00+00:00",
-   "title": "Game Night"
+   "title": "Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/swe.ucr/posts/3992713400886284255/822285996_18634028992023736_5186287681248565603_n.jpg"
   },
   "ig_unheardcriesatucr_p3993423315593946894@2026-09-26T17:22:49.072+00:00": {
    "all_day": false,
@@ -11251,7 +11291,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdrfVjzvWcO/",
    "starts_at": "2026-09-29T02:00:00+00:00",
-   "title": "UCR Unheard Cries General Meeting & Board Game Night"
+   "title": "UCR Unheard Cries General Meeting & Board Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/unheardcriesatucr/posts/3993423315593946894/822850981_18354885712216846_8665934886358330137_n.jpg"
   },
   "ig_dgog.ucr_p3993641131066430224-20261003T1500Z@2026-09-26T20:14:26.401738+00:00": {
    "all_day": false,
@@ -11267,7 +11308,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdsQ3MRmpMQ/",
    "starts_at": "2026-10-03T15:00:00+00:00",
-   "title": "Sequencing to Success Event"
+   "title": "Sequencing to Success Event",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/dgog.ucr/posts/3993641131066430224/823828723_18339768736280905_780472639173015133_n.jpg"
   },
   "ig_ucrcnas_p3973775775959174619-20261003T1530Z@2026-09-26T20:14:26.401738+00:00": {
    "all_day": false,
@@ -11283,7 +11325,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DclsAOnGU3b/",
    "starts_at": "2026-10-03T15:30:00+00:00",
-   "title": "Sequencing to Success: Lab Work"
+   "title": "Sequencing to Success: Lab Work",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcnas/posts/3973775775959174619/778985197_1665420728695065_475413800616558848_n.jpg"
   },
   "ig_lmsa_ucrsom_p3978929632342083748@2026-09-26T20:16:02.509+00:00": {
    "all_day": false,
@@ -11312,7 +11355,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dc3_2taBoik/",
    "starts_at": "2026-10-03T17:00:00+00:00",
-   "title": "National Latino Physician Day Celebration"
+   "title": "National Latino Physician Day Celebration",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lmsa_ucrsom/posts/3978929632342083748/796568926_18377319691300086_8564316978101182024_n.jpg"
   },
   "ig_lmsaucr_p3983185669284148588@2026-09-26T20:16:02.509+00:00": {
    "all_day": false,
@@ -11328,7 +11372,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdHHkMsG7Vs/",
    "starts_at": "2026-10-03T15:00:00+00:00",
-   "title": "National Latino Physician Day Volunteer Opportunity"
+   "title": "National Latino Physician Day Volunteer Opportunity",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lmsaucr/posts/3983185669284148588/802031184_18557749321075453_3038664553525390591_n.jpg"
   },
   "ig_ssa_ucr_p3992176458381655610@2026-09-26T20:17:45.884675+00:00": {
    "all_day": true,
@@ -11344,7 +11389,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdnD1Zig_46/",
    "starts_at": "2026-11-06T08:00:00+00:00",
-   "title": "USM’s 13th Annual Conference - Jugo Jug Atal : A timeless Journey"
+   "title": "USM’s 13th Annual Conference - Jugo Jug Atal : A timeless Journey",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ssa_ucr/posts/3992176458381655610/810996599_18626769442040032_3608713578916973634_n.jpg"
   },
   "ig_unitedsikhmovement_p3984337006174941028@2026-09-26T20:17:45.884675+00:00": {
    "all_day": true,
@@ -11360,7 +11406,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdLNWWugC9k/",
    "starts_at": "2026-11-06T08:00:00+00:00",
-   "title": "USM’s 13th Annual Conference"
+   "title": "USM’s 13th Annual Conference",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ssa_ucr/posts/3984337006174941028/806884634_18492705157096641_5386705049591028863_n.jpg"
   },
   "ig_ucr_saa_p3982527289765956574@2026-09-26T20:18:27.504186+00:00": {
    "all_day": true,
@@ -11376,7 +11423,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdEx3g-zIve/",
    "starts_at": "2026-11-06T08:00:00+00:00",
-   "title": "Highlander Family Weekend 2026"
+   "title": "Highlander Family Weekend 2026",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_saa/posts/3982527289765956574/801882117_18623248201020092_6531785768292045870_n.jpg"
   },
   "ig_ucriversideofficial_p3986151799102313494-20261106T0800Z@2026-09-26T20:18:27.504186+00:00": {
    "all_day": true,
@@ -11392,7 +11440,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdRp_EWRxQW/",
    "starts_at": "2026-11-06T08:00:00+00:00",
-   "title": "Family Weekend"
+   "title": "Family Weekend",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3986151799102313494/810962196_18628963327000591_1949105027445635628_n.jpg"
   },
   "ig_ucralumni_p3976819441404675490@2026-09-26T20:18:41.782836+00:00": {
    "all_day": true,
@@ -11408,7 +11457,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DcwgDY8ywWi/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "UCR Homecoming featuring Funk Flex"
+   "title": "UCR Homecoming featuring Funk Flex",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3976819441404675490/790058580_18626713021005263_3376700984302486878_n.jpg"
   },
   "ig_ucrchass_20261107T0800Z@2026-09-26T20:18:41.782836+00:00": {
    "all_day": null,
@@ -11424,7 +11474,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/stories/ucrchass/3976979231785806260/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "Homecoming III featuring Funk Flex"
+   "title": "Homecoming III featuring Funk Flex",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrchass/3976979231785806260.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-27T06:10:51.82+00:00": {
    "all_day": true,
@@ -11440,7 +11491,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_ucrpds_p3994907892262986796@2026-09-27T06:10:51.82+00:00": {
    "all_day": false,
@@ -11469,7 +11521,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddww4_kvWQs/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Pre-Dental Society at Fall Involvement Fair"
+   "title": "Pre-Dental Society at Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpds/posts/3994907892262986796/825324257_18631005829040538_9193765034774535679_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-27T06:10:55.251+00:00": {
    "all_day": false,
@@ -11485,7 +11538,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_ucr_triathlon_p3992720391028947518-20260930T1700Z@2026-09-27T06:10:55.251+00:00": {
    "all_day": false,
@@ -11501,7 +11555,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddo_gqSvTo-/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Tabling at Club Fair"
+   "title": "Tabling at Club Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_triathlon/posts/3992720391028947518/819897614_18093165938242989_475255787900781096_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-27T06:10:59.502+00:00": {
    "all_day": false,
@@ -11517,7 +11572,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-27T06:10:59.502+00:00": {
    "all_day": true,
@@ -11533,7 +11589,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-27T06:12:14.31+00:00": {
    "all_day": false,
@@ -11549,7 +11606,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_ucrkdsap_p3992840778807560105@2026-09-27T06:12:14.31+00:00": {
    "all_day": false,
@@ -11565,7 +11623,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddpa4iJhMep/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "KDSAP at Involvement Fair"
+   "title": "KDSAP at Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrkdsap/posts/3992840778807560105/809062879_18091630868345622_1003471460571422164_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-27T06:12:17.713+00:00": {
    "all_day": false,
@@ -11581,7 +11640,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_ucrpds_p3994907892262986796@2026-09-27T06:12:17.713+00:00": {
    "all_day": false,
@@ -11610,7 +11670,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddww4_kvWQs/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Pre-Dental Society at Fall Involvement Fair"
+   "title": "Pre-Dental Society at Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpds/posts/3994907892262986796/825324257_18631005829040538_9193765034774535679_n.jpg"
   },
   "ig_ucrkdsap_p3992840778807560105@2026-09-27T06:12:20.907+00:00": {
    "all_day": false,
@@ -11626,7 +11687,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddpa4iJhMep/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "KDSAP at Involvement Fair"
+   "title": "KDSAP at Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrkdsap/posts/3992840778807560105/809062879_18091630868345622_1003471460571422164_n.jpg"
   },
   "ig_ucrpds_p3994907892262986796@2026-09-27T06:12:20.907+00:00": {
    "all_day": false,
@@ -11655,7 +11717,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddww4_kvWQs/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Pre-Dental Society at Fall Involvement Fair"
+   "title": "Pre-Dental Society at Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpds/posts/3994907892262986796/825324257_18631005829040538_9193765034774535679_n.jpg"
   },
   "ig_akakappatheta_p3991432452358300386-20260930T1700Z@2026-09-27T19:55:57.417+00:00": {
    "all_day": false,
@@ -11671,7 +11734,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddkaqr7yGLi/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "FALL INVOLVEMENT FAIR"
+   "title": "FALL INVOLVEMENT FAIR",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/akakappatheta/posts/3991432452358300386/809202051_18336119299260943_3701807934595732036_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-27T19:55:57.417+00:00": {
    "all_day": false,
@@ -11687,7 +11751,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_akakappatheta_p3991432452358300386-20260930T1700Z@2026-09-27T19:55:59.551+00:00": {
    "all_day": false,
@@ -11703,7 +11768,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddkaqr7yGLi/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "FALL INVOLVEMENT FAIR"
+   "title": "FALL INVOLVEMENT FAIR",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/akakappatheta/posts/3991432452358300386/809202051_18336119299260943_3701807934595732036_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-27T19:55:59.551+00:00": {
    "all_day": true,
@@ -11719,7 +11785,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_akakappatheta_p3991432452358300386-20260930T1700Z@2026-09-27T19:56:00.982+00:00": {
    "all_day": false,
@@ -11735,7 +11802,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddkaqr7yGLi/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "FALL INVOLVEMENT FAIR"
+   "title": "FALL INVOLVEMENT FAIR",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/akakappatheta/posts/3991432452358300386/809202051_18336119299260943_3701807934595732036_n.jpg"
   },
   "ig_ucrkdsap_p3992840778807560105@2026-09-27T19:56:00.982+00:00": {
    "all_day": false,
@@ -11751,7 +11819,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddpa4iJhMep/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "KDSAP at Involvement Fair"
+   "title": "KDSAP at Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrkdsap/posts/3992840778807560105/809062879_18091630868345622_1003471460571422164_n.jpg"
   },
   "ig_akakappatheta_p3991432452358300386-20260930T1700Z@2026-09-27T19:56:03.051+00:00": {
    "all_day": false,
@@ -11767,7 +11836,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddkaqr7yGLi/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "FALL INVOLVEMENT FAIR"
+   "title": "FALL INVOLVEMENT FAIR",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/akakappatheta/posts/3991432452358300386/809202051_18336119299260943_3701807934595732036_n.jpg"
   },
   "ig_ucrpds_p3994907892262986796@2026-09-27T19:56:03.051+00:00": {
    "all_day": false,
@@ -11796,7 +11866,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddww4_kvWQs/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Pre-Dental Society at Fall Involvement Fair"
+   "title": "Pre-Dental Society at Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpds/posts/3994907892262986796/825324257_18631005829040538_9193765034774535679_n.jpg"
   },
   "ig_swe.ucr_p3995863577910573019@2026-09-28T05:10:02.576+00:00": {
    "all_day": false,
@@ -11812,7 +11883,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd0KMDMR_fb/",
    "starts_at": "2026-09-29T00:00:00+00:00",
-   "title": "SWE Game Night"
+   "title": "SWE Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/swe.ucr/posts/3995863577910573019/828255501_18635563849023736_5867596843302109465_n.jpg"
   },
   "ig_unheardcriesatucr_p3993423315593946894@2026-09-28T05:10:02.576+00:00": {
    "all_day": false,
@@ -11828,7 +11900,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdrfVjzvWcO/",
    "starts_at": "2026-09-29T02:00:00+00:00",
-   "title": "UCR Unheard Cries General Meeting & Board Game Night"
+   "title": "UCR Unheard Cries General Meeting & Board Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/unheardcriesatucr/posts/3993423315593946894/822850981_18354885712216846_8665934886358330137_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-28T05:10:07.392+00:00": {
    "all_day": false,
@@ -11844,7 +11917,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_msaucr_p3995798591671828458-20260930T1700Z@2026-09-28T05:10:07.392+00:00": {
    "all_day": false,
@@ -11869,7 +11943,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz7aYCmv_q/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Fall Involvement Fair"
+   "title": "Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/msaucr/posts/3995798591671828458/825277232_18631113370041523_2815674219496389652_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-28T05:10:09.46+00:00": {
    "all_day": false,
@@ -11885,7 +11960,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_ucr.asme_p3995783348232248337@2026-09-28T05:10:09.46+00:00": {
    "all_day": false,
@@ -11910,7 +11986,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz38jezdwR/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "ASME at the Involvement Fair"
+   "title": "ASME at the Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.asme/posts/3995783348232248337/825326258_18366434938301185_4347325624999881608_n.jpg"
   },
   "ig_ucr.asme_p3995783348232248337@2026-09-28T05:10:11.059+00:00": {
    "all_day": false,
@@ -11935,7 +12012,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz38jezdwR/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "ASME at the Involvement Fair"
+   "title": "ASME at the Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.asme/posts/3995783348232248337/825326258_18366434938301185_4347325624999881608_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-28T05:10:11.059+00:00": {
    "all_day": true,
@@ -11951,7 +12029,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_msaucr_p3995798591671828458-20260930T1700Z@2026-09-28T05:10:14.187+00:00": {
    "all_day": false,
@@ -11976,7 +12055,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz7aYCmv_q/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Fall Involvement Fair"
+   "title": "Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/msaucr/posts/3995798591671828458/825277232_18631113370041523_2815674219496389652_n.jpg"
   },
   "ig_ucr.asme_p3995783348232248337@2026-09-28T05:10:14.187+00:00": {
    "all_day": false,
@@ -12001,7 +12081,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz38jezdwR/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "ASME at the Involvement Fair"
+   "title": "ASME at the Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.asme/posts/3995783348232248337/825326258_18366434938301185_4347325624999881608_n.jpg"
   },
   "ig_msaucr_p3995798591671828458-20260930T1700Z@2026-09-28T05:10:16.034+00:00": {
    "all_day": false,
@@ -12026,7 +12107,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz7aYCmv_q/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Fall Involvement Fair"
+   "title": "Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/msaucr/posts/3995798591671828458/825277232_18631113370041523_2815674219496389652_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-28T05:10:16.034+00:00": {
    "all_day": true,
@@ -12042,7 +12124,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_ucrchass_p3994416176262305057-20260928T1800Z@2026-09-28T18:59:46.267861+00:00": {
    "all_day": false,
@@ -12058,7 +12141,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdvBFlXMFUh/",
    "starts_at": "2026-09-28T18:00:00+00:00",
-   "title": "CHASS Welcome Week Event"
+   "title": "CHASS Welcome Week Event",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrchass/posts/3994416176262305057/825320197_18341309074254165_7216810856588456725_n.jpg"
   },
   "ig_ucrchass_p3996228809695672760@2026-09-28T18:59:46.267861+00:00": {
    "all_day": false,
@@ -12074,7 +12158,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd1dO3zF7m4/",
    "starts_at": "2026-09-28T18:00:00+00:00",
-   "title": "CHASS Welcome Week Day 1"
+   "title": "CHASS Welcome Week Day 1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrchass/posts/3996228809695672760/825320707_18341649424254165_7384302530850097704_n.jpg"
   },
   "ig_swe.ucr_p3996229194156875246@2026-09-28T19:00:32.308936+00:00": {
    "all_day": false,
@@ -12090,7 +12175,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd1dUd2xB3u/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House"
+   "title": "CE-CERT Open House",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/swe.ucr/posts/3996229194156875246/828413501_18635727796023736_6392029179580696704_n.jpg"
   },
   "ig_ucrcecert_p3993450738252295097-20261006T1600Z@2026-09-28T19:00:32.308936+00:00": {
    "all_day": false,
@@ -12115,7 +12201,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdrlknJjKu5/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House: Morning Session"
+   "title": "CE-CERT Open House: Morning Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcecert/posts/3993450738252295097/821698896_18633610576061855_1922823004345632866_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-30T18:46:41.424+00:00": {
    "all_day": true,
@@ -12131,7 +12218,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_womeninfilm_ucr_p3997134721175919331-20260930T1700Z@2026-09-30T18:46:41.424+00:00": {
    "all_day": false,
@@ -12147,7 +12235,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4rNnnEhrj/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Involvement Fair"
+   "title": "Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/womeninfilm_ucr/posts/3997134721175919331/828562278_17882645496689538_9038844858942173435_n.jpg"
   },
   "ig_gmb_ucr_p3997363128569549596@2026-09-30T18:46:46.935+00:00": {
    "all_day": false,
@@ -12163,7 +12252,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5fJYkodMc/",
    "starts_at": "2026-09-30T15:00:00+00:00",
-   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling"
+   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/gmb_ucr/posts/3997363128569549596/829941199_18573006241073325_160233858018213895_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-30T18:46:46.935+00:00": {
    "all_day": false,
@@ -12179,7 +12269,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_gmb_ucr_p3997363128569549596@2026-09-30T18:46:49.97+00:00": {
    "all_day": false,
@@ -12195,7 +12286,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5fJYkodMc/",
    "starts_at": "2026-09-30T15:00:00+00:00",
-   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling"
+   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/gmb_ucr/posts/3997363128569549596/829941199_18573006241073325_160233858018213895_n.jpg"
   },
   "ig_msaucr_p3995798591671828458-20260930T1700Z@2026-09-30T18:46:49.97+00:00": {
    "all_day": false,
@@ -12220,7 +12312,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz7aYCmv_q/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Fall Involvement Fair"
+   "title": "Fall Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/msaucr/posts/3995798591671828458/825277232_18631113370041523_2815674219496389652_n.jpg"
   },
   "ig_gmb_ucr_p3997363128569549596@2026-09-30T18:46:53.446+00:00": {
    "all_day": false,
@@ -12236,7 +12329,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5fJYkodMc/",
    "starts_at": "2026-09-30T15:00:00+00:00",
-   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling"
+   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/gmb_ucr/posts/3997363128569549596/829941199_18573006241073325_160233858018213895_n.jpg"
   },
   "ig_ucr.asme_p3995783348232248337@2026-09-30T18:46:53.446+00:00": {
    "all_day": false,
@@ -12261,7 +12355,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddz38jezdwR/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "ASME at the Involvement Fair"
+   "title": "ASME at the Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.asme/posts/3995783348232248337/825326258_18366434938301185_4347325624999881608_n.jpg"
   },
   "ig_gmb_ucr_p3997363128569549596@2026-09-30T18:46:55.608+00:00": {
    "all_day": false,
@@ -12277,7 +12372,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5fJYkodMc/",
    "starts_at": "2026-09-30T15:00:00+00:00",
-   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling"
+   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/gmb_ucr/posts/3997363128569549596/829941199_18573006241073325_160233858018213895_n.jpg"
   },
   "ig_ucr_triathlon_p3992720391028947518-20260930T1700Z@2026-09-30T18:46:55.608+00:00": {
    "all_day": false,
@@ -12293,7 +12389,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddo_gqSvTo-/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Tabling at Club Fair"
+   "title": "Tabling at Club Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_triathlon/posts/3992720391028947518/819897614_18093165938242989_475255787900781096_n.jpg"
   },
   "ig_gmb_ucr_p3997363128569549596@2026-09-30T18:46:57.795+00:00": {
    "all_day": false,
@@ -12309,7 +12406,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5fJYkodMc/",
    "starts_at": "2026-09-30T15:00:00+00:00",
-   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling"
+   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/gmb_ucr/posts/3997363128569549596/829941199_18573006241073325_160233858018213895_n.jpg"
   },
   "ig_ucrhospice_p3992945410280713689@2026-09-30T18:46:57.795+00:00": {
    "all_day": true,
@@ -12325,7 +12423,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdpyrHzTu3Z/",
    "starts_at": "2026-09-30T07:00:00+00:00",
-   "title": "Hospice Volunteering at UCR Involvement Fair"
+   "title": "Hospice Volunteering at UCR Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3992945410280713689/818016108_17941474689428018_5836020098929467176_n.jpg"
   },
   "ig_gmb_ucr_p3997363128569549596@2026-09-30T18:46:59.574+00:00": {
    "all_day": false,
@@ -12341,7 +12440,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5fJYkodMc/",
    "starts_at": "2026-09-30T15:00:00+00:00",
-   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling"
+   "title": "Global Medical Brigades at UCR Fall Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/gmb_ucr/posts/3997363128569549596/829941199_18573006241073325_160233858018213895_n.jpg"
   },
   "ig_womeninfilm_ucr_p3997134721175919331-20260930T1700Z@2026-09-30T18:46:59.574+00:00": {
    "all_day": false,
@@ -12357,7 +12457,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4rNnnEhrj/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Involvement Fair"
+   "title": "Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/womeninfilm_ucr/posts/3997134721175919331/828562278_17882645496689538_9038844858942173435_n.jpg"
   },
   "ig_hallyucr_p3994952697119491264@2026-09-30T18:47:12.178+00:00": {
    "all_day": false,
@@ -12373,7 +12474,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddw7E_WS8TA/",
    "starts_at": "2026-09-30T16:00:00+00:00",
-   "title": "Involvement Fair Tabling"
+   "title": "Involvement Fair Tabling",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hallyucr/posts/3994952697119491264/825325985_18347245525264474_8890637822137508543_n.jpg"
   },
   "ig_womeninfilm_ucr_p3997134721175919331-20260930T1700Z@2026-09-30T18:47:12.178+00:00": {
    "all_day": false,
@@ -12389,7 +12491,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4rNnnEhrj/",
    "starts_at": "2026-09-30T17:00:00+00:00",
-   "title": "Involvement Fair"
+   "title": "Involvement Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/womeninfilm_ucr/posts/3997134721175919331/828562278_17882645496689538_9038844858942173435_n.jpg"
   },
   "ig_ucralphapisigma_p3995719259648214586-20261001T0100Z@2026-09-30T18:47:38.606007+00:00": {
    "all_day": false,
@@ -12405,7 +12508,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdzpX8VhMY6/",
    "starts_at": "2026-10-01T01:00:00+00:00",
-   "title": "Info Night"
+   "title": "Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralphapisigma/posts/3995719259648214586/825324732_18627412330026282_8578625471497652581_n.jpg"
   },
   "ig_ucralphapisigma_p3997666743977092371@2026-09-30T18:47:38.606007+00:00": {
    "all_day": false,
@@ -12421,7 +12525,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd6kLkdJaUT/",
    "starts_at": "2026-10-01T01:00:00+00:00",
-   "title": "Alpha Pi Sigma Information Night"
+   "title": "Alpha Pi Sigma Information Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralphapisigma/posts/3997666743977092371/829585600_18628302790026282_4937593321844224300_n.jpg"
   },
   "ig_ucrnavs_p3990579847157335656-20261001T0200Z@2026-09-30T18:48:08.406601+00:00": {
    "all_day": false,
@@ -12437,7 +12542,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdhYzpdpUZo/",
    "starts_at": "2026-10-01T02:00:00+00:00",
-   "title": "1st Navnight"
+   "title": "1st Navnight",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrnavs/posts/3990579847157335656/818785786_18590459110070485_4735736545297279253_n.jpg"
   },
   "ig_ucrnavs_p3996999548523818892@2026-09-30T18:48:08.406601+00:00": {
    "all_day": false,
@@ -12453,7 +12559,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4MemRKK-M/",
    "starts_at": "2026-10-01T02:00:00+00:00",
-   "title": "NavNight"
+   "title": "NavNight",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrnavs/posts/3996999548523818892/829459170_18592972519070485_7786419874639994667_n.jpg"
   },
   "ig_apecucr_p3995666998410699957@2026-09-30T18:48:31.529+00:00": {
    "all_day": false,
@@ -12469,7 +12576,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdzdfcRBWS1/",
    "starts_at": "2026-10-02T01:00:00+00:00",
-   "title": "APEC Meet & Greet"
+   "title": "APEC Meet & Greet",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/apecucr/posts/3995666998410699957/825320396_18068082455599053_5789993412444211383_n.jpg"
   },
   "ig_razaassemblydeucr_p3996348236965083954@2026-09-30T18:48:31.529+00:00": {
    "all_day": false,
@@ -12485,7 +12593,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd14YxHD_sy/",
    "starts_at": "2026-10-02T00:30:00+00:00",
-   "title": "RAZA Assembly Official Introduction and Meet and Greet"
+   "title": "RAZA Assembly Official Introduction and Meet and Greet",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/razaassemblydeucr/posts/3996348236965083954/825326563_18070500869572611_7530904510700634499_n.jpg"
   },
   "ig_psaucr_p3996632964568648438@2026-09-30T18:49:06.847+00:00": {
    "all_day": false,
@@ -12501,7 +12610,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd25IGWuwr2/",
    "starts_at": "2026-10-02T02:00:00+00:00",
-   "title": "Game Night"
+   "title": "Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/psaucr/posts/3996632964568648438/829973041_18632713345033141_5714194983753121617_n.jpg"
   },
   "ig_ucralpfa_p3997076289364390584@2026-09-30T18:49:06.847+00:00": {
    "all_day": false,
@@ -12517,7 +12627,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4d7Uvs3K4/",
    "starts_at": "2026-10-02T02:30:00+00:00",
-   "title": "ALPFA Game Night"
+   "title": "ALPFA Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralpfa/posts/3997076289364390584/825320678_18638661268038988_1738310635134935890_n.jpg"
   },
   "ig_psaucr_p3996662415360638845@2026-09-30T18:49:10.869+00:00": {
    "all_day": false,
@@ -12533,7 +12644,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd2_0qiub99/",
    "starts_at": "2026-10-02T02:00:00+00:00",
-   "title": "Game Night"
+   "title": "Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/psaucr/posts/3996662415360638845/825270017_18632726200033141_6637805481286614620_n.jpg"
   },
   "ig_ucralpfa_p3997076289364390584@2026-09-30T18:49:10.869+00:00": {
    "all_day": false,
@@ -12549,7 +12661,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4d7Uvs3K4/",
    "starts_at": "2026-10-02T02:30:00+00:00",
-   "title": "ALPFA Game Night"
+   "title": "ALPFA Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralpfa/posts/3997076289364390584/825320678_18638661268038988_1738310635134935890_n.jpg"
   },
   "ig_ucr_mcvb_p3993419347687353937-20261004T2300Z@2026-09-30T18:51:53.522+00:00": {
    "all_day": false,
@@ -12565,7 +12678,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddreb0aE65R/",
    "starts_at": "2026-10-04T23:00:00+00:00",
-   "title": "Tryouts Day 1"
+   "title": "Tryouts Day 1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_mcvb/posts/3993419347687353937/821552951_18060833828791549_358548357464990291_n.jpg"
   },
   "ig_ucrclubtennis_p3997336964156399505-20261004T2200Z@2026-09-30T18:51:53.522+00:00": {
    "all_day": false,
@@ -12581,7 +12695,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5ZMpEFJ-R/",
    "starts_at": "2026-10-04T22:00:00+00:00",
-   "title": "Competitive Team Tryouts - Day 2"
+   "title": "Competitive Team Tryouts - Day 2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrclubtennis/posts/3997336964156399505/830572645_18418536709152742_3864044875997235409_n.jpg"
   },
   "ig_ucrarts_p3990460911148540868@2026-10-02T06:41:13.375311+00:00": {
    "all_day": false,
@@ -12597,7 +12712,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddg9w5rFyPE/",
    "starts_at": "2026-10-04T18:00:00+00:00",
-   "title": "Sounds of Freedom: Music, Art, and Class"
+   "title": "Sounds of Freedom: Music, Art, and Class",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrarts/posts/3990460911148540868/818062455_18626306308044255_5054571802176939068_n.jpg"
   },
   "ig_ucrarts_p3998614611565540093-20261004T1800Z@2026-10-02T06:41:13.375311+00:00": {
    "all_day": false,
@@ -12613,7 +12729,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd97s28DPL9/",
    "starts_at": "2026-10-04T18:00:00+00:00",
-   "title": "Sounds of Freedom: Music & Art Class"
+   "title": "Sounds of Freedom: Music & Art Class",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrarts/posts/3998614611565540093/828626482_18630229276044255_4592894396952955404_n.jpg"
   },
   "ig_mescucr_p3997728467403260581-20261009T1700Z@2026-10-02T06:41:13.653831+00:00": {
    "all_day": false,
@@ -12629,7 +12746,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd6yNw4CcKl/",
    "starts_at": "2026-10-09T17:00:00+00:00",
-   "title": "Chancellor Hu's Office Hours (Graduate Students)"
+   "title": "Chancellor Hu's Office Hours (Graduate Students)",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/3997728467403260581/830934539_18646552537030957_7481143841369558344_n.jpg"
   },
   "ig_ucrcareercenter_p3998647958131141974-20261009T1700Z@2026-10-02T06:41:13.653831+00:00": {
    "all_day": false,
@@ -12645,7 +12763,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-DSHWP21W/",
    "starts_at": "2026-10-09T17:00:00+00:00",
-   "title": "Chancellor Hu's Office Hours (Graduates)"
+   "title": "Chancellor Hu's Office Hours (Graduates)",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcareercenter/posts/3998647958131141974/830177737_18629262325025735_2306153392347192773_n.jpg"
   },
   "ig_thehighlanderucr_p3998795637231769261@2026-10-02T06:41:13.843541+00:00": {
    "all_day": true,
@@ -12661,7 +12780,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-k3IOlNat/",
    "starts_at": "2026-10-13T07:00:00+00:00",
-   "title": "Ribbon cutting ceremony for the Undergraduate Teaching and Learning Facility"
+   "title": "Ribbon cutting ceremony for the Undergraduate Teaching and Learning Facility",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/thehighlanderucr/posts/3998795637231769261/829657853_18634284070012506_7167900017133366500_n.jpg"
   },
   "ig_ucriversideofficial_p3995743240187754894@2026-10-02T06:41:13.843541+00:00": {
    "all_day": true,
@@ -12677,7 +12797,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddzu059DzmO/",
    "starts_at": "2026-10-13T07:00:00+00:00",
-   "title": "Ribbon cutting ceremony"
+   "title": "Ribbon cutting ceremony",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucriversideofficial/posts/3995743240187754894/825326328_18633550813000591_2321830939651782673_n.jpg"
   },
   "ig_cnasadvising_p3998501017611069073-20261009T0700Z-8395fd@2026-10-02T06:46:00.605538+00:00": {
    "all_day": true,
@@ -12693,7 +12814,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9h32UvuaR/",
    "starts_at": "2026-10-09T07:00:00+00:00",
-   "title": "Last Day to add/drop courses with no 'W'"
+   "title": "Last Day to add/drop courses with no 'W'",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/cnasadvising/posts/3998501017611069073/830681633_17885823216686471_2158583815825881300_n.jpg"
   },
   "ig_ucrundergradbusiness_p3998637682720739173-20261009T0700Z-b0e078@2026-10-02T06:46:00.605538+00:00": {
    "all_day": true,
@@ -12709,7 +12831,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-A8loD49l/",
    "starts_at": "2026-10-09T07:00:00+00:00",
-   "title": "Last Day to Add/Drop Courses Without a W"
+   "title": "Last Day to Add/Drop Courses Without a W",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrundergradbusiness/posts/3998637682720739173/831543155_18636232969042528_2638955944789835323_n.jpg"
   },
   "ig_cnasadvising_p3998501017611069073-20261016T0700Z-9d5a74@2026-10-02T06:46:00.783409+00:00": {
    "all_day": true,
@@ -12725,7 +12848,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9h32UvuaR/",
    "starts_at": "2026-10-16T07:00:00+00:00",
-   "title": "Last Day to withdraw from a course through Student Forms (no fee)"
+   "title": "Last Day to withdraw from a course through Student Forms (no fee)",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/cnasadvising/posts/3998501017611069073/830681633_17885823216686471_2158583815825881300_n.jpg"
   },
   "ig_ucrundergradbusiness_p3998637682720739173-20261016T0700Z@2026-10-02T06:46:00.783409+00:00": {
    "all_day": true,
@@ -12741,7 +12865,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-A8loD49l/",
    "starts_at": "2026-10-16T07:00:00+00:00",
-   "title": "Last Day to Withdraw from a Course Without a Fee"
+   "title": "Last Day to Withdraw from a Course Without a Fee",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrundergradbusiness/posts/3998637682720739173/831543155_18636232969042528_2638955944789835323_n.jpg"
   },
   "ig_ucracs_p3996986475952972383@2026-10-02T06:46:00.958238+00:00": {
    "all_day": false,
@@ -12757,7 +12882,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4JgXfN6Jf/",
    "starts_at": "2026-10-03T14:00:00+00:00",
-   "title": "Making Strides Against Breast Cancer Volunteer Opportunity"
+   "title": "Making Strides Against Breast Cancer Volunteer Opportunity",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucracs/posts/3996986475952972383/825352131_17897837853671371_4014909112493034040_n.jpg"
   },
   "ig_ucracs_p3998439467415592131-20261003T0700Z@2026-10-02T06:46:00.958238+00:00": {
    "all_day": true,
@@ -12773,7 +12899,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9T4LPNVzD/",
    "starts_at": "2026-10-03T07:00:00+00:00",
-   "title": "MAKING STRIDES AGAINST BREAST CANCER"
+   "title": "MAKING STRIDES AGAINST BREAST CANCER",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucracs/posts/3998439467415592131/828939395_17898177774671371_3144407407293543503_n.jpg"
   },
   "ig_ucrcecert_p3998524108526330626-20261006T1600Z-e5d217@2026-10-02T06:56:42.913806+00:00": {
    "all_day": false,
@@ -12789,7 +12916,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9nH3ajCMC/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House Morning Session"
+   "title": "CE-CERT Open House Morning Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcecert/posts/3998524108526330626/833935653_18636023080061855_2276423514675179136_n.jpg"
   },
   "ig_ucrextension_p3989132051631020922-20261006T1600Z@2026-10-02T06:56:42.913806+00:00": {
    "all_day": false,
@@ -12805,7 +12933,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdcPnczl5t6/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House Morning Session"
+   "title": "CE-CERT Open House Morning Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/3989132051631020922/815866618_18586249120065965_1770736869163326658_n.jpg"
   },
   "ig_ucrcecert_p3998524108526330626-20261006T2000Z@2026-10-02T06:56:43.211174+00:00": {
    "all_day": false,
@@ -12830,7 +12959,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9nH3ajCMC/",
    "starts_at": "2026-10-06T20:00:00+00:00",
-   "title": "CE-CERT Open House Afternoon Session"
+   "title": "CE-CERT Open House Afternoon Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcecert/posts/3998524108526330626/833935653_18636023080061855_2276423514675179136_n.jpg"
   },
   "ig_ucrextension_p3989132051631020922-20261006T2000Z@2026-10-02T06:56:43.211174+00:00": {
    "all_day": false,
@@ -12846,7 +12976,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdcPnczl5t6/",
    "starts_at": "2026-10-06T20:00:00+00:00",
-   "title": "CE-CERT Open House Afternoon Session"
+   "title": "CE-CERT Open House Afternoon Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/3989132051631020922/815866618_18586249120065965_1770736869163326658_n.jpg"
   },
   "ig_swe.ucr_p3996229194156875246@2026-10-02T06:56:43.426418+00:00": {
    "all_day": false,
@@ -12862,7 +12993,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd1dUd2xB3u/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House"
+   "title": "CE-CERT Open House",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/swe.ucr/posts/3996229194156875246/828413501_18635727796023736_6392029179580696704_n.jpg"
   },
   "ig_ucrcecert_p3998524108526330626-20261006T1600Z-ba12f1@2026-10-02T06:56:43.426418+00:00": {
    "all_day": false,
@@ -12878,7 +13010,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9nH3ajCMC/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House Resource Fair"
+   "title": "CE-CERT Open House Resource Fair",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcecert/posts/3998524108526330626/833274274_18636023092061855_532986207385803094_n.jpg"
   },
   "ig_ucrcecert_p3998524108526330626-20261006T1600Z@2026-10-02T06:56:43.649661+00:00": {
    "all_day": false,
@@ -12907,7 +13040,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9nH3ajCMC/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "Open House Resource Fair - Morning Session"
+   "title": "Open House Resource Fair - Morning Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcecert/posts/3998524108526330626/833935653_18636023080061855_2276423514675179136_n.jpg"
   },
   "ig_ucrcecert_p3998524108526330626-20261006T1600Z-e5d217@2026-10-02T06:56:43.649661+00:00": {
    "all_day": false,
@@ -12932,7 +13066,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9nH3ajCMC/",
    "starts_at": "2026-10-06T16:00:00+00:00",
-   "title": "CE-CERT Open House Morning Session"
+   "title": "CE-CERT Open House Morning Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrcecert/posts/3998524108526330626/833935653_18636023080061855_2276423514675179136_n.jpg"
   },
   "ig_lsv.ucr_p3997454684177266985-20261013T0100Z@2026-10-02T19:30:48.16751+00:00": {
    "all_day": false,
@@ -12948,7 +13083,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5z9sYG3kp/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "Rush LSU Info Night"
+   "title": "Rush LSU Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3997454684177266985/825325837_18631558927002164_2223745210616177030_n.jpg"
   },
   "ig_lsv.ucr_p3998838083621807828-20261013T0100Z@2026-10-02T19:30:48.16751+00:00": {
    "all_day": false,
@@ -12964,7 +13100,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ugzglObU/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "Rush LSU: Info Night"
+   "title": "Rush LSU: Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3998838083621807828/829123019_18632237947002164_6485066519983707689_n.jpg"
   },
   "ig_lsv.ucr_p3997454684177266985-20261015T0100Z@2026-10-02T19:30:48.445544+00:00": {
    "all_day": false,
@@ -12980,7 +13117,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5z9sYG3kp/",
    "starts_at": "2026-10-15T01:00:00+00:00",
-   "title": "Rush LSU Game Night"
+   "title": "Rush LSU Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3997454684177266985/825325837_18631558927002164_2223745210616177030_n.jpg"
   },
   "ig_lsv.ucr_p3998838083621807828-20261015T0100Z@2026-10-02T19:30:48.445544+00:00": {
    "all_day": false,
@@ -12996,7 +13134,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ugzglObU/",
    "starts_at": "2026-10-15T01:00:00+00:00",
-   "title": "Rush LSU: Game Night"
+   "title": "Rush LSU: Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3998838083621807828/829123019_18632237947002164_6485066519983707689_n.jpg"
   },
   "ig_lsv.ucr_p3997454684177266985-20261017T0100Z@2026-10-02T19:30:48.661532+00:00": {
    "all_day": false,
@@ -13012,7 +13151,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5z9sYG3kp/",
    "starts_at": "2026-10-17T01:00:00+00:00",
-   "title": "Rush LSU Sisterhood"
+   "title": "Rush LSU Sisterhood",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3997454684177266985/825325837_18631558927002164_2223745210616177030_n.jpg"
   },
   "ig_lsv.ucr_p3998838083621807828-20261017T0100Z@2026-10-02T19:30:48.661532+00:00": {
    "all_day": false,
@@ -13028,7 +13168,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ugzglObU/",
    "starts_at": "2026-10-17T01:00:00+00:00",
-   "title": "Rush LSU: Sisterhood"
+   "title": "Rush LSU: Sisterhood",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3998838083621807828/829123019_18632237947002164_6485066519983707689_n.jpg"
   },
   "ig_ucrhub_programs_p3996426848677953943@2026-10-02T19:30:48.891386+00:00": {
    "all_day": false,
@@ -13044,7 +13185,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd2KQt-SIGX/",
    "starts_at": "2026-10-06T18:30:00+00:00",
-   "title": "Hyperpop Listening Party"
+   "title": "Hyperpop Listening Party",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhub_programs/posts/3996426848677953943/825326520_18673620715039394_9210483411820129215_n.jpg"
   },
   "ig_ucrhub_programs_p3998644895170370327@2026-10-02T19:30:48.891386+00:00": {
    "all_day": false,
@@ -13060,7 +13202,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ClivjxsX/",
    "starts_at": "2026-10-06T23:30:00+00:00",
-   "title": "My Computer: Hyperpop Listening Party"
+   "title": "My Computer: Hyperpop Listening Party",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhub_programs/posts/3998644895170370327/831437440_18674602312039394_2876013911364169827_n.jpg"
   },
   "ig_ucrpse_p3995937187540986297-20261009T0500Z@2026-10-02T19:30:49.122704+00:00": {
    "all_day": false,
@@ -13076,7 +13219,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd0a7NgJ2m5/",
    "starts_at": "2026-10-09T05:00:00+00:00",
-   "title": "Application Deadline"
+   "title": "Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3995937187540986297/828562147_17971644714155342_7050434732273533059_n.jpg"
   },
   "ig_ucrpse_p3997892115576749484-20261009T0500Z@2026-10-02T19:30:49.122704+00:00": {
    "all_day": false,
@@ -13092,7 +13236,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd7XbKHSX2s/",
    "starts_at": "2026-10-09T05:00:00+00:00",
-   "title": "Applications Due"
+   "title": "Applications Due",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3997892115576749484/829170755_17972066493155342_6070332447948151341_n.jpg"
   },
   "ig_bsibucr_p3994144107382943814-20261002T0700Z@2026-10-02T19:30:49.37076+00:00": {
    "all_day": true,
@@ -13108,7 +13253,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DduDOdeR7BG/",
    "starts_at": "2026-10-02T07:00:00+00:00",
-   "title": "Movie Night"
+   "title": "Movie Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/3994144107382943814/825322934_17996417790042999_6004927930394622936_n.jpg"
   },
   "ig_bsibucr_p3996486914093968283-20261003T0100Z@2026-10-02T19:30:49.37076+00:00": {
    "all_day": false,
@@ -13124,7 +13270,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd2X6yQEWub/",
    "starts_at": "2026-10-03T01:00:00+00:00",
-   "title": "BSIB Movie Night"
+   "title": "BSIB Movie Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/3996486914093968283/827902801_17996936007042999_5852772752014258580_n.jpg"
   },
   "ig_ucralumni_p3976819441404675490@2026-10-02T19:30:49.590318+00:00": {
    "all_day": true,
@@ -13149,7 +13296,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DcwgDY8ywWi/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "UCR Homecoming featuring Funk Flex"
+   "title": "UCR Homecoming featuring Funk Flex",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3976819441404675490/790058580_18626713021005263_3376700984302486878_n.jpg"
   },
   "ig_ucralumni_p3998549412116856929@2026-10-02T19:30:49.590318+00:00": {
    "all_day": true,
@@ -13165,7 +13313,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9s4FOEoBh/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "UCR Homecoming"
+   "title": "UCR Homecoming",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3998549412116856929/830540434_18636937333005263_400186407608779752_n.jpg"
   },
   "ig_ucralumni_p3998549412116856929@2026-10-02T19:30:49.812812+00:00": {
    "all_day": true,
@@ -13190,7 +13339,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9s4FOEoBh/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "UCR Homecoming"
+   "title": "UCR Homecoming",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3998549412116856929/830540434_18636937333005263_400186407608779752_n.jpg"
   },
   "ig_ucriversideofficial_p3986151799102313494-20261107T0800Z@2026-10-02T19:30:49.812812+00:00": {
    "all_day": true,
@@ -13206,7 +13356,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdRp_EWRxQW/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "Homecoming 2026"
+   "title": "Homecoming 2026",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3986151799102313494/810962196_18628963327000591_1949105027445635628_n.jpg"
   },
   "ig_ucralumni_p3998549412116856929@2026-10-02T19:30:50.027592+00:00": {
    "all_day": true,
@@ -13235,7 +13386,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9s4FOEoBh/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "UCR Homecoming"
+   "title": "UCR Homecoming",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucralumni/posts/3998549412116856929/830540434_18636937333005263_400186407608779752_n.jpg"
   },
   "ig_ucrextension_p3983454610698999617@2026-10-02T19:30:50.027592+00:00": {
    "all_day": true,
@@ -13251,7 +13403,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdIEtz5mxdB/",
    "starts_at": "2026-11-07T08:00:00+00:00",
-   "title": "UCR Homecoming"
+   "title": "UCR Homecoming",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/3983454610698999617/804305854_18584068996065965_6357596314520046540_n.jpg"
   },
   "ig_ucrtaps_p3997715456455231193-20261004T1850Z@2026-10-02T23:05:29.801204+00:00": {
    "all_day": false,
@@ -13267,7 +13420,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd6vQbfGkbZ/",
    "starts_at": "2026-10-04T18:50:00+00:00",
-   "title": "Group Trip to The Cheech Museum"
+   "title": "Group Trip to The Cheech Museum",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/csp_ucr/posts/3997715456455231193/829554993_18623509327031462_748023880696688370_n.jpg"
   },
   "ig_ucrtaps_p3997897538102448491-20261004T1900Z@2026-10-02T23:05:29.801204+00:00": {
    "all_day": false,
@@ -13283,7 +13437,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd7YqEPAVFr/",
    "starts_at": "2026-10-04T19:00:00+00:00",
-   "title": "Ride to The Cheech"
+   "title": "Ride to The Cheech",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrtaps/posts/3997897538102448491/827939497_18623604487031462_2063565812034957250_n.jpg"
   },
   "ig_ucrclubtennis_p3997336964156399505-20261003T2200Z@2026-10-03T07:26:43.520049+00:00": {
    "all_day": false,
@@ -13299,7 +13454,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5ZMpEFJ-R/",
    "starts_at": "2026-10-03T22:00:00+00:00",
-   "title": "Competitive Team Tryouts - Day 1"
+   "title": "Competitive Team Tryouts - Day 1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrclubtennis/posts/3997336964156399505/828305848_18418536718152742_4481127254491915782_n.jpg"
   },
   "ig_ucrclubtennis_p3999460481719113192-20261010T2200Z@2026-10-03T07:26:43.520049+00:00": {
    "all_day": false,
@@ -13315,7 +13471,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeA8B46FJXo/",
    "starts_at": "2026-10-10T22:00:00+00:00",
-   "title": "Tennis on Campus Comp Team Tryouts - Day 1"
+   "title": "Tennis on Campus Comp Team Tryouts - Day 1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrclubtennis/posts/3999460481719113192/832476129_18418984138152742_5140557092178190688_n.jpg"
   },
   "ig_ucrclubtennis_p3997336964156399505-20261004T2200Z@2026-10-03T07:26:43.783587+00:00": {
    "all_day": false,
@@ -13331,7 +13488,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5ZMpEFJ-R/",
    "starts_at": "2026-10-04T22:00:00+00:00",
-   "title": "Competitive Team Tryouts - Day 2"
+   "title": "Competitive Team Tryouts - Day 2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrclubtennis/posts/3997336964156399505/828305848_18418536718152742_4481127254491915782_n.jpg"
   },
   "ig_ucrclubtennis_p3999460481719113192-20261011T2200Z@2026-10-03T07:26:43.783587+00:00": {
    "all_day": false,
@@ -13347,7 +13505,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeA8B46FJXo/",
    "starts_at": "2026-10-11T22:00:00+00:00",
-   "title": "Tennis on Campus Comp Team Tryouts - Day 2"
+   "title": "Tennis on Campus Comp Team Tryouts - Day 2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrclubtennis/posts/3999460481719113192/832476129_18418984138152742_5140557092178190688_n.jpg"
   },
   "ig_ucrhcg_p3997268807118309298-20261013T0200Z@2026-10-03T07:26:44.008393+00:00": {
    "all_day": false,
@@ -13363,7 +13522,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5Js04CUey/",
    "starts_at": "2026-10-13T02:00:00+00:00",
-   "title": "Information Night"
+   "title": "Information Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhcg/posts/3997268807118309298/829602611_18036940556837887_2339208317691083687_n.jpg"
   },
   "ig_ucrhcg_p3999373690935324478-20261013T0200Z@2026-10-03T07:26:44.008393+00:00": {
    "all_day": false,
@@ -13379,7 +13539,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAoS6sPi8-/",
    "starts_at": "2026-10-13T02:00:00+00:00",
-   "title": "HCG Recruitment Day 1"
+   "title": "HCG Recruitment Day 1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhcg/posts/3999373690935324478/832131235_18037379000837887_4684883630305529837_n.jpg"
   },
   "ig_chemclubatucr_p3997220973448658691@2026-10-03T07:26:44.292892+00:00": {
    "all_day": false,
@@ -13395,7 +13556,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4-0wTJf8D/",
    "starts_at": "2026-10-07T01:30:00+00:00",
-   "title": "Chemistry Club General Meeting"
+   "title": "Chemistry Club General Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/chemclubatucr/posts/3997220973448658691/827548732_18634253764059807_92515314029078578_n.jpg"
   },
   "ig_chemclubatucr_p3999131775023426720@2026-10-03T07:26:44.292892+00:00": {
    "all_day": false,
@@ -13411,7 +13573,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd_xSk8P6yg/",
    "starts_at": "2026-10-07T01:30:00+00:00",
-   "title": "Chemistry Club First General Meeting"
+   "title": "Chemistry Club First General Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/chemclubatucr/posts/3999131775023426720/834800525_18635202322059807_5903519473491577945_n.jpg"
   },
   "ig_chemclubatucr_p3997411516511003635-20261007T0130Z@2026-10-03T07:26:44.565368+00:00": {
    "all_day": false,
@@ -13427,7 +13590,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd5qJhWsaPz/",
    "starts_at": "2026-10-07T01:30:00+00:00",
-   "title": "Introduction & Periodic Table Bingo"
+   "title": "Introduction & Periodic Table Bingo",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/chemclubatucr/posts/3997411516511003635/825325716_18634329289059807_4826437596234510085_n.jpg"
   },
   "ig_chemclubatucr_p3999131775023426720@2026-10-03T07:26:44.565368+00:00": {
    "all_day": false,
@@ -13443,7 +13607,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd_xSk8P6yg/",
    "starts_at": "2026-10-07T01:30:00+00:00",
-   "title": "Chemistry Club First General Meeting"
+   "title": "Chemistry Club First General Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/chemclubatucr/posts/3999131775023426720/834800525_18635202322059807_5903519473491577945_n.jpg"
   },
   "ig_ucrhub_programs_p3998644895170370327@2026-10-03T07:26:44.794909+00:00": {
    "all_day": false,
@@ -13459,7 +13624,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ClivjxsX/",
    "starts_at": "2026-10-06T23:30:00+00:00",
-   "title": "My Computer: Hyperpop Listening Party"
+   "title": "My Computer: Hyperpop Listening Party",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhub_programs/posts/3998644895170370327/831437440_18674602312039394_2876013911364169827_n.jpg"
   },
   "ig_ucrhub_programs_p3999174548073540750-20261006T0700Z@2026-10-03T07:26:44.794909+00:00": {
    "all_day": true,
@@ -13475,7 +13641,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd_7BActOyO/",
    "starts_at": "2026-10-06T07:00:00+00:00",
-   "title": "i love my Computer"
+   "title": "i love my Computer",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhub_programs/posts/3999174548073540750/830342607_18674853013039394_4779307850029652590_n.jpg"
   },
   "ig_ucrpse_p3997892115576749484-20261007T0200Z@2026-10-03T07:26:44.997012+00:00": {
    "all_day": false,
@@ -13491,7 +13658,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd7XbKHSX2s/",
    "starts_at": "2026-10-07T02:00:00+00:00",
-   "title": "Guest Speaker"
+   "title": "Guest Speaker",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3997892115576749484/829170755_17972066493155342_6070332447948151341_n.jpg"
   },
   "ig_ucrpse_p3999361905763054109-20261007T0200Z@2026-10-03T07:26:44.997012+00:00": {
    "all_day": false,
@@ -13507,7 +13675,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAlna5PHId/",
    "starts_at": "2026-10-07T02:00:00+00:00",
-   "title": "Guest Speaker + Networking"
+   "title": "Guest Speaker + Networking",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3999361905763054109/831192734_17972373309155342_6342937558867371440_n.jpg"
   },
   "ig_ucr_mcvb_p3993419347687353937-20261004T2300Z@2026-10-03T07:26:45.246442+00:00": {
    "all_day": false,
@@ -13523,7 +13692,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddreb0aE65R/",
    "starts_at": "2026-10-04T23:00:00+00:00",
-   "title": "Tryouts Day 1"
+   "title": "Tryouts Day 1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_mcvb/posts/3993419347687353937/821552951_18060833828791549_358548357464990291_n.jpg"
   },
   "ig_ucr_mcvb_p3999489577974304748-20261004T2300Z@2026-10-03T07:26:45.246442+00:00": {
    "all_day": false,
@@ -13539,7 +13709,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeBCpS6CQ_s/",
    "starts_at": "2026-10-04T23:00:00+00:00",
-   "title": "UCR Men's Club Volleyball Tryouts"
+   "title": "UCR Men's Club Volleyball Tryouts",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_mcvb/posts/3999489577974304748/836615504_18062105234791549_4188838898595349403_n.jpg"
   },
   "ig_ucrpse_p3995937187540986297-20261007T0200Z@2026-10-03T18:04:25.302967+00:00": {
    "all_day": false,
@@ -13555,7 +13726,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd0a7NgJ2m5/",
    "starts_at": "2026-10-07T02:00:00+00:00",
-   "title": "Guest Speaker Session"
+   "title": "Guest Speaker Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3995937187540986297/828562147_17971644714155342_7050434732273533059_n.jpg"
   },
   "ig_ucrpse_p3999361905763054109-20261007T0200Z@2026-10-03T18:04:25.302967+00:00": {
    "all_day": false,
@@ -13571,7 +13743,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAlna5PHId/",
    "starts_at": "2026-10-07T02:00:00+00:00",
-   "title": "Guest Speaker + Networking"
+   "title": "Guest Speaker + Networking",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3999361905763054109/831192734_17972373309155342_6342937558867371440_n.jpg"
   },
   "ig_ucrpse_p3995937187540986297-20261009T0500Z@2026-10-03T18:04:25.465674+00:00": {
    "all_day": false,
@@ -13587,7 +13760,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd0a7NgJ2m5/",
    "starts_at": "2026-10-09T05:00:00+00:00",
-   "title": "Application Deadline"
+   "title": "Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3995937187540986297/828562147_17971644714155342_7050434732273533059_n.jpg"
   },
   "ig_ucrpse_p3999361905763054109-20261009T0500Z@2026-10-03T18:04:25.465674+00:00": {
    "all_day": false,
@@ -13603,7 +13777,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAlna5PHId/",
    "starts_at": "2026-10-09T05:00:00+00:00",
-   "title": "Applications Due"
+   "title": "Applications Due",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3999361905763054109/831192734_17972373309155342_6342937558867371440_n.jpg"
   },
   "ig_ucrbsc_p3996395244098853253-20261006T0100Z@2026-10-04T19:13:42.554+00:00": {
    "all_day": false,
@@ -13619,7 +13794,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd2DEz6kpmF/",
    "starts_at": "2026-10-06T01:00:00+00:00",
-   "title": "Info Night + Meet the Board"
+   "title": "Info Night + Meet the Board",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrbsc/posts/3996395244098853253/825326754_18068322767756694_3361561898268587533_n.jpg"
   },
   "ig_uer_official__p3998683434398216100-20261006T0100Z@2026-10-04T19:13:42.554+00:00": {
    "all_day": false,
@@ -13635,7 +13811,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-LWXMi2-k/",
    "starts_at": "2026-10-06T01:00:00+00:00",
-   "title": "Info Night #1"
+   "title": "Info Night #1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/uer_official/posts/3998683434398216100/833107081_17910601215514581_4527795651791783147_n.jpg"
   },
   "ig_ucrphialphadelta_p3999538085497346562-20261006T0200Z@2026-10-04T19:13:54.849+00:00": {
    "all_day": false,
@@ -13651,7 +13828,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeBNrLDtxoC/",
    "starts_at": "2026-10-06T02:00:00+00:00",
-   "title": "Info night"
+   "title": "Info night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrphialphadelta/posts/3999538085497346562/833185720_18634197340027108_147845803515334617_n.jpg"
   },
   "ig_ucrpse_p3999361905763054109-20261006T0200Z@2026-10-04T19:13:54.849+00:00": {
    "all_day": false,
@@ -13667,7 +13845,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAlna5PHId/",
    "starts_at": "2026-10-06T02:00:00+00:00",
-   "title": "Info Night"
+   "title": "Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3999361905763054109/831192734_17972373309155342_6342937558867371440_n.jpg"
   },
   "ig_ucrphialphadelta_p3999538085497346562-20261006T0200Z@2026-10-04T19:13:58.904+00:00": {
    "all_day": false,
@@ -13683,7 +13862,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeBNrLDtxoC/",
    "starts_at": "2026-10-06T02:00:00+00:00",
-   "title": "Info night"
+   "title": "Info night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrphialphadelta/posts/3999538085497346562/833185720_18634197340027108_147845803515334617_n.jpg"
   },
   "ig_uer_official__p3998683434398216100-20261006T0100Z@2026-10-04T19:13:58.904+00:00": {
    "all_day": false,
@@ -13699,7 +13879,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-LWXMi2-k/",
    "starts_at": "2026-10-06T01:00:00+00:00",
-   "title": "Info Night #1"
+   "title": "Info Night #1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/uer_official/posts/3998683434398216100/833107081_17910601215514581_4527795651791783147_n.jpg"
   },
   "ig_ucrpse_p3999361905763054109-20261006T0200Z@2026-10-04T19:14:17.376+00:00": {
    "all_day": false,
@@ -13715,7 +13896,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAlna5PHId/",
    "starts_at": "2026-10-06T02:00:00+00:00",
-   "title": "Info Night"
+   "title": "Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpse/posts/3999361905763054109/831192734_17972373309155342_6342937558867371440_n.jpg"
   },
   "ig_uer_official__p3998683434398216100-20261006T0100Z@2026-10-04T19:14:17.376+00:00": {
    "all_day": false,
@@ -13731,7 +13913,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-LWXMi2-k/",
    "starts_at": "2026-10-06T01:00:00+00:00",
-   "title": "Info Night #1"
+   "title": "Info Night #1",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/uer_official/posts/3998683434398216100/833107081_17910601215514581_4527795651791783147_n.jpg"
   },
   "ig_ucrpbl.fbla_p3999270413644822525@2026-10-04T19:16:20.594+00:00": {
    "all_day": false,
@@ -13747,7 +13930,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAQ0COB3f9/",
    "starts_at": "2026-10-07T01:30:00+00:00",
-   "title": "Professional Development Night"
+   "title": "Professional Development Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrpbl.fbla/posts/3999270413644822525/833275137_18636939235023167_2710552240045167474_n.jpg"
   },
   "ig_ucrstratos_p3996949469465779746-20261007T0200Z@2026-10-04T19:16:20.594+00:00": {
    "all_day": false,
@@ -13763,7 +13947,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd4BF2gsZ4i/",
    "starts_at": "2026-10-07T02:00:00+00:00",
-   "title": "Professional Night"
+   "title": "Professional Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrstratos/posts/3996949469465779746/829169806_17908102998555540_2845097792063689869_n.jpg"
   },
   "ig_amaucr_p4000107087451358363-20261008T0130Z@2026-10-04T19:16:39.906+00:00": {
    "all_day": false,
@@ -13779,7 +13964,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeDPDPbD4Sb/",
    "starts_at": "2026-10-08T01:30:00+00:00",
-   "title": "Professional Night"
+   "title": "Professional Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/amaucr/posts/4000107087451358363/833313376_18621510982032855_3610522779048941876_n.jpg"
   },
   "ig_apoucr_p3996364851082104849-20261008T0200Z@2026-10-04T19:16:39.906+00:00": {
    "all_day": false,
@@ -13795,7 +13981,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd18KiNmxAR/",
    "starts_at": "2026-10-08T02:00:00+00:00",
-   "title": "Professional Night"
+   "title": "Professional Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/apoucr/posts/3996364851082104849/825325839_18636165169054805_222501703602989997_n.jpg"
   },
   "ig_apspucr_p3997877705055441827@2026-10-04T19:17:50.108+00:00": {
    "all_day": false,
@@ -13811,7 +13998,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd7UJdRSJOj/",
    "starts_at": "2026-10-08T19:00:00+00:00",
-   "title": "6th Annual AAPI Faculty & Staff Meet & Greet"
+   "title": "6th Annual AAPI Faculty & Staff Meet & Greet",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/apspucr/posts/3997877705055441827/828413103_18624508396052979_390210958438506687_n.jpg"
   },
   "ig_enginuity_ucr_p3996009746835162873-20261008T1800Z@2026-10-04T19:17:50.108+00:00": {
    "all_day": false,
@@ -13827,7 +14015,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd0rbFnG8b5/",
    "starts_at": "2026-10-08T18:00:00+00:00",
-   "title": "Faculty/Staff Meet & Greet Luncheon (Honors)"
+   "title": "Faculty/Staff Meet & Greet Luncheon (Honors)",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/enginuity_ucr/posts/3996009746835162873/825323201_18338707675277017_1893698406140341460_n.jpg"
   },
   "ig_cnasadvising_p3998501017611069073-20261009T0700Z-8395fd@2026-10-04T19:18:51.135+00:00": {
    "all_day": true,
@@ -13852,7 +14041,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd9h32UvuaR/",
    "starts_at": "2026-10-09T07:00:00+00:00",
-   "title": "Last Day to add/drop courses with no 'W'"
+   "title": "Last Day to add/drop courses with no 'W'",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/cnasadvising/posts/3998501017611069073/830681633_17885823216686471_2158583815825881300_n.jpg"
   },
   "ig_ucrundergradbusiness_p3998637682720739173-20261009T0700Z-7be21d@2026-10-04T19:18:51.135+00:00": {
    "all_day": true,
@@ -13868,7 +14058,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-A8loD49l/",
    "starts_at": "2026-10-09T07:00:00+00:00",
-   "title": "Last Day to Request Fall Part-Time Fee Waivers"
+   "title": "Last Day to Request Fall Part-Time Fee Waivers",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrundergradbusiness/posts/3998637682720739173/831543155_18636232969042528_2638955944789835323_n.jpg"
   },
   "ig_ucr_mcvb_p3993419347687353937-20261011T2300Z@2026-10-04T19:19:10.435+00:00": {
    "all_day": false,
@@ -13884,7 +14075,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddreb0aE65R/",
    "starts_at": "2026-10-11T23:00:00+00:00",
-   "title": "Tryouts Day 3 (Invite Only)"
+   "title": "Tryouts Day 3 (Invite Only)",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_mcvb/posts/3993419347687353937/821552951_18060833828791549_358548357464990291_n.jpg"
   },
   "ig_ucrclubtennis_p3999460481719113192-20261011T2200Z@2026-10-04T19:19:10.435+00:00": {
    "all_day": false,
@@ -13900,7 +14092,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeA8B46FJXo/",
    "starts_at": "2026-10-11T22:00:00+00:00",
-   "title": "Tennis on Campus Comp Team Tryouts - Day 2"
+   "title": "Tennis on Campus Comp Team Tryouts - Day 2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrclubtennis/posts/3999460481719113192/832476129_18418984138152742_5140557092178190688_n.jpg"
   },
   "ig_lsv.ucr_p3998838083621807828-20261013T0100Z@2026-10-04T19:19:21.65+00:00": {
    "all_day": false,
@@ -13916,7 +14109,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ugzglObU/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "Rush LSU: Info Night"
+   "title": "Rush LSU: Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3998838083621807828/829123019_18632237947002164_6485066519983707689_n.jpg"
   },
   "ig_uer_official__p3998683434398216100-20261013T0100Z@2026-10-04T19:19:21.65+00:00": {
    "all_day": false,
@@ -13932,7 +14126,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-LWXMi2-k/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "Info Night #2"
+   "title": "Info Night #2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/uer_official/posts/3998683434398216100/833107081_17910601215514581_4527795651791783147_n.jpg"
   },
   "ig_aspucr_p3993566247290638031-20261015T0030Z@2026-10-04T19:19:26.78+00:00": {
    "all_day": false,
@@ -13948,7 +14143,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Ddr_1fUv47P/",
    "starts_at": "2026-10-15T00:30:00+00:00",
-   "title": "Community Game Night"
+   "title": "Community Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/aspucr/posts/3993566247290638031/823936434_18626673466022603_4121559219594929672_n.jpg"
   },
   "ig_lsv.ucr_p3998838083621807828-20261015T0100Z@2026-10-04T19:19:26.78+00:00": {
    "all_day": false,
@@ -13964,7 +14160,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-ugzglObU/",
    "starts_at": "2026-10-15T01:00:00+00:00",
-   "title": "Rush LSU: Game Night"
+   "title": "Rush LSU: Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/3998838083621807828/829123019_18632237947002164_6485066519983707689_n.jpg"
   },
   "ig_ucrhospice_p3997709651247947020-20261017T0200Z@2026-10-04T21:12:00.8567+00:00": {
    "all_day": false,
@@ -13980,7 +14177,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd6t789yN0M/",
    "starts_at": "2026-10-17T02:00:00+00:00",
-   "title": "First Member Meeting"
+   "title": "First Member Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/3997709651247947020/830594395_17942834667428018_1705356971717745450_n.jpg"
   },
   "ig_ucrhospice_p4000352121005704152-20261017T0200Z@2026-10-04T21:12:00.8567+00:00": {
    "all_day": false,
@@ -13996,7 +14194,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeEGw8tBoPY/",
    "starts_at": "2026-10-17T02:00:00+00:00",
-   "title": "GM#1 - Intro to Hospice"
+   "title": "GM#1 - Intro to Hospice",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhospice/posts/4000352121005704152/833412280_17943580815428018_8821248234049026598_n.jpg"
   },
   "ig_ucrhooksforhope_p4003134302241628567@2026-10-12T08:40:50.244076+00:00": {
    "all_day": false,
@@ -14012,7 +14211,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeN_XA5SyGX/",
    "starts_at": "2026-10-12T20:30:00+00:00",
-   "title": "Hooks for Hope First Meeting"
+   "title": "Hooks for Hope First Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhooksforhope/posts/4003134302241628567/840908268_18121289294514762_7842943538627326776_n.jpg"
   },
   "ig_ucrhooksforhope_p4004598811664721521@2026-10-12T08:40:50.244076+00:00": {
    "all_day": false,
@@ -14028,7 +14228,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeTMWblOiZx/",
    "starts_at": "2026-10-12T21:30:00+00:00",
-   "title": "Hooks for Hope First Meeting"
+   "title": "Hooks for Hope First Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhooksforhope/posts/4004598811664721521/841736167_18121552253514762_4905735628915023558_n.jpg"
   },
   "ig_ucrvsa_p4001495854485282310@2026-10-12T08:40:50.642839+00:00": {
    "all_day": false,
@@ -14044,7 +14245,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIK0dgyx4G/",
    "starts_at": "2026-10-13T06:59:00+00:00",
-   "title": "VSA Internship Application Deadline"
+   "title": "VSA Internship Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrvsa/posts/4001495854485282310/836406306_18627751450009266_212408356552558162_n.jpg"
   },
   "ig_ucrvsa_p4001609287085658865-20261013T0659Z@2026-10-12T08:40:50.642839+00:00": {
    "all_day": false,
@@ -14060,7 +14262,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIknH2pRLx/",
    "starts_at": "2026-10-13T06:59:00+00:00",
-   "title": "Intern Applications Deadline"
+   "title": "Intern Applications Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrvsa/posts/4001609287085658865/838090248_18627807697009266_3041555930678097103_n.jpg"
   },
   "ig_aspb_ucr_p3986249667624602284-20261028T0700Z@2026-10-12T08:40:51.015529+00:00": {
    "all_day": true,
@@ -14076,7 +14279,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdSAPPgyIqs/",
    "starts_at": "2026-10-28T07:00:00+00:00",
-   "title": "SCAREFEST"
+   "title": "SCAREFEST",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/aspb_ucr/posts/3986249667624602284/808535578_18627054283063894_5548676683607842515_n.jpg"
   },
   "ig_aspb_ucr_p4002165833035647260@2026-10-12T08:40:51.015529+00:00": {
    "all_day": false,
@@ -14092,7 +14296,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeKjJ7qS4kc/",
    "starts_at": "2026-10-29T00:00:00+00:00",
-   "title": "Scarefest"
+   "title": "Scarefest",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/aspb_ucr/posts/4002165833035647260/838300058_18634379050063894_8999448165443222910_n.jpg"
   },
   "ig_ucrhcg_p3999373690935324478-20261017T0659Z@2026-10-12T08:40:51.39212+00:00": {
    "all_day": false,
@@ -14108,7 +14313,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeAoS6sPi8-/",
    "starts_at": "2026-10-17T06:59:00+00:00",
-   "title": "HCG Recruitment Application Deadline"
+   "title": "HCG Recruitment Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhcg/posts/3999373690935324478/832131235_18037379000837887_4684883630305529837_n.jpg"
   },
   "ig_ucrhcg_p4003637430301367302-20261017T0659Z@2026-10-12T08:40:51.39212+00:00": {
    "all_day": false,
@@ -14124,7 +14330,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DePxwfakhwG/",
    "starts_at": "2026-10-17T06:59:00+00:00",
-   "title": "HCG Recruitment Applications Due"
+   "title": "HCG Recruitment Applications Due",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhcg/posts/4003637430301367302/841487337_18038222006837887_1893874043218253098_n.jpg"
   },
   "ig_bsibucr_p4004468433475439278-20261014T0100Z@2026-10-12T08:40:51.755601+00:00": {
    "all_day": false,
@@ -14140,7 +14347,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeSutLbkYqu/",
    "starts_at": "2026-10-14T01:00:00+00:00",
-   "title": "BSIB Scholar Society Game Night"
+   "title": "BSIB Scholar Society Game Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/4004468433475439278/842970220_17998669461042999_8269024810633856036_n.jpg"
   },
   "ig_bsibucr_p4006020447711041391-20261014T0100Z@2026-10-12T08:40:51.755601+00:00": {
    "all_day": false,
@@ -14156,7 +14364,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeYPl9UxJdv/",
    "starts_at": "2026-10-14T01:00:00+00:00",
-   "title": "BSIB Scholar Society Recruitment"
+   "title": "BSIB Scholar Society Recruitment",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/4006020447711041391/844521572_1113265261192022_6318301616942199813_n.jpg"
   },
   "ig_ucrhub_programs_p3999174548073540750-20261016T0700Z@2026-10-12T08:40:52.107703+00:00": {
    "all_day": true,
@@ -14172,7 +14381,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd_7BActOyO/",
    "starts_at": "2026-10-16T07:00:00+00:00",
-   "title": "Pokéneko"
+   "title": "Pokéneko",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhub_programs/posts/3999174548073540750/830342607_18674853013039394_4779307850029652590_n.jpg"
   },
   "ig_ucrhub_programs_p4004382209280758683@2026-10-12T08:40:52.107703+00:00": {
    "all_day": false,
@@ -14188,7 +14398,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeSbGc5EtOb/",
    "starts_at": "2026-10-16T19:00:00+00:00",
-   "title": "POKÉNEKO!"
+   "title": "POKÉNEKO!",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhub_programs/posts/4004382209280758683/839265026_18677343439039394_8624647419951946814_n.jpg"
   },
   "ig_earsstudentgroup_p4003922950234214946@2026-10-12T08:40:52.474552+00:00": {
    "all_day": true,
@@ -14204,7 +14415,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeQyrWkvpIi/",
    "starts_at": "2026-10-14T07:00:00+00:00",
-   "title": "Artist Call Application Deadline"
+   "title": "Artist Call Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/earsstudentgroup/posts/4003922950234214946/841865662_18286075186290613_2983203390150656434_n.jpg"
   },
   "ig_earsstudentgroup_p4004562646829679590-20261014T0700Z@2026-10-12T08:40:52.474552+00:00": {
    "all_day": true,
@@ -14220,7 +14432,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeTEIKdFMPm/",
    "starts_at": "2026-10-14T07:00:00+00:00",
-   "title": "MAESTRO-ELECTRO Artist Application Deadline"
+   "title": "MAESTRO-ELECTRO Artist Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/earsstudentgroup/posts/4004562646829679590/840167771_18286186195290613_8689582821382394124_n.jpg"
   },
   "ig_bsibucr_p4004468433475439278-20261013T0100Z@2026-10-12T08:40:52.837866+00:00": {
    "all_day": false,
@@ -14236,7 +14449,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeSutLbkYqu/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "BSIB Scholar Society Meet the Board"
+   "title": "BSIB Scholar Society Meet the Board",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/4004468433475439278/843458419_17998669476042999_7206833470784646614_n.jpg"
   },
   "ig_bsibucr_p4006020447711041391-20261013T0100Z@2026-10-12T08:40:52.837866+00:00": {
    "all_day": false,
@@ -14252,7 +14466,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeYPl9UxJdv/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "BSIB Scholar Society Recruitment"
+   "title": "BSIB Scholar Society Recruitment",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/4006020447711041391/844521572_1113265261192022_6318301616942199813_n.jpg"
   },
   "ig_wincucr_p3994209292559570992-20261117T1800Z@2026-10-12T08:40:53.176973+00:00": {
    "all_day": false,
@@ -14268,7 +14483,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DduSDB5k9gw/",
    "starts_at": "2026-11-17T18:00:00+00:00",
-   "title": "Company Tour"
+   "title": "Company Tour",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/wincucr/posts/3994209292559570992/825324546_18357533443247526_1988075058964503357_n.jpg"
   },
   "ig_wincucr_p4003028887173406665@2026-10-12T08:40:53.176973+00:00": {
    "all_day": false,
@@ -14284,7 +14500,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNnZBdmR_J/",
    "starts_at": "2026-11-17T17:00:00+00:00",
-   "title": "DreamWorks Company Tour"
+   "title": "DreamWorks Company Tour",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/wincucr/posts/4003028887173406665/842785891_18359483680247526_5842183728506043904_n.jpg"
   },
   "ig_ucr.asme_p4002159355151034752-20261012T0700Z@2026-10-12T08:40:53.517644+00:00": {
    "all_day": true,
@@ -14300,7 +14517,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeKhrqqSKmA/",
    "starts_at": "2026-10-12T07:00:00+00:00",
-   "title": "ASME Egg Drop Workshop"
+   "title": "ASME Egg Drop Workshop",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.asme/posts/4002159355151034752/838639031_18368024005301185_8388228060295017318_n.jpg"
   },
   "ig_ucr.asme_p4002159929980370151@2026-10-12T08:40:53.517644+00:00": {
    "all_day": false,
@@ -14316,7 +14534,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeKh0CAyDzn/",
    "starts_at": "2026-10-12T23:00:00+00:00",
-   "title": "Egg Drop Challenge"
+   "title": "Egg Drop Challenge",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.asme/posts/4002159929980370151/838947815_18368024269301185_648788891581893776_n.jpg"
   },
   "ig_ucrflyingsams_p4000809222261764757@2026-10-12T08:40:53.855873+00:00": {
    "all_day": false,
@@ -14332,7 +14551,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeFuspbBPKV/",
    "starts_at": "2026-10-17T06:59:00+00:00",
-   "title": "Flying Samaritans Committee Applications Deadline"
+   "title": "Flying Samaritans Committee Applications Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrflyingsams/posts/4000809222261764757/833185195_18428392243150030_9087650595489814291_n.jpg"
   },
   "ig_ucrflyingsams_p4002116664046124613-20261017T0659Z@2026-10-12T08:40:53.855873+00:00": {
    "all_day": false,
@@ -14348,7 +14568,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeKX-beI_5F/",
    "starts_at": "2026-10-17T06:59:00+00:00",
-   "title": "Committee Applications Due"
+   "title": "Committee Applications Due",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrflyingsams/posts/4002116664046124613/839225815_18428682343150030_7508599735520755385_n.jpg"
   },
   "ig_ttsmatucr_p3986870303358473874-20261014T2100Z@2026-10-12T08:40:54.770515+00:00": {
    "all_day": false,
@@ -14364,7 +14585,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdUNWrlPFaS/",
    "starts_at": "2026-10-14T21:00:00+00:00",
-   "title": "Social Meeting: Pumpkin Patch"
+   "title": "Social Meeting: Pumpkin Patch",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ttsmatucr/posts/3986870303358473874/811028433_18634164514010266_4729937441943765092_n.jpg"
   },
   "ig_ttsmatucr_p4002180460578504028@2026-10-12T08:40:54.770515+00:00": {
    "all_day": false,
@@ -14380,7 +14602,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeKmeynyn1c/",
    "starts_at": "2026-10-14T21:00:00+00:00",
-   "title": "Pumpkin Patch Social"
+   "title": "Pumpkin Patch Social",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ttsmatucr/posts/4002180460578504028/836940100_18641496016010266_2772689585624602878_n.jpg"
   },
   "ig_bsibucr_p4004468433475439278-20261016T0100Z@2026-10-12T08:40:55.12997+00:00": {
    "all_day": false,
@@ -14396,7 +14619,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeSutLbkYqu/",
    "starts_at": "2026-10-16T01:00:00+00:00",
-   "title": "BSIB X Gemini Professional Workshop"
+   "title": "BSIB X Gemini Professional Workshop",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/4004468433475439278/841296496_17998669530042999_281303631645946856_n.jpg"
   },
   "ig_bsibucr_p4006020447711041391-20261016T0100Z@2026-10-12T08:40:55.12997+00:00": {
    "all_day": false,
@@ -14412,7 +14636,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeYPl9UxJdv/",
    "starts_at": "2026-10-16T01:00:00+00:00",
-   "title": "BSIB Scholar Society Recruitment"
+   "title": "BSIB Scholar Society Recruitment",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/bsibucr/posts/4006020447711041391/844521572_1113265261192022_6318301616942199813_n.jpg"
   },
   "ig_hiddenieats_p3987894231179232891-20261014T0700Z@2026-10-12T08:40:55.477978+00:00": {
    "all_day": true,
@@ -14428,7 +14653,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdX2KyrRIZ7/",
    "starts_at": "2026-10-14T07:00:00+00:00",
-   "title": "Hoji X HIE Social"
+   "title": "Hoji X HIE Social",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hiddenieats/posts/3987894231179232891/806280624_17888522793617255_8920076908523624568_n.jpg"
   },
   "ig_hiddenieats_p4002535762133578743@2026-10-12T08:40:55.477978+00:00": {
    "all_day": false,
@@ -14444,7 +14670,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeL3RG-xPP3/",
    "starts_at": "2026-10-15T02:00:00+00:00",
-   "title": "Hidden IEats at Hoji Tea Room"
+   "title": "Hidden IEats at Hoji Tea Room",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hiddenieats/posts/4002535762133578743/841084050_17891418270617255_2413845979642505730_n.jpg"
   },
   "ig_lifeatucr_p3996327969688568579@2026-10-12T08:40:55.811173+00:00": {
    "all_day": true,
@@ -14460,7 +14687,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd1zx1vPsMD/",
    "starts_at": "2026-11-30T08:00:00+00:00",
-   "title": "University of California Fall 2027 Application Deadline"
+   "title": "University of California Fall 2027 Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lifeatucr/posts/3996327969688568579/829492186_18637449442041005_3587555389399194641_n.jpg"
   },
   "ig_ucriversideofficial_p3998598161899879380@2026-10-12T08:40:55.811173+00:00": {
    "all_day": true,
@@ -14476,7 +14704,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd939e_knvU/",
    "starts_at": "2026-11-30T08:00:00+00:00",
-   "title": "University of California Fall 2027 Application Deadline"
+   "title": "University of California Fall 2027 Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsrc/posts/3998598161899879380/833122304_18634881979000591_5583355547851703276_n.jpg"
   },
   "ig_lifeatucr_p4002821334462897991@2026-10-12T08:40:56.155758+00:00": {
    "all_day": true,
@@ -14492,7 +14721,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeM4Mu8BB9H/",
    "starts_at": "2026-11-30T08:00:00+00:00",
-   "title": "UC Application Deadline"
+   "title": "UC Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lifeatucr/posts/4002821334462897991/839869497_1525792716019706_1309740760005781187_n.jpg"
   },
   "ig_ucriversideofficial_p3998598161899879380@2026-10-12T08:40:56.155758+00:00": {
    "all_day": true,
@@ -14517,7 +14747,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd939e_knvU/",
    "starts_at": "2026-11-30T08:00:00+00:00",
-   "title": "University of California Fall 2027 Application Deadline"
+   "title": "University of California Fall 2027 Application Deadline",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsrc/posts/3998598161899879380/833122304_18634881979000591_5583355547851703276_n.jpg"
   },
   "ig_ppacatucr_p4001466751237945555-20261013T2000Z@2026-10-12T08:40:56.48737+00:00": {
    "all_day": false,
@@ -14533,7 +14764,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIEM9AEvjT/",
    "starts_at": "2026-10-13T20:00:00+00:00",
-   "title": "Ask-Me-Anything Writing Lab"
+   "title": "Ask-Me-Anything Writing Lab",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ppacatucr/posts/4001466751237945555/837919265_18367858627246270_3200347874639489364_n.jpg"
   },
   "ig_ucrsdrc_p4002953406960072268-20261013T2000Z@2026-10-12T08:40:56.48737+00:00": {
    "all_day": false,
@@ -14549,7 +14781,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNWOpCS3ZM/",
    "starts_at": "2026-10-13T20:00:00+00:00",
-   "title": "Writing Labs"
+   "title": "Writing Labs",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsdrc/posts/4002953406960072268/839766246_18337867969259360_6815641960187145631_n.jpg"
   },
   "ig_ppacatucr_p4001466751237945555-20261023T1900Z@2026-10-12T08:40:56.822863+00:00": {
    "all_day": false,
@@ -14565,7 +14798,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIEM9AEvjT/",
    "starts_at": "2026-10-23T19:00:00+00:00",
-   "title": "Ask-Me-Anything Writing Lab"
+   "title": "Ask-Me-Anything Writing Lab",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ppacatucr/posts/4001466751237945555/837919265_18367858627246270_3200347874639489364_n.jpg"
   },
   "ig_ucrsdrc_p4002953406960072268-20261023T1900Z@2026-10-12T08:40:56.822863+00:00": {
    "all_day": false,
@@ -14581,7 +14815,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNWOpCS3ZM/",
    "starts_at": "2026-10-23T19:00:00+00:00",
-   "title": "Writing Labs"
+   "title": "Writing Labs",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsdrc/posts/4002953406960072268/839766246_18337867969259360_6815641960187145631_n.jpg"
   },
   "ig_ppacatucr_p4001466751237945555-20261029T2100Z@2026-10-12T08:40:57.146481+00:00": {
    "all_day": false,
@@ -14597,7 +14832,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIEM9AEvjT/",
    "starts_at": "2026-10-29T21:00:00+00:00",
-   "title": "Ask-Me-Anything Writing Lab"
+   "title": "Ask-Me-Anything Writing Lab",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ppacatucr/posts/4001466751237945555/837919265_18367858627246270_3200347874639489364_n.jpg"
   },
   "ig_ucrsdrc_p4002953406960072268-20261029T2100Z@2026-10-12T08:40:57.146481+00:00": {
    "all_day": false,
@@ -14613,7 +14849,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNWOpCS3ZM/",
    "starts_at": "2026-10-29T21:00:00+00:00",
-   "title": "Writing Labs"
+   "title": "Writing Labs",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsdrc/posts/4002953406960072268/839766246_18337867969259360_6815641960187145631_n.jpg"
   },
   "ig_ppacatucr_p4001466751237945555-20261104T2300Z@2026-10-12T08:40:57.483972+00:00": {
    "all_day": false,
@@ -14629,7 +14866,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIEM9AEvjT/",
    "starts_at": "2026-11-04T23:00:00+00:00",
-   "title": "Ask-Me-Anything Writing Lab"
+   "title": "Ask-Me-Anything Writing Lab",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ppacatucr/posts/4001466751237945555/837919265_18367858627246270_3200347874639489364_n.jpg"
   },
   "ig_ucrsdrc_p4002953406960072268-20261104T2300Z@2026-10-12T08:40:57.483972+00:00": {
    "all_day": false,
@@ -14645,7 +14883,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNWOpCS3ZM/",
    "starts_at": "2026-11-04T23:00:00+00:00",
-   "title": "Writing Labs"
+   "title": "Writing Labs",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsdrc/posts/4002953406960072268/839766246_18337867969259360_6815641960187145631_n.jpg"
   },
   "ig_ppacatucr_p4001466751237945555-20261113T2000Z@2026-10-12T08:40:57.815115+00:00": {
    "all_day": false,
@@ -14661,7 +14900,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIEM9AEvjT/",
    "starts_at": "2026-11-13T20:00:00+00:00",
-   "title": "Ask-Me-Anything Writing Lab"
+   "title": "Ask-Me-Anything Writing Lab",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ppacatucr/posts/4001466751237945555/837919265_18367858627246270_3200347874639489364_n.jpg"
   },
   "ig_ucrsdrc_p4002953406960072268-20261113T2000Z@2026-10-12T08:40:57.815115+00:00": {
    "all_day": false,
@@ -14677,7 +14917,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNWOpCS3ZM/",
    "starts_at": "2026-11-13T20:00:00+00:00",
-   "title": "Writing Labs"
+   "title": "Writing Labs",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsdrc/posts/4002953406960072268/839766246_18337867969259360_6815641960187145631_n.jpg"
   },
   "ig_ucrhrea_p4005756658031252989@2026-10-12T08:40:58.155051+00:00": {
    "all_day": false,
@@ -14693,7 +14934,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeXTnUCm9X9/",
    "starts_at": "2026-10-15T01:00:00+00:00",
-   "title": "Case Competition with the Women’s Business Association (WBA)"
+   "title": "Case Competition with the Women’s Business Association (WBA)",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrhrea/posts/4005756658031252989/840991086_17960272101250197_5736088411721497798_n.jpg"
   },
   "ig_wba.ucr_p4005985312125312628@2026-10-12T08:40:58.155051+00:00": {
    "all_day": false,
@@ -14709,7 +14951,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeYHmqwqV50/",
    "starts_at": "2026-10-15T01:00:00+00:00",
-   "title": "Haunted Case Competition"
+   "title": "Haunted Case Competition",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/wba.ucr/posts/4005985312125312628/845961907_18005094177005264_5554742379008175687_n.jpg"
   },
   "ig_rosehackucr_p4001536700082629109-20270130T1700Z@2026-10-12T08:40:58.533743+00:00": {
    "all_day": false,
@@ -14725,7 +14968,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIUG18HSn1/",
    "starts_at": "2027-01-30T17:00:00+00:00",
-   "title": "RoseHack '27 Check-in"
+   "title": "RoseHack '27 Check-in",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/rosehackucr/posts/4001536700082629109/836330167_18350012251265067_4103580102029779441_n.jpg"
   },
   "ig_rosehackucr_p4003070023875357279@2026-10-12T08:40:58.533743+00:00": {
    "all_day": true,
@@ -14741,7 +14985,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNwvpAGupf/",
    "starts_at": "2027-01-30T08:00:00+00:00",
-   "title": "RoseHack '27"
+   "title": "RoseHack '27",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/rosehackucr/posts/4003070023875357279/840001868_18350296513265067_4354118352674189716_n.jpg"
   },
   "ig_rosehackucr_p4001536700082629109-20270130T1900Z@2026-10-12T08:40:58.881567+00:00": {
    "all_day": false,
@@ -14757,7 +15002,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIUG18HSn1/",
    "starts_at": "2027-01-30T19:00:00+00:00",
-   "title": "RoseHack '27 Opening Ceremony and Team Formation"
+   "title": "RoseHack '27 Opening Ceremony and Team Formation",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/rosehackucr/posts/4001536700082629109/836330167_18350012251265067_4103580102029779441_n.jpg"
   },
   "ig_rosehackucr_p4003070023875357279@2026-10-12T08:40:58.881567+00:00": {
    "all_day": true,
@@ -14773,7 +15019,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeNwvpAGupf/",
    "starts_at": "2027-01-30T08:00:00+00:00",
-   "title": "RoseHack '27"
+   "title": "RoseHack '27",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/rosehackucr/posts/4003070023875357279/840001868_18350296513265067_4354118352674189716_n.jpg"
   },
   "ig_ucrstudentlife_p3997693553207174772@2026-10-12T08:40:59.222728+00:00": {
    "all_day": false,
@@ -14789,7 +15036,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd6qRsfyGZ0/",
    "starts_at": "2026-10-14T21:00:00+00:00",
-   "title": "Student Life Open House"
+   "title": "Student Life Open House",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrstudentlife/posts/3997693553207174772/829473351_18651376753048341_2950377286777450251_n.jpg"
   },
   "ig_ucrstudentlife_p4002798963979347662-20261014T2100Z@2026-10-12T08:40:59.222728+00:00": {
    "all_day": false,
@@ -14805,7 +15053,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeMzHMzSmbO/",
    "starts_at": "2026-10-14T21:00:00+00:00",
-   "title": "Voter Education Workshop Session 2"
+   "title": "Voter Education Workshop Session 2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrstudentlife/posts/4002798963979347662/838300058_18653996686048341_4100085598546008202_n.jpg"
   },
   "ig_ppacatucr_p4001466751237945555-20261104T2300Z@2026-10-12T08:44:02.115679+00:00": {
    "all_day": false,
@@ -14830,7 +15079,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeIEM9AEvjT/",
    "starts_at": "2026-11-04T23:00:00+00:00",
-   "title": "Ask-Me-Anything Writing Lab"
+   "title": "Ask-Me-Anything Writing Lab",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ppacatucr/posts/4001466751237945555/837919265_18367858627246270_3200347874639489364_n.jpg"
   },
   "ig_ucrsdrc_p4002196732519784067-20261104T2300Z@2026-10-12T08:44:02.115679+00:00": {
    "all_day": false,
@@ -14846,7 +15096,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeKqLlDEh6D/",
    "starts_at": "2026-11-04T23:00:00+00:00",
-   "title": "SDRC Testing Center Virtual Office Hours - PM Session"
+   "title": "SDRC Testing Center Virtual Office Hours - PM Session",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrsdrc/posts/4002196732519784067/838042008_18337718545259360_4774791802550655683_n.jpg"
   },
   "ig_qs.ucr_p4005763138023371842@2026-10-12T08:44:02.452732+00:00": {
    "all_day": false,
@@ -14862,7 +15113,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeXVFnAPLRC/",
    "starts_at": "2026-10-15T02:00:00+00:00",
-   "title": "Flower Bouquets at SWANA Heritage Night"
+   "title": "Flower Bouquets at SWANA Heritage Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/qs.ucr/posts/4005763138023371842/845738662_17937447207393860_8353616438972798666_n.jpg"
   },
   "ig_ucrmsoccer_p3998642918674897975@2026-10-12T08:44:02.452732+00:00": {
    "all_day": false,
@@ -14878,7 +15130,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-CIx_P5w3/",
    "starts_at": "2026-10-15T02:00:00+00:00",
-   "title": "SWANA Heritage Night: UCR Men's Soccer vs. CSUN"
+   "title": "SWANA Heritage Night: UCR Men's Soccer vs. CSUN",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/3998642918674897975/833240944_18642136648031516_5194771896772718206_n.jpg"
   },
   "ig_aspb_ucr_p3987766806184923987@2026-10-12T08:44:02.790275+00:00": {
    "all_day": false,
@@ -14903,7 +15156,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DdXZMg5vxNT/",
    "starts_at": "2026-10-14T00:00:00+00:00",
-   "title": "Once Upon a Faire"
+   "title": "Once Upon a Faire",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/aspb_ucr/posts/3987766806184923987/809039016_18627697426063894_6720275080024272658_n.jpg"
   },
   "ig_ucrstylesociety_p4005125725509910296@2026-10-12T08:44:02.790275+00:00": {
    "all_day": false,
@@ -14919,7 +15173,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeVEKCVy_8Y/",
    "starts_at": "2026-10-14T00:00:00+00:00",
-   "title": "Depop at UCR Pop-up at Once Upon a Faire"
+   "title": "Depop at UCR Pop-up at Once Upon a Faire",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrstylesociety/posts/4005125725509910296/841687647_17916472083455024_8818748777141618461_n.jpg"
   },
   "ig_hisa.ucr_p4005869115780312789@2026-10-12T08:44:03.098008+00:00": {
    "all_day": false,
@@ -14935,7 +15190,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeXtLyeyy7V/",
    "starts_at": "2026-10-14T01:00:00+00:00",
-   "title": "Hispanic Student Association Painting Competition"
+   "title": "Hispanic Student Association Painting Competition",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/hisa.ucr/posts/4005869115780312789/842678364_17973226956139937_7462733087667837233_n.jpg"
   },
   "ig_sos_ucr_p4003715282953403351@2026-10-12T08:44:03.098008+00:00": {
    "all_day": false,
@@ -14951,7 +15207,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeQDdZWPXvX/",
    "starts_at": "2026-10-14T00:30:00+00:00",
-   "title": "Syrian Student Association First Meeting"
+   "title": "Syrian Student Association First Meeting",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/sos_ucr/posts/4003715282953403351/839166301_18422254999156562_5991047553181763486_n.jpg"
   },
   "ig_lsv.ucr_p4006001790120611330@2026-10-12T08:44:03.420811+00:00": {
    "all_day": false,
@@ -14967,7 +15224,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeYLWdFt84C/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "Rush Week Info Night"
+   "title": "Rush Week Info Night",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/lsv.ucr/posts/4006001790120611330/842650297_18635866933002164_8687464683633357626_n.jpg"
   },
   "ig_uer_official__p3998683434398216100-20261013T0100Z@2026-10-12T08:44:03.420811+00:00": {
    "all_day": false,
@@ -14983,7 +15241,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dd-LWXMi2-k/",
    "starts_at": "2026-10-13T01:00:00+00:00",
-   "title": "Info Night #2"
+   "title": "Info Night #2",
+   "image_url": "https://qyxlojftdtjasxhzyqil.supabase.co/storage/v1/object/public/event-flyers/instagram/uer_official/posts/3998683434398216100/833107081_17910601215514581_4527795651791783147_n.jpg"
   },
   "ig_acm_ucr_p4029051770872364839-20261125T0800Z@2026-11-25T06:54:44.583+00:00": {
    "all_day": true,
@@ -14999,7 +15258,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfqET0ggX8n/",
    "starts_at": "2026-11-25T08:00:00+00:00",
-   "title": "ACM Spark Application Deadline"
+   "title": "ACM Spark Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/acm_ucr/posts/4029051770872364839/900977476_18214112434366323_4495257379413678276_n.jpg"
   },
   "ig_acm_ucr_p4030410813567814437@2026-11-25T06:54:44.583+00:00": {
    "all_day": true,
@@ -15015,7 +15275,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dfu5Ufpmksl/",
    "starts_at": "2026-11-25T08:00:00+00:00",
-   "title": "ACM Spark Director Application Deadline"
+   "title": "ACM Spark Director Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/acm_ucr/posts/4030410813567814437/903838704_18214315648366323_8880261905248051878_n.jpg"
   },
   "ig_sea.ucr_p4037003181153691970@2026-11-25T06:54:52.088+00:00": {
    "all_day": false,
@@ -15031,7 +15292,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgGUQEZyalC/",
    "starts_at": "2026-12-01T21:30:00+00:00",
-   "title": "Study with SEA"
+   "title": "Study with SEA",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/sea.ucr/posts/4037003181153691970/922163844_18083644244562476_9185428459460682901_n.jpg"
   },
   "ig_ucr_msp_p4037669090373901385@2026-11-25T06:54:52.088+00:00": {
    "all_day": false,
@@ -15047,7 +15309,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgIrqUsT5xJ/",
    "starts_at": "2026-12-01T22:00:00+00:00",
-   "title": "Medical Scholars Program Study With Us"
+   "title": "Medical Scholars Program Study With Us",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_msp/posts/4037669090373901385/925732171_18103490666454715_4466865100319025439_n.jpg"
   },
   "ig_aart.ucr_p4036242395322270432@2026-11-25T06:58:15.904+00:00": {
    "all_day": false,
@@ -15063,7 +15326,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgDnRLYjkLg/",
    "starts_at": "2026-12-03T07:59:00+00:00",
-   "title": "AART Winter Production Crew Call Deadline"
+   "title": "AART Winter Production Crew Call Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/aart.ucr/posts/4036242395322270432/914528680_18145837732718263_1110509499666147776_n.jpg"
   },
   "ig_aart.ucr_p4037057826521172719-20261202T0800Z@2026-11-25T06:58:15.904+00:00": {
    "all_day": true,
@@ -15079,7 +15343,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgGgrQ3gUrv/",
    "starts_at": "2026-12-02T08:00:00+00:00",
-   "title": "AART Winter Production Audition Application Deadline"
+   "title": "AART Winter Production Audition Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/aart.ucr/posts/4037057826521172719/927846602_18146004760718263_5656385886699987391_n.jpg"
   },
   "ig_aart.ucr_p4036242395322270432@2026-11-25T06:59:22.408973+00:00": {
    "all_day": false,
@@ -15095,7 +15360,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgDnRLYjkLg/",
    "starts_at": "2026-12-03T07:59:00+00:00",
-   "title": "AART Winter Production Crew Call Deadline"
+   "title": "AART Winter Production Crew Call Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/aart.ucr/posts/4036242395322270432/914528680_18145837732718263_1110509499666147776_n.jpg"
   },
   "ig_aart.ucr_p4037058039893788141@2026-11-25T06:59:22.408973+00:00": {
    "all_day": false,
@@ -15111,7 +15377,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgGguXlgQXt/",
    "starts_at": "2026-12-03T07:59:00+00:00",
-   "title": "Winter Production Crew Application Deadline"
+   "title": "Winter Production Crew Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/aart.ucr/posts/4037058039893788141/927642395_18146005003718263_3063409571507397982_n.jpg"
   },
   "ig_usp_ucr_p4001465073075226107-20261202T1900Z@2026-11-25T07:00:04.729865+00:00": {
    "all_day": false,
@@ -15127,7 +15394,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DeID0iFyAX7/",
    "starts_at": "2026-12-02T19:00:00+00:00",
-   "title": "Wellness Wednesday: Bookmark Decorating"
+   "title": "Wellness Wednesday: Bookmark Decorating",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/usp_ucr/posts/4001465073075226107/839766240_18587734690068170_5488433782890244169_n.jpg"
   },
   "ig_usp_ucr_p4032631646209299905@2026-11-25T07:00:04.729865+00:00": {
    "all_day": false,
@@ -15143,7 +15411,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Df2yR3OTdXB/",
    "starts_at": "2026-12-02T19:00:00+00:00",
-   "title": "UCR Undocumented Student Programs 10 Year Anniversary Bookmark Decorating"
+   "title": "UCR Undocumented Student Programs 10 Year Anniversary Bookmark Decorating",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/usp_ucr/posts/4032631646209299905/915355383_18600949459068170_2039867846296778_n.jpg"
   },
   "ig_ucr.business.transfermentors_p4026806760312390737@2026-11-25T07:21:22.954+00:00": {
    "all_day": true,
@@ -15159,7 +15428,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfiF2nfj8RR/",
    "starts_at": "2026-12-04T08:00:00+00:00",
-   "title": "Transfer Student Ambassador Program Application Deadline"
+   "title": "Transfer Student Ambassador Program Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr.business.transfermentors/posts/4026806760312390737/897641622_18142479169616813_7523730508330157929_n.jpg"
   },
   "ig_ucr_busambassadors_p4027044014558263446@2026-11-25T07:21:22.954+00:00": {
    "all_day": false,
@@ -15175,7 +15445,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dfi7zHum7iW/",
    "starts_at": "2026-12-04T23:00:00+00:00",
-   "title": "UCR School of Business Student Ambassador Program Application Deadline"
+   "title": "UCR School of Business Student Ambassador Program Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_busambassadors/posts/4027044014558263446/860365411_18030400886914567_6966069101906545682_n.jpg"
   },
   "ig_csp_ucr_p4029803260579266037@2026-11-25T07:21:34.214+00:00": {
    "all_day": false,
@@ -15191,7 +15462,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfsvLb1ib31/",
    "starts_at": "2026-12-04T20:00:00+00:00",
-   "title": "Chicano Student Programs Annual December Potluck"
+   "title": "Chicano Student Programs Annual December Potluck",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/csp_ucr/posts/4029803260579266037/903972152_18644847820059928_4235839458179998959_n.jpg"
   },
   "ig_csp_ucr_p4033433436088089599@2026-11-25T07:21:34.214+00:00": {
    "all_day": true,
@@ -15207,7 +15479,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Df5olcPNrv_/",
    "starts_at": "2026-12-04T08:00:00+00:00",
-   "title": "Chicano Student Programs December Potluck Volunteers"
+   "title": "Chicano Student Programs December Potluck Volunteers",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/csp_ucr/posts/4033433436088089599/914498972_18646673614059928_8349037487731873380_n.jpg"
   },
   "ig_ucr_busambassadors_p4027044014558263446@2026-11-25T07:22:52.897372+00:00": {
    "all_day": false,
@@ -15223,7 +15496,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dfi7zHum7iW/",
    "starts_at": "2026-12-04T23:00:00+00:00",
-   "title": "UCR School of Business Student Ambassador Program Application Deadline"
+   "title": "UCR School of Business Student Ambassador Program Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_busambassadors/posts/4027044014558263446/860365411_18030400886914567_6966069101906545682_n.jpg"
   },
   "ig_ucrbusiness_p4032649002093105626@2026-11-25T07:22:52.897372+00:00": {
    "all_day": false,
@@ -15239,7 +15513,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Df22ObJl9Ha/",
    "starts_at": "2026-12-04T23:00:00+00:00",
-   "title": "UCR School of Business Ambassador Program Application Deadline"
+   "title": "UCR School of Business Ambassador Program Application Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrbusiness/posts/4032649002093105626/911037229_18453933283126974_9026523430118232532_n.jpg"
   },
   "ig_ucrextension_p4016492595539023516@2026-11-25T07:31:09.854657+00:00": {
    "all_day": true,
@@ -15255,7 +15530,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/De9crxAFxac/",
    "starts_at": "2026-12-07T08:00:00+00:00",
-   "title": "Winter Course Enrollment Promo Deadline"
+   "title": "Winter Course Enrollment Promo Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/4016492595539023516/866596287_18597236761065965_6669843704709156709_n.jpg"
   },
   "ig_ucrextension_p4036816413062350048@2026-11-25T07:31:09.854657+00:00": {
    "all_day": true,
@@ -15271,7 +15547,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DgFpyPEDETg/",
    "starts_at": "2026-12-07T08:00:00+00:00",
-   "title": "Winter Course Enrollment Discount Deadline"
+   "title": "Winter Course Enrollment Discount Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/4036816413062350048/922038969_18605550097065965_7347640178304069573_n.jpg"
   },
   "ig_mescucr_p4021869962753548368@2026-11-25T07:34:14.756035+00:00": {
    "all_day": true,
@@ -15296,7 +15573,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfQjWwevSBQ/",
    "starts_at": "2027-01-16T08:00:00+00:00",
-   "title": "5th Annual SWANA Con"
+   "title": "5th Annual SWANA Con",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/4021869962753548368/880794727_18658715242030957_1270537621652807028_n.jpg"
   },
   "ig_mescucr_p4034902456126069278@2026-11-25T07:34:14.756035+00:00": {
    "all_day": true,
@@ -15312,7 +15590,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Df-2mfwvtoe/",
    "starts_at": "2027-01-16T08:00:00+00:00",
-   "title": "5th annual SWANA Con"
+   "title": "5th annual SWANA Con",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/4034902456126069278/921228385_18664823137030957_6605963878790819824_n.jpg"
   },
   "ig_mescucr_p4021869962753548368@2026-11-25T07:34:59.475872+00:00": {
    "all_day": true,
@@ -15337,7 +15616,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfQjWwevSBQ/",
    "starts_at": "2027-01-16T08:00:00+00:00",
-   "title": "5th Annual SWANA Con"
+   "title": "5th Annual SWANA Con",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/4021869962753548368/880794727_18658715242030957_1270537621652807028_n.jpg"
   },
   "ig_ucscswana_p4026957867144235102@2026-11-25T07:34:59.475872+00:00": {
    "all_day": true,
@@ -15353,7 +15633,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfioNgsmMhe/",
    "starts_at": "2027-01-16T08:00:00+00:00",
-   "title": "SWANA Con 2027"
+   "title": "SWANA Con 2027",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/mescucr/posts/4026957867144235102/899962776_17957697267274322_9002781128626898459_n.jpg"
   },
   "ig_ideasandsociety_p3966711193171228487@2026-11-25T07:35:40.265224+00:00": {
    "all_day": true,
@@ -15369,7 +15650,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DcMltBLiXdH/",
    "starts_at": "2027-01-18T08:00:00+00:00",
-   "title": "Proposal Deadline: UC Graduate Student Virtual Conference"
+   "title": "Proposal Deadline: UC Graduate Student Virtual Conference",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ideasandsociety/posts/3966711193171228487/777801122_1672805221515129_3631910633459072705_n.jpg"
   },
   "ig_ideasandsociety_p4022411233478138146@2026-11-25T07:35:40.265224+00:00": {
    "all_day": true,
@@ -15385,7 +15667,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfSebSIAVki/",
    "starts_at": "2027-01-18T08:00:00+00:00",
-   "title": "Proposal Deadline: 4th Annual UC Graduate Student Virtual Conference"
+   "title": "Proposal Deadline: 4th Annual UC Graduate Student Virtual Conference",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ideasandsociety/posts/4022411233478138146/878258071_1753175300144787_739629973313259269_n.jpg"
   },
   "ig_engr_studentsuccess_p4027057406603360232@2026-11-25T07:36:10.951419+00:00": {
    "all_day": false,
@@ -15401,7 +15684,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Dfi-2ACsvfo/",
    "starts_at": "2027-02-20T17:00:00+00:00",
-   "title": "IGNITE 2027 Student Professional Conference"
+   "title": "IGNITE 2027 Student Professional Conference",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/engr_studentsuccess/posts/4027057406603360232/896454462_18039899597893821_897026413680914059_n.jpg"
   },
   "ig_ucrbcoe_p4033461730928503836@2026-11-25T07:36:10.951419+00:00": {
    "all_day": true,
@@ -15417,7 +15701,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/Df5vBL3ICwc/",
    "starts_at": "2027-02-20T08:00:00+00:00",
-   "title": "IGNITE Student Professional Conference"
+   "title": "IGNITE Student Professional Conference",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/engr_studentsuccess/posts/4033461730928503836/913393632_18183743320442010_5795291636083211965_n.jpg"
   },
   "ig_cnasadvising_p4018915431670057744@2026-11-25T07:39:45.655459+00:00": {
    "all_day": true,
@@ -15442,7 +15727,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfGDkq_B4sQ/",
    "starts_at": "2027-02-26T08:00:00+00:00",
-   "title": "Abstract Submission Deadline: 21st Annual Undergraduate Research and Creative Activities Symposium"
+   "title": "Abstract Submission Deadline: 21st Annual Undergraduate Research and Creative Activities Symposium",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/cnasadvising/posts/4018915431670057744/870664192_17890628274686471_8507585154855390129_n.jpg"
   },
   "ig_ucrchass_p4022613527302618671@2026-11-25T07:39:45.655459+00:00": {
    "all_day": true,
@@ -15458,7 +15744,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfTMbC7jb4v/",
    "starts_at": "2027-02-26T08:00:00+00:00",
-   "title": "Undergraduate Research & Creative Activities Symposium Abstract Submission Deadline"
+   "title": "Undergraduate Research & Creative Activities Symposium Abstract Submission Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrchass/posts/4022613527302618671/881396622_18346959835254165_4071482891720668776_n.jpg"
   },
   "ig_cnasadvising_p4018915431670057744@2026-11-25T07:40:10.460463+00:00": {
    "all_day": true,
@@ -15487,7 +15774,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfGDkq_B4sQ/",
    "starts_at": "2027-02-26T08:00:00+00:00",
-   "title": "Abstract Submission Deadline: 21st Annual Undergraduate Research and Creative Activities Symposium"
+   "title": "Abstract Submission Deadline: 21st Annual Undergraduate Research and Creative Activities Symposium",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/cnasadvising/posts/4018915431670057744/870664192_17890628274686471_8507585154855390129_n.jpg"
   },
   "ig_ucr_ue_p4018147193583762764@2026-11-25T07:40:10.460463+00:00": {
    "all_day": true,
@@ -15503,7 +15791,8 @@
    "source": "instagram",
    "source_url": "https://www.instagram.com/p/DfDU5Vgyv1M/",
    "starts_at": "2027-02-26T08:00:00+00:00",
-   "title": "UCR Undergraduate Research and Creative Activities Symposium Abstract Submission Deadline"
+   "title": "UCR Undergraduate Research and Creative Activities Symposium Abstract Submission Deadline",
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucr_ue/posts/4018147193583762764/869828961_18117908219097562_7409805682463010534_n.jpg"
   },
   "ig_ucragsm_gradbusiness_p4037676873463558337-20261202T2000Z@2026-12-02T07:30:01.613788+00:00": {
    "all_day": false,
@@ -15520,7 +15809,8 @@
    "source_url": "https://www.instagram.com/p/DgItblQmvDB/",
    "starts_at": "2026-12-02T20:00:00+00:00",
    "title": "Deadline Rescue: Statement of Purpose Workshop",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucragsm_gradbusiness/posts/4037676873463558337/930280007_18103688975454446_5858096249529693722_n.jpg"
   },
   "ig_ucragsm_gradbusiness_p4042042720422229220-20261202T2000Z@2026-12-02T07:30:01.613788+00:00": {
    "all_day": false,
@@ -15537,7 +15827,8 @@
    "source_url": "https://www.instagram.com/p/DgYOHBFuHTk/",
    "starts_at": "2026-12-02T20:00:00+00:00",
    "title": "Deadline Rescue: Statement of Purpose Workshop",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucragsm_gradbusiness/posts/4042042720422229220/935519475_18104219729454446_5071118682620156623_n.jpg"
   },
   "ig_ucrperforms_p4034008081319325694@2026-12-02T07:30:14.086122+00:00": {
    "all_day": false,
@@ -15554,7 +15845,8 @@
    "source_url": "https://www.instagram.com/p/Df7rPoUF-_-/",
    "starts_at": "2026-12-03T04:00:00+00:00",
    "title": "UCR Choirs: Chorale & Chamber Singers Performance",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrperforms/posts/4034008081319325694/919762311_18098333105676227_7361746815680306865_n.jpg"
   },
   "ig_ucrperforms_p4042130857009968083-20261203T0400Z@2026-12-02T07:30:14.086122+00:00": {
    "all_day": false,
@@ -15571,7 +15863,8 @@
    "source_url": "https://www.instagram.com/p/DgYiJkruXPT/",
    "starts_at": "2026-12-03T04:00:00+00:00",
    "title": "Chamber Singers & Chorale",
-   "image_is_video": true
+   "image_is_video": true,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrchass/posts/4042130857009968083/938055838_1517376560262380_1466561802817715573_n.jpg"
   },
   "ig_apecucr_p3999151203758604961-20261203T0800Z@2026-12-02T07:30:26.33772+00:00": {
    "all_day": true,
@@ -15588,7 +15881,8 @@
    "source_url": "https://www.instagram.com/p/Dd_1tTXG4Kh/",
    "starts_at": "2026-12-03T08:00:00+00:00",
    "title": "Community Hour: Mental Health",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/apecucr/posts/3999151203758604961/831568066_18068749175599053_1350351415492833427_n.jpg"
   },
   "ig_apecucr_p4042069615005149773@2026-12-02T07:30:26.33772+00:00": {
    "all_day": false,
@@ -15605,7 +15899,8 @@
    "source_url": "https://www.instagram.com/p/DgYUOYnyCpN/",
    "starts_at": "2026-12-04T02:00:00+00:00",
    "title": "Quarterly Breather and Study Time Community Hour",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/apecucr/posts/4042069615005149773/937286947_18077364017599053_3101061107394185087_n.jpg"
   },
   "ig_ucrarts_p4035759212097055973@2026-12-02T07:30:44.630391+00:00": {
    "all_day": false,
@@ -15622,7 +15917,8 @@
    "source_url": "https://www.instagram.com/p/DgB5Z78Dizl/",
    "starts_at": "2026-12-04T02:00:00+00:00",
    "title": "Dispatches from the Inland Empire: Douglas McCulloh and the Art of Having a Regional Practice",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrarts/posts/4035759212097055973/924253137_18648465163044255_3692372683048781836_n.jpg"
   },
   "ig_ucrarts_p4042010623752581095-20261204T0200Z-3981bc@2026-12-02T07:30:44.630391+00:00": {
    "all_day": false,
@@ -15639,7 +15935,8 @@
    "source_url": "https://www.instagram.com/p/DgYGz8vIK_n/",
    "starts_at": "2026-12-04T02:00:00+00:00",
    "title": "Dispatches from the Inland Empire: Douglas McCulloh and the Art of Having a Regional Practice",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrarts/posts/4042010623752581095/936536304_18651311233044255_2004365829515965481_n.jpg"
   },
   "ig_ucrextension_p4036816413062350048@2026-12-02T07:31:01.61699+00:00": {
    "all_day": true,
@@ -15656,7 +15953,8 @@
    "source_url": "https://www.instagram.com/p/DgFpyPEDETg/",
    "starts_at": "2026-12-07T08:00:00+00:00",
    "title": "Winter Course Enrollment Discount Deadline",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/4036816413062350048/922038969_18605550097065965_7347640178304069573_n.jpg"
   },
   "ig_ucrextension_p4041889732182906058@2026-12-02T07:31:01.61699+00:00": {
    "all_day": true,
@@ -15673,7 +15971,8 @@
    "source_url": "https://www.instagram.com/p/DgXrUvsD5TK/",
    "starts_at": "2026-12-07T08:00:00+00:00",
    "title": "Winter Course Discount Deadline",
-   "image_is_video": null
+   "image_is_video": null,
+   "image_url": "https://jhvujxksuieozdwgcqth.supabase.co/storage/v1/object/public/event-flyers/instagram/ucrextension/posts/4041889732182906058/935031991_18607251121065965_46678994960199798_n.jpg"
   }
  },
  "pairs": [

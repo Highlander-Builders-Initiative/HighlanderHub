@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import db  # noqa: E402
 import duplicate_scorer as scorer  # noqa: E402
+import flyer_hash  # noqa: E402
 import reconcile_events as reconcile  # noqa: E402
 
 DATA = json.loads((Path(__file__).parent / 'fixtures/duplicate-scorer-pairs.json').read_text())
@@ -77,7 +78,7 @@ class MachineVerdictTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
-    def run_main(self, rows, model, queue=()):
+    def run_main(self, rows, model, queue=(), offered=reconcile.OPTIONAL_REVIEWS):
         database = Mock()
         update = database.table.return_value.update.return_value
         update.eq.return_value = update
@@ -94,6 +95,8 @@ class MainTests(unittest.TestCase):
              patch.object(db, 'queue_duplicate_reviews', side_effect=lambda pairs, _: queued.extend(pairs)), \
              patch.object(scorer, 'Scorer', return_value=model), \
              patch.object(scorer, 'word_accounts', return_value=CORPUS), \
+             patch.object(flyer_hash, 'flyer_hashes', return_value={}), \
+             patch.object(reconcile, 'OPTIONAL_REVIEWS', offered), \
              patch.object(reconcile, 'datetime') as clock:
             clock.now.return_value = BEFORE
             reconcile.main(notify=False)
@@ -108,10 +111,16 @@ class MainTests(unittest.TestCase):
         self.assertIn(removal['id'], {row['id'] for row in CARDS})
         self.assertEqual([('duplicate', 'scorer')], [(row['status'], row['decided_by']) for row in recorded])
 
-    def test_the_rules_queue_stands_for_pairs_it_is_unsure_of(self):
-        _, recorded, queued = self.run_main([*CARDS, *SPEAKERS], UNDECIDED)
+    def test_unsure_pairs_stay_apart_and_only_a_few_are_offered_for_review(self):
+        database, recorded, queued = self.run_main([*CARDS, *SPEAKERS], UNDECIDED)
         self.assertEqual([], recorded)
+        self.assertEqual([], database.rpc.call_args_list)
         self.assertIn(tuple(sorted(row['id'] for row in CARDS)), {tuple(sorted(pair)) for pair in queued})
+        # The offer is capped; the likeliest duplicate comes first.
+        _, _, queued = self.run_main([*CARDS, *SPEAKERS], UNDECIDED, offered=1)
+        self.assertEqual([tuple(sorted(row['id'] for row in CARDS))], [tuple(sorted(pair)) for pair in queued])
+        _, _, queued = self.run_main([*CARDS, *SPEAKERS], UNDECIDED, offered=0)
+        self.assertEqual([], queued)
 
 
 class RecordDecisionTests(unittest.TestCase):

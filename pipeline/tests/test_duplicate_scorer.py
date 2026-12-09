@@ -54,9 +54,12 @@ class ShippedModelTests(unittest.TestCase):
         for labelled in DATA['pairs']:
             left, right = pair(labelled['a'], labelled['b'])
             if labelled['label'] in verdicts and labelled['source'] != 'rules':
-                verdicts[labelled['label']].append(MODEL.verdict(MODEL.score(left, right, CORPUS)))
-        # The scorer acts on both verdicts, so neither may cross a label.
-        self.assertNotIn('merge', verdicts['different'])
+                verdicts[labelled['label']].append(MODEL.verdict(MODEL.score(left, right, CORPUS),
+                                                                 left.get('content_kind')))
+        # Merging trades a rare wrong merge for an empty queue (FALSE_MERGE_COST
+        # in train_duplicate_scorer.py); retraining may not add to the five it
+        # makes here. Dismissing must never cross a label.
+        self.assertLessEqual(verdicts['different'].count('merge'), 5)
         self.assertNotIn('dismiss', verdicts['duplicate'])
         # Most unrelated pairs are kept apart unasked.
         self.assertGreater(verdicts['different'].count('dismiss'), 0.7 * len(verdicts['different']))
@@ -127,6 +130,20 @@ class ThresholdTests(unittest.TestCase):
         self.assertEqual(('dismiss', 'review'), (model.verdict(0.1, 'student_deadline'), model.verdict(0.1, None)))
         self.assertIn('student_deadline', MODEL.model['by_kind'])
 
+    def test_merge_at_weighs_a_wrong_merge_against_the_duplicates_it_misses(self):
+        import train_duplicate_scorer as train
+
+        def held(*scored):
+            return [(score, {'y': y}) for score, y in scored]
+        # One different pair among many duplicates: merging past it costs
+        # FALSE_MERGE_COST; leaving fewer duplicates apart is cheaper.
+        few = held((0.99, 1), (0.98, 1), (0.95, 0), (0.94, 1), (0.6, 1), (0.02, 0))
+        self.assertEqual(0.951, train.thresholds(few)[0])
+        many = held(*((0.9 + i / 1000, 1) for i in range(2 * train.FALSE_MERGE_COST)), (0.95, 0), (0.6, 1))
+        self.assertLess(train.thresholds(many)[0], 0.95)
+        # dismiss_below sits under every duplicate.
+        self.assertLess(train.thresholds(few)[1], 0.6)
+
 
 def listing(title, handle, host, start='2026-12-02T01:00:00+00:00', end='2026-12-02T03:00:00+00:00', **extra):
     return {'id': f'ig_{handle}_p{abs(hash(title)) % 10**9}', 'title': title, 'host_handle': handle, 'host': host,
@@ -140,6 +157,16 @@ def deadline(title, handle, host):
 
 class FeatureTests(unittest.TestCase):
     """Evidence that read the wrong way in the live feed (November 2026)."""
+
+    def test_the_same_flyer_is_evidence_only_when_both_hashes_are_known(self):
+        left = listing('Winter Social', 'club_a', 'Club A', image_url='https://x/a.jpg')
+        right = listing('Holiday Mixer', 'club_b', 'Club B', image_url='https://x/b.jpg')
+        corpus = scorer.word_accounts([left, right])
+        for flyers, expected in (({'https://x/a.jpg': '0' * 16, 'https://x/b.jpg': '0' * 15 + 'f'}, 1.0),
+                                 ({'https://x/a.jpg': '0' * 16, 'https://x/b.jpg': 'f' * 16}, 0.0),
+                                 ({'https://x/a.jpg': '0' * 16}, 0.0)):
+            vector = scorer.features(left, right, corpus | {'flyers': flyers})
+            self.assertEqual(expected, vector['same_flyer'])
 
     def features(self, left, right, others=()):
         return scorer.features(left, right, scorer.word_accounts([left, right, *others]))

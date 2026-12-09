@@ -29,11 +29,13 @@ PAIRS_FILE = Path(__file__).parent / "tests/fixtures/duplicate-scorer-pairs.json
 ADMIN_FILE = Path(__file__).parent / "tests/fixtures/duplicate-admin-decisions.json"
 OPUS_FILE = Path(__file__).parent / "tests/fixtures/duplicate-opus-labels.json"
 FOLDS, EPOCHS, RATE, L2 = 5, 4000, 1.0, 0.001
-# A false merge hides an event; a missed duplicate is clutter. The merge
-# threshold must clear every held-out non-duplicate by this margin, and the
-# dismiss threshold sit under every held-out duplicate by it, measured in
-# log-odds so that it still means something near 0 and 1.
-MERGE_MARGIN, MERGE_FLOOR, DISMISS_CEILING = 0.5, 0.95, 0.10
+# Every pair is decided: merged, or kept apart. A false merge hides an event;
+# a missed duplicate shows two cards for one occasion. merge_at minimises
+# FALSE_MERGE_COST x false merges + missed duplicates on held-out scores.
+# dismiss_below sits under every held-out duplicate by MERGE_MARGIN log-odds:
+# below it a pair is certainly two occasions and never offered for review.
+FALSE_MERGE_COST = 10
+MERGE_MARGIN, MERGE_FLOOR, DISMISS_CEILING = 0.5, 0.5, 0.10
 
 
 def load(paths: list[Path]) -> list[dict]:
@@ -100,14 +102,19 @@ def _kind(example: dict) -> str:
 
 
 def thresholds(hard: list[tuple[float, dict]]) -> tuple[float, float, float, float]:
-    """merge_at clears every held-out non-duplicate, and dismiss_below sits
-    under every held-out duplicate, each by MERGE_MARGIN in log-odds."""
+    """merge_at at the least expected cost on held-out scores, and
+    dismiss_below under every held-out duplicate by MERGE_MARGIN log-odds."""
     highest_different = max(s for s, e in hard if not e["y"])
-    clear = 1 / (1 + math.exp(-(math.log(highest_different / (1 - highest_different)) + MERGE_MARGIN)))
     lowest_duplicate = min(s for s, e in hard if e["y"])
+
+    def cost(cut):
+        return sum(FALSE_MERGE_COST if not e["y"] else 0 for s, e in hard if s >= cut) + sum(
+            1 for s, e in hard if e["y"] and s < cut)
+    # Cut just above a held-out score, so each candidate puts that pair apart.
+    cuts = sorted({math.ceil(s * 1000) / 1000 + 0.001 for s, _ in hard if s >= MERGE_FLOOR} | {1.0})
+    merge_at = round(min(cuts, key=lambda cut: (cost(cut), -cut)), 3)
     under = 1 / (1 + math.exp(-(math.log(lowest_duplicate / (1 - lowest_duplicate)) - MERGE_MARGIN)))
-    return (math.ceil(max(MERGE_FLOOR, clear) * 1000) / 1000, math.floor(min(DISMISS_CEILING, under) * 1000) / 1000,
-            highest_different, lowest_duplicate)
+    return merge_at, math.floor(min(DISMISS_CEILING, under) * 1000) / 1000, highest_different, lowest_duplicate
 
 
 def main() -> None:
@@ -158,8 +165,9 @@ def main() -> None:
               f"{sum(s >= cut for s, e in hard if not e['y'])} non-duplicates")
     for s, e in sorted(hard, key=lambda item: -item[0]):
         if (not e["y"] and s >= 0.5) or (e["y"] and s < 0.2):
-            print(f"  {'duplicate' if e['y'] else 'different'} scored {s:.2f}: "
-                  f"{e['pair'][0]['title']!r} / {e['pair'][1]['title']!r}")
+            accepted = " (accepted wrong merge)" if not e["y"] and verdict(s, e) == "merge" else ""
+            print(f"  {'duplicate' if e['y'] else 'different'} scored {s:.3f}{accepted}: "
+                  f"{e['pair'][0]['title']!r} / {e['pair'][1]['title']!r} [{e['source']}]")
     bias, weights = fit(examples)
     for name, w in sorted(zip(scorer.FEATURES, weights), key=lambda item: -item[1]):
         print(f"  {w:+.2f} {name}")

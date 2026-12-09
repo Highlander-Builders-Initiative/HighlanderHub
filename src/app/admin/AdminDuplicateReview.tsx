@@ -216,11 +216,11 @@ export function AdminDuplicateReview({
           id="duplicate-review-heading"
           className="font-display text-base font-semibold text-ink"
         >
-          Possible duplicates
+          Unsure duplicates
         </h2>
         {pairs.length > 0 && (
           <p className="text-[0.6875rem] text-muted tabular-nums">
-            {pairs.length} to review
+            {pairs.length} optional
           </p>
         )}
       </div>
@@ -231,12 +231,17 @@ export function AdminDuplicateReview({
         </p>
       ) : pairs.length === 0 ? (
         <p className="text-xs text-muted font-sans">
-          Nothing to review. When two upcoming listings look alike but no rule
-          merged them, the pipeline adds the pair here on its next run.
+          Nothing to check. The pipeline merges the pairs it is sure are one
+          event and keeps the rest apart; the few it was least sure of show up
+          here after its next run.
         </p>
       ) : (
         <>
           <div className="space-y-1 text-xs text-muted font-sans max-w-[70ch]">
+            <p>
+              Each pair below is already kept apart, so checking is optional; every
+              answer corrects the site and becomes a training label for the scorer.
+            </p>
             <p>
               Keep one listing to merge a pair: the other comes off the site and its
               Instagram post points at the one you kept, so it won&apos;t come back.

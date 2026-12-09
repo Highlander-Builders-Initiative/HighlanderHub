@@ -1427,6 +1427,16 @@ def _inherit_notifications(rows: list[dict], updates: list[dict], canonical_ids:
         ).execute()
 
 
+# Unsure pairs offered on the admin page each run. Each is already kept
+# apart; an answer only corrects it and teaches the scorer.
+OPTIONAL_REVIEWS = 5
+
+
+def _upcoming(row: dict, now: datetime) -> bool:
+    end = _parse_instant(row.get('ends_at')) or _parse_instant(row.get('starts_at'))
+    return bool(end and end >= now)
+
+
 class Verdicts(NamedTuple):
     """The duplicate scorer's decisions on one run's listings."""
     same: frozenset[frozenset[str]]  # same-day pairs to merge as if a rule matched them
@@ -1434,21 +1444,21 @@ class Verdicts(NamedTuple):
     records: list[dict]  # the merges to record, before snapshots and the kept listing
 
 
-def machine_verdicts(rows: list[dict], reviews: Reviews, now: datetime) -> Verdicts:
-    """The upcoming pairs the rules leave apart that the scorer is sure of.
+def machine_verdicts(rows: list[dict], reviews: Reviews, now: datetime,
+                     flyers: dict[str, str] | None = None) -> Verdicts:
+    """The scorer's decision on every upcoming pair the rules leave apart.
 
-    It merges the pairs scored at or above its merge threshold and keeps
-    apart those below its dismiss threshold; the rest are left to the rules'
-    queue.
+    It merges the pairs scored at or above its merge threshold; every other
+    pair stays apart. `flyers` maps flyer URLs to their hashes.
     """
     import duplicate_scorer
-    decisions = duplicate_scorer.decide(rows, now=now, reviews=reviews)
+    decisions = duplicate_scorer.decide(rows, now=now, reviews=reviews, flyers=flyers)
     for score, left, right in decisions.merge:
         log.info('Duplicate scorer merges (%.3f): %s %r (@%s) and %s %r (@%s)', score,
                  left['id'], left.get('title'), left.get('host_handle'),
                  right['id'], right.get('title'), right.get('host_handle'))
-    log.info('Duplicate scorer: merges %d, keeps %d apart, leaves %d undecided',
-             len(decisions.merge), len(decisions.apart), len(decisions.ask))
+    log.info('Duplicate scorer: merges %d, keeps %d apart (%d of them unsure)',
+             len(decisions.merge), len(decisions.apart) + len(decisions.ask), len(decisions.ask))
     merged = {frozenset((left['id'], right['id'])) for _, left, right in decisions.merge}
     return Verdicts(
         same=frozenset(merged), settled=frozenset(decisions.apart | merged),
@@ -1482,10 +1492,12 @@ def main(*, notify: bool = True) -> None:
     from db import client, get_deleted_event_ids, queue_duplicate_reviews, record_duplicate_decisions
     from discord_notify import notify_free_food_events
     import duplicate_scorer
+    import flyer_hash
     rows = _reconciliation_rows()
     reviews, queue = load_reviews()
     now = datetime.now(timezone.utc)
-    verdicts = machine_verdicts(rows, reviews, now)
+    flyers = flyer_hash.flyer_hashes([row for row in rows if _upcoming(row, now)])
+    verdicts = machine_verdicts(rows, reviews, now, flyers)
     updates, removed, replacements = plan(rows, _tombstoned_candidates(get_deleted_event_ids()),
                                           now=now, reviews=reviews, same=verdicts.same)
     original = {row['id']: row for row in rows}
@@ -1512,24 +1524,27 @@ def main(*, notify: bool = True) -> None:
     record_duplicate_decisions(decision_rows(verdicts, rows, replacements))
     canonical = {r['id']:r for r in rows if r['id'] not in removed}
     canonical.update({r['id']:r for r in updates})
-    # The queue holds only what the scorer could not settle, including pairs
-    # this run's merges created.
-    rescored = duplicate_scorer.decide(list(canonical.values()), now=now, reviews=reviews)
+    # Every pair is decided: what the scorer did not merge stays apart. The
+    # admin page offers only the few it was least sure of (reschedulings
+    # first, then the likeliest duplicates), as optional review whose
+    # answers become training labels.
+    rescored = duplicate_scorer.decide(list(canonical.values()), now=now, reviews=reviews, flyers=flyers)
     settled = verdicts.settled | rescored.apart | {frozenset((a['id'], b['id'])) for _, a, b in rescored.merge}
-    suspects = [(left, right) for left, right in review_candidates(list(canonical.values()), now=now, reviews=reviews)
-                if frozenset((left['id'], right['id'])) not in settled]
-    for left, right in suspects:
-        log.warning('Possible duplicate for review: %s %r (@%s) and %s %r (@%s)',
-                    left['id'], left.get('title'), left.get('host_handle'),
-                    right['id'], right.get('title'), right.get('host_handle'))
+    unsure = {frozenset((a['id'], b['id'])): score for score, a, b in rescored.ask}
+    suspects = sorted(((left, right) for left, right in review_candidates(list(canonical.values()), now=now,
+                                                                         reviews=reviews)
+                       if frozenset((left['id'], right['id'])) not in settled),
+                      key=lambda pair: -unsure.get(frozenset((pair[0]['id'], pair[1]['id'])), 0.0))
     moved = [(old, new) for old, new in retimed_candidates(list(canonical.values()), now=now, reviews=reviews)
              if frozenset((old['id'], new['id'])) not in settled]
-    for old, new in moved:
-        log.warning('Possible rescheduled event for review: %s %r and %s %r (@%s)',
-                    old['id'], old.get('title'), new['id'], new.get('title'), new.get('host_handle'))
-    queue_duplicate_reviews([(left['id'], right['id']) for left, right in [*suspects, *moved]], queue)
-    log.info('%d possible duplicates queued for admin review', len(suspects))
-    log.info('%d possible reschedulings queued for admin review', len(moved))
+    offered = [*moved, *suspects][:OPTIONAL_REVIEWS]
+    for left, right in offered:
+        log.info('Offered for optional review: %s %r (@%s) and %s %r (@%s)',
+                 left['id'], left.get('title'), left.get('host_handle'),
+                 right['id'], right.get('title'), right.get('host_handle'))
+    queue_duplicate_reviews([(left['id'], right['id']) for left, right in offered], queue)
+    log.info('%d unsure pairs kept apart; %d offered for optional review',
+             len(suspects) + len(moved), len(offered))
     if notify:
         sent = notify_free_food_events(canonical.values())
         log.info('Sent %d free food Discord notifications', sent)

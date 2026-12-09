@@ -463,13 +463,19 @@ upcoming listings on one day goes to `duplicate_scorer.py` before `plan()`:
 2. The rest are scored by a small logistic model over evidence the rules
    already compute (start, venue, sign-up link, title words weighted by how
    few accounts use them, co-host naming, "X at Y" titles, schedule lines),
-   and how alike the titles and captions read, each word weighted by how few
-   accounts write it (TF-IDF). At or above `merge_at` the pair merges;
-   below `dismiss_below` it stays apart. Deadlines and events each have
-   their own pair of thresholds. Each merge is recorded in
-   `event_duplicate_reviews` with `decided_by = 'scorer'` and its score; an admin's decision is never
-   overwritten, and an admin's "different" still blocks any merge.
-3. Pairs in between that the rules flag go to the admin queue as before.
+   how alike the titles and captions read, each word weighted by how few
+   accounts write it (TF-IDF), and whether both show the same flyer image
+   (`flyer_hash.py`: a 64-bit dHash per stored flyer, cached in
+   `event_flyer_hashes`, at most 150 new downloads a run). At or above
+   `merge_at` the pair merges; below `dismiss_below` it is recorded as kept
+   apart. Deadlines and events each have their own thresholds. Each merge
+   is recorded in `event_duplicate_reviews` with `decided_by = 'scorer'` and
+   its score; an admin's decision is never overwritten, and an admin's
+   "different" still blocks any merge.
+3. Every other pair stays apart. The admin page's "Unsure duplicates" list
+   offers the few the scorer was least sure of (`OPTIONAL_REVIEWS` in
+   `reconcile_events.py`: reschedulings first, then the highest scores).
+   Answering is optional: it corrects the site and becomes a training label.
 
 The model costs nothing to run: no model calls at run time. Its labels are
 the admin's decisions (`tests/fixtures/duplicate-admin-decisions.json`, each
@@ -477,10 +483,17 @@ pair as the admin saw it), public listings Claude read
 (`tests/fixtures/duplicate-scorer-pairs.json`), and every undecided same-day
 pair on the calendar labelled by Claude Opus
 (`tests/fixtures/duplicate-opus-labels.json`; pairs it was unsure of are left
-out). Refit with `python train_duplicate_scorer.py --write`; add files of the
-same shape with `--pairs`. Every pair is scored by a model that never saw its
-day, and both thresholds are set so that none of those held-out scores falls
-on the wrong side, with a margin.
+out). Every few weeks, or after a batch of answers on the admin page,
+refresh the admin labels and refit:
+
+    python export_duplicate_labels.py && python train_duplicate_scorer.py --write
+
+Add files of the same shape with `--pairs`. Every pair is scored by a model
+that never saw its day. `merge_at` is the cut with the least expected cost on
+those held-out scores, a wrong merge counting `FALSE_MERGE_COST` (10) missed
+duplicates, since a wrong merge hides a real listing while a missed one only
+shows twice. `dismiss_below` sits under every held-out duplicate, with a
+margin. The trainer prints the held-out wrong merges it accepts.
 
 The stage `events.duplicate_report` logs how the shipped model scores every
 admin decision (`Duplicate scorer on N admin 'duplicate' / 'different'
