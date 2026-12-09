@@ -175,7 +175,7 @@
   },
   {
     "name": "ongoing exhibition",
-    "expected_kind": "activity",
+    "expected_kind": "announcement",
     "source": {
       "source_key": "instagram:post:test-ongoing-exhibition",
       "origin": "instagram",

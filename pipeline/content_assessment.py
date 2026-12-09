@@ -272,7 +272,8 @@ or schedule, cite the location's source field in location_evidence;
 use [] when location is empty. Cite the slide that prints the location even when
 activity and date evidence come from the caption or another slide. Respect explicit
 years/timezones; otherwise use America/Los_Angeles and infer the year from
-posted_at. An explicit relative date may use posted_at to resolve it, but
+posted_at. Nothing starts more than 300 days after posted_at: a printed year
+that puts it there is a typo, so return uncertain. An explicit relative date may use posted_at to resolve it, but
 posted_at alone is never an event date. posted_at is UTC: resolve 'today',
 'tonight', 'tomorrow' and 'this Friday' from the local publication date stated
 after these instructions, never from posted_at's UTC calendar date. Cite the
@@ -643,6 +644,20 @@ def _midnight(value: datetime, *, days_later: int) -> datetime:
     return midnight.replace(tzinfo=PACIFIC if pacific else value.tzinfo)
 
 
+def _check_year(day: date, source: dict) -> None:
+    """Refuse a day more than MAX_DAYS_AFTER_POST after the local publication date."""
+    try:
+        posted = _instant(source.get("posted_at")).astimezone(PACIFIC).date()
+    except (TypeError, ValueError):
+        # No usable publication date, so nothing to measure from. The dates
+        # themselves are still grounded in the source text.
+        return
+    if (day - posted).days > MAX_DAYS_AFTER_POST:
+        raise ValueError(f"{day} is more than {MAX_DAYS_AFTER_POST} days after the source was published "
+                         f"({posted}); the year is probably wrong. Recheck it against the publication "
+                         "date, and return uncertain if the source cannot settle it")
+
+
 def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) -> None:
     if not isinstance(item, dict) or not isinstance(item.get("title"), str) or not item["title"].strip():
         raise ValueError("Occurrence requires a title")
@@ -688,12 +703,7 @@ def validate_occurrence(item: dict, source: dict, *, week_scoped: bool = False) 
                          "exhibition, a multi-week series, an umbrella program) is an announcement unless the "
                          "source advertises a specific occasion within it, such as an opening reception, a talk "
                          "or one dated session: return that occasion instead of the run")
-    if isinstance(source.get("posted_at"), str):
-        posted = _instant(source["posted_at"]).astimezone(PACIFIC).date()
-        if (start.astimezone(PACIFIC).date() - posted).days > MAX_DAYS_AFTER_POST:
-            raise ValueError(f"Occurrence starts {start.date()}, more than {MAX_DAYS_AFTER_POST} days after the "
-                             f"source was published ({posted}); the year is probably wrong. Recheck it against "
-                             "the publication date, and return uncertain if the source cannot settle it")
+    _check_year(start.astimezone(PACIFIC).date(), source)
     # A seasonal range printed with its daily hours ("August 11 to September 17
     # ... 10:00 AM to 3:00 PM") reads as one long timed span whose endpoints and
     # clocks are all genuinely printed, so grounding alone cannot reject it.
@@ -780,6 +790,7 @@ def expand_schedule(schedule: dict, source: dict, assessment: dict) -> list[dict
                          "session's date and time are printed, return schedule=null and that "
                          "session as the only occurrence; otherwise return schedule=null and "
                          "occurrences=[] with service_schedule or uncertain")
+    _check_year(last, source)
     weekdays = schedule["weekdays"]
     if not isinstance(weekdays, list) or not weekdays or any(type(d) is not int or d not in range(7) for d in weekdays):
         raise ValueError("Invalid recurrence weekdays")
