@@ -183,6 +183,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_CLOUD_PROJECT: ${{ secrets.GOOGLE_CLOUD_PROJECT }}
           GOOGLE_CLOUD_LOCATION: global
+          # The duplicate judge decides the pairs the scorer cannot (one model
+          # call per pair, each pair once). Set the variable to off to queue
+          # them for an admin instead.
+          DUPLICATE_JUDGE: ${{ vars.DUPLICATE_JUDGE || 'on' }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           RESUME_HALTED: ${{ inputs.resume_halted && 'true' || 'false' }}

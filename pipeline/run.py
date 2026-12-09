@@ -198,8 +198,8 @@ def _run_stages(results: list[StageResult], *, resume_halted: bool) -> None:
     _safe("instagram.recheck", post_recheck.main, results)
     _safe("instagram.publish", posts.publish, results)
     _safe("events.reconcile", reconcile_events.main, results)
-    # Shadow mode: logs what a scored matcher would merge or dismiss. Writes nothing.
-    _safe("events.duplicate_shadow", duplicate_scorer.main, results)
+    # How the duplicate scorer that reconcile acts on scores every admin decision. Writes nothing.
+    _safe("events.duplicate_report", duplicate_scorer.main, results)
     # Last, so it measures this run's uploads; fails well before a plan limit.
     _safe("supabase.usage", project_usage.main, results)
 

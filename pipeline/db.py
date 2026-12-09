@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -154,13 +155,16 @@ def get_duplicate_reviews() -> list[dict[str, Any]]:
 
 
 def get_decided_duplicate_reviews() -> list[dict[str, Any]]:
-    """Admin decisions with both listings as the admin saw them."""
+    """Admin decisions with both listings as the admin saw them.
+
+    The scorer's and judge's own decisions are left out: they are not
+    evidence about the scorer."""
     found = []
     for offset in range(0, 1_000_000, 200):
         batch = (
             client().table("event_duplicate_reviews")
             .select("event_id,other_event_id,status,kept_event_id,event_snapshot,other_snapshot")
-            .neq("status", "pending")
+            .neq("status", "pending").eq("decided_by", "admin")
             .order("event_id").order("other_event_id").range(offset, offset + 199).execute().data or []
         )
         found.extend(batch)
@@ -185,6 +189,22 @@ def queue_duplicate_reviews(pairs: Iterable[tuple[str, str]], reviews: list[dict
     for a, b in sorted(pair for pair, status in queued.items() if status == "pending" and pair not in wanted):
         (client().table("event_duplicate_reviews").delete()
          .eq("event_id", a).eq("other_event_id", b).eq("status", "pending").execute())
+
+
+def record_duplicate_decisions(decisions: Iterable[dict[str, Any]]) -> None:
+    """Record the scorer's and judge's decisions, so none is made twice.
+
+    A queued pair becomes decided; an admin's decision is never overwritten.
+    """
+    decided_at = datetime.now(timezone.utc).isoformat()
+    for decision in decisions:
+        row = {**decision, "decided_at": decided_at}
+        updated = (client().table("event_duplicate_reviews").update(row)
+                   .eq("event_id", row["event_id"]).eq("other_event_id", row["other_event_id"])
+                   .eq("status", "pending").execute().data)
+        if not updated:
+            client().table("event_duplicate_reviews").upsert(
+                row, on_conflict="event_id,other_event_id", ignore_duplicates=True).execute()
 
 
 def get_event_rows() -> list[dict[str, Any]]:

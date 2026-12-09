@@ -1,17 +1,15 @@
-"""Score how likely two listings are one occasion, and report it in shadow.
+"""Score how likely two listings are one occasion, and decide the sure ones.
 
-reconcile_events merges only corroborated repeats and queues the rest for an
-admin, who cannot keep up: most queued pairs expire undecided, and most of
-those are duplicates. This scores every same-day pair the rules left apart
-with a small logistic model over the evidence the rules already compute, so
-that a confident pair could merge, an unlikely one could leave the queue, and
-only the middle would need a person.
+reconcile_events merges only corroborated repeats. Every other same-day pair
+of upcoming listings is scored here by a small logistic model over the
+evidence the rules already compute. A pair scored at or above merge_at
+merges; one below dismiss_below, or one that cannot be a single occasion at
+all (comparable), stays apart. Both thresholds come from held-out labels,
+the admin's own decisions among them, and neither crosses a single one.
+The pairs between them go to duplicate_judge, which reads the captions.
 
-Shadow mode: nothing here writes. Each run logs what the scorer would do and
-how that compares with every decision an admin has made (each one's score
-included), which is the evidence for (or against) letting it act. It also
-logs the likely duplicates the queue never offered, and the admin decisions
-it leans against, by name: those are what a better rule or weight would fix.
+main() is a report: how the shipped model scores every admin decision, so a
+drift away from the admin's judgment shows in the run log.
 """
 from __future__ import annotations
 
@@ -20,21 +18,36 @@ import logging
 import math
 import re
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
 import reconcile_events as rules
 from event_dates import PACIFIC_TZ
 
 log = logging.getLogger("pipeline.duplicate_scorer")
 MODEL_FILE = Path(__file__).with_name("duplicate_scorer_model.json")
-# As likely one occasion as not. A pair the queue never offered that scores
-# this high, or an admin decision on the other side of it, is worth a line.
+# As likely one occasion as not: an admin decision on the other side of it
+# is worth a line in the report.
 LIKELY = 0.5
 
-# Words that mark a listing as one part of a larger occasion.
-_PART_WORDS = frozenset("volunteer volunteers volunteering shift shifts tabling booth table "
-                        "ride rides carpool tailgate rehearsal".split())
+# Words that mark a listing as one part of a larger occasion, or one role
+# in it: the volunteers' shift, a club's table, the directors' application.
+_PART_WORDS = {word: role for role, words in {
+    "volunteer": "volunteer volunteers volunteering shift shifts",
+    "table": "tabling booth",
+    "ride": "ride rides carpool",
+    "tailgate": "tailgate", "rehearsal": "rehearsal",
+    "director": "director directors", "crew": "crew", "audition": "audition auditions",
+    "performer": "performer performers", "giveaway": "giveaway giveaways",
+    "checkin": "check checkin",
+}.items() for word in words.split()}
+# What a deadline asks a student to do. Two lines naming different actions
+# are two deadlines, however alike the rest reads.
+_DEADLINE_ACTIONS = {word: action for action, words in {
+    "add": "add", "drop": "drop", "withdraw": "withdraw withdrawal",
+    "register": "register registration", "waive": "waiver waivers",
+}.items() for word in words.split()}
 _CAMPUS = frozenset("ucr uc riverside university california highlander highlanders".split())
 # A word in more hosts' names than this names a kind of club ("lab",
 # "academic"), not one club.
@@ -93,10 +106,10 @@ FEATURES = (
     "ends_conflict", "place_same", "place_conflict", "shared_venue", "same_signup",
     "title_rare_shared", "title_rare_jaccard", "title_subset", "title_spelling",
     "caption_overlap", "title_in_caption", "credited", "names_other_host",
-    "part_marker", "held_at", "one_session", "both_session", "deadline",
+    "held_at", "one_session", "both_session", "deadline",
     "same_title", "title_rare_unshared", "title_rare_extra", "both_own_named", "at_shared_occasion",
     "slot_venue_word", "account_start_word", "cross_far_start", "untimed_word",
-    "cross_slot", "cross_slot_venue",
+    "cross_slot", "cross_slot_venue", "account_slot_line", "cross_generic", "account_start_unrelated",
 )
 
 
@@ -150,7 +163,6 @@ def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
         corpus.get("hosts", {}).get(word, 0) <= _HOST_WORD_ACCOUNTS
         for row, other in ((left, right), (right, left))
         for word in (_host_words(other) - rules._own_name_words(row)) & _title_words(row))
-    part = [bool(_title_words(row) & _PART_WORDS) for row in (left, right)]
     held_at = any(rules._held_at(row, rules._slot_title_words(other)) and bool(rules._slot_title_words(other))
                   for row, other in ((left, right), (right, left)))
     sessions = [rules._session_row(row) for row in (left, right)]
@@ -173,6 +185,13 @@ def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
         for title in (rules._title_text(str(row.get("title") or "")) for row in (left, right))
         for match in re.finditer(r"\s(?:at|@)\s", title))
     cross_slot = not same_account and timed and same_start and len(ends) <= 1
+    # One account's schedule line and its own post at the same clock time
+    # ("Introduction & Periodic Table Bingo" and "First General Meeting"):
+    # a club holds one event at a time.
+    account_slot_line = same_account and timed and gap <= 15 and sessions[0] != sessions[1]
+    # Across accounts, titles that share only words many clubs use for a
+    # format ("Info Night", "Game Night") name no one occasion.
+    cross_generic = not same_account and bool(shared) and max(_rarity(word, corpus) for word in shared) < 3.0
     return {
         "same_account": float(same_account),
         "same_start": float(same_start),
@@ -194,7 +213,6 @@ def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
                                   or rules._title_phrase_in_description(right, left)),
         "credited": float(rules._credits(left, right) or rules._credits(right, left)),
         "names_other_host": float(names_other),
-        "part_marker": float(part[0] != part[1]),
         "held_at": float(held_at),
         "one_session": float(sessions[0] != sessions[1]),
         "both_session": float(all(sessions)),
@@ -211,7 +229,60 @@ def features(left: dict, right: dict, corpus: dict) -> dict[str, float]:
         "untimed_word": float(untimed[0] != untimed[1]) * rare,
         "cross_slot": float(cross_slot),
         "cross_slot_venue": float(cross_slot and place == "same"),
+        "account_slot_line": float(account_slot_line),
+        "cross_generic": float(cross_generic),
+        "account_start_unrelated": float(same_account and same_start and not shared),
     }
+
+
+def _roles(row: dict) -> set[str]:
+    return {_PART_WORDS[word] for word in _title_words(row) if word in _PART_WORDS}
+
+
+def _actions(row: dict) -> set[str]:
+    words = re.findall(r"[a-z]+", rules._title_text(str(row.get("title") or "")))
+    return {_DEADLINE_ACTIONS[word] for word in words if word in _DEADLINE_ACTIONS}
+
+
+def _spans_day(row: dict) -> bool:
+    """A listing of a whole day or more: a date, or a span of days."""
+    start, end = rules._parse_instant(row.get("starts_at")), rules._parse_instant(row.get("ends_at"))
+    return rules._untimed(row) or not rules._specific_slot(row) or bool(
+        start and end and (end - start).total_seconds() >= 86400)
+
+
+def parts_of_one_occasion(left: dict, right: dict) -> bool:
+    """Two listings that are different parts of one occasion, or different
+    calls of one program: never one listing, however alike they read.
+
+    - One role and another, or a role and the whole: "Potluck" and "Potluck
+      Volunteers", "ACM Spark" and "ACM Spark Director" applications, a club's
+      table and the fair it sits at. A club's own schedule line ("MAKING
+      STRIDES") names what the club does there, so its volunteering post is
+      the same outing.
+    - Deadlines for different actions: adding a course and withdrawing.
+    - A post naming a whole day or days, and one timed session its account's
+      schedule lists then ("RoseHack '27" and "RoseHack '27 Opening
+      Ceremony").
+    """
+    same_account = rules._same_account(left, right)
+    roles = [_roles(row) for row in (left, right)]
+    if roles[0] != roles[1]:
+        plain = [row for row, role in zip((left, right), roles) if not role]
+        if not (same_account and len(plain) == 1 and rules._session_row(plain[0])
+                and plain[0].get("content_kind") != "student_deadline"):
+            return True
+    actions = [_actions(row) for row in (left, right)]
+    if actions[0] and actions[1] and actions[0] != actions[1]:
+        return True
+    if same_account:
+        for whole, session in ((left, right), (right, left)):
+            own = rules._own_name_words(whole)
+            inner, outer = _title_words(whole) - own, _title_words(session) - own
+            if (rules._session_row(session) and not rules._session_row(whole) and _spans_day(whole)
+                    and not _spans_day(session) and bool(inner) and inner < outer):
+                return True
+    return False
 
 
 def comparable(left: dict, right: dict) -> bool:
@@ -226,7 +297,8 @@ def comparable(left: dict, right: dict) -> bool:
                 and left.get("content_kind") == right.get("content_kind")
                 and left.get("id") != right.get("id")
                 and not rules._sibling_sessions(left, right)
-                and not rules._contradicting_titles(left, right, numbered_once=True))
+                and not rules._contradicting_titles(left, right, numbered_once=True)
+                and not parts_of_one_occasion(left, right))
 
 
 class Scorer:
@@ -246,49 +318,66 @@ class Scorer:
         return "merge" if score >= self.merge_at else "dismiss" if score < self.dismiss_below else "review"
 
 
-_ACTIONS = {"merge": "merge", "dismiss": "dismiss from review", "review": "leave for review"}
-
 
 def _label(row: dict) -> str:
     return f"{row.get('id')} {row.get('title')!r} (@{row.get('host_handle')})"
 
 
-def shadow_report(rows: list[dict], reviews: list[dict], *, now: datetime,
-                  scorer: Scorer | None = None) -> dict:
-    """What the scorer would do with the live listings, and how it compares
-    with the admin's decisions. Pure: returns the lines to log."""
+class Decisions(NamedTuple):
+    """What the scorer makes of the upcoming same-day pairs the rules left apart.
+
+    merge and ask hold (score, left, right); apart holds the pairs it keeps
+    apart without asking: scored below dismiss_below, or not comparable.
+    """
+    merge: list[tuple[float, dict, dict]]
+    ask: list[tuple[float, dict, dict]]
+    apart: set[frozenset[str]]
+
+    def decided(self) -> set[frozenset[str]]:
+        return self.apart | {frozenset((a["id"], b["id"])) for _, a, b in [*self.merge, *self.ask]}
+
+
+def decide(rows: list[dict], *, now: datetime, reviews: rules.Reviews = rules.Reviews(),
+           scorer: Scorer | None = None, corpus: dict | None = None) -> Decisions:
+    """Score every upcoming same-day pair of one kind that no rule merges and
+    no admin decided. Pure: the caller acts on the result."""
     scorer = scorer or Scorer()
     # Word rarity needs the whole feed: among a handful of listings every
     # word looks equally rare.
-    corpus = word_accounts(rows)
-    decided = {frozenset((r["event_id"], r["other_event_id"])): r["status"]
-               for r in reviews if r["status"] != "pending"}
-    upcoming = [row for row in rows if (start := rules._parse_instant(row.get("starts_at")))
-                and (rules._parse_instant(row.get("ends_at")) or start) >= now]
+    corpus = corpus or word_accounts(rows)
     by_day: dict[tuple, list[dict]] = {}
-    for row in upcoming:
-        by_day.setdefault((row.get("content_kind"), _local(row).date()), []).append(row)
-    queued = {frozenset((a["id"], b["id"])) for a, b in rules.review_candidates(rows, now=now)} - decided.keys()
-    pairs, scored = [], 0
+    for row in rows:
+        start = rules._parse_instant(row.get("starts_at"))
+        # A listing an admin merged away joins its kept listing regardless.
+        if (start and (rules._parse_instant(row.get("ends_at")) or start) >= now
+                and not reviews.kept(row["id"])):
+            by_day.setdefault((row.get("content_kind"), _local(row).date()), []).append(row)
+    merge, ask, apart = [], [], set()
     for group in by_day.values():
         group.sort(key=lambda row: row["id"])
         for i, left in enumerate(group):
             for right in group[i + 1:]:
-                pair = frozenset((left["id"], right["id"]))
-                if pair in decided or not comparable(left, right) or rules.same_event(left, right):
+                if reviews.judged_distinct([left, right]) or rules.same_event(left, right):
                     continue
-                scored += 1
+                if not comparable(left, right):
+                    apart.add(frozenset((left["id"], right["id"])))
+                    continue
                 score = scorer.score(left, right, corpus)
                 verdict = scorer.verdict(score)
-                # Every queued pair is reported with its score, so another
-                # threshold can be judged from the logs; an unqueued pair
-                # only when it is likely one occasion: the queue's own test
-                # (one account and start, or two shared title words) misses
-                # a deadline ten posts word ten ways.
-                if pair in queued or verdict == "merge" or score >= LIKELY:
-                    pairs.append({"score": score, "verdict": verdict, "queued": pair in queued,
-                                  "left": left, "right": right})
-    # Every decision an admin made, scored on the listings as they saw them.
+                if verdict == "merge":
+                    merge.append((score, left, right))
+                elif verdict == "review":
+                    ask.append((score, left, right))
+                else:
+                    apart.add(frozenset((left["id"], right["id"])))
+    order = lambda item: (-item[0], item[1]["id"], item[2]["id"])  # noqa: E731
+    return Decisions(sorted(merge, key=order), sorted(ask, key=order), apart)
+
+
+def admin_agreement(reviews: list[dict], corpus: dict, *, scorer: Scorer | None = None) -> dict:
+    """How the model scores every decision an admin made, on the listings as
+    the admin saw them. Pure: returns what main() logs."""
+    scorer = scorer or Scorer()
     agreement: dict[str, Counter] = {"duplicate": Counter(), "different": Counter()}
     scores: dict[str, list[float]] = {"duplicate": [], "different": []}
     disagreements, leaning, ruled_out = [], [], []
@@ -296,9 +385,8 @@ def shadow_report(rows: list[dict], reviews: list[dict], *, now: datetime,
         left, right = review.get("event_snapshot"), review.get("other_snapshot")
         if review["status"] not in agreement or not isinstance(left, dict) or not isinstance(right, dict):
             continue
-        # A live pair that is not comparable is skipped, never dismissed, so
-        # it is no verdict here either. A duplicate among them is one the
-        # scorer could never have found.
+        # A pair that is not comparable is kept apart. A duplicate among them
+        # is one the scorer could never have merged.
         if not comparable(left, right):
             agreement[review["status"]]["not comparable"] += 1
             if review["status"] == "duplicate":
@@ -311,53 +399,38 @@ def shadow_report(rows: list[dict], reviews: list[dict], *, now: datetime,
         if (review["status"], verdict) in {("duplicate", "dismiss"), ("different", "merge")}:
             disagreements.append((review["status"], score, left, right))
         # Short of contradicting the admin, the scorer can still sit on the
-        # wrong side of even odds. These pairs are what stop a bolder
-        # threshold, so they are named, the most misjudged first.
+        # wrong side of even odds: these are the judge's hardest pairs.
         elif (score >= LIKELY) != (review["status"] == "duplicate"):
             leaning.append((review["status"], score, left, right))
     leaning.sort(key=lambda item: (item[0], item[1] if item[0] == "duplicate" else -item[1]))
-    return {"scored": scored, "pairs": sorted(pairs, key=lambda p: (-p["score"], p["left"]["id"])),
-            "queued": len(queued),
-            "agreement": {status: dict(counts) for status, counts in agreement.items()},
+    return {"agreement": {status: dict(counts) for status, counts in agreement.items()},
             "scores": {status: sorted(values, reverse=True) for status, values in scores.items()},
             "disagreements": disagreements, "leaning": leaning, "ruled_out": ruled_out}
 
 
 def main() -> None:
-    """Log the shadow report. Never raises: this stage decides nothing."""
+    """Log how the model scores every admin decision. Never raises."""
     try:
-        from db import get_decided_duplicate_reviews, get_duplicate_reviews
-        pending = [r for r in get_duplicate_reviews() if r["status"] == "pending"]
-        report = shadow_report(rules._reconciliation_rows(), [*pending, *get_decided_duplicate_reviews()],
-                               now=datetime.now(timezone.utc))
+        from db import get_decided_duplicate_reviews
+        report = admin_agreement(get_decided_duplicate_reviews(), word_accounts(rules._reconciliation_rows()))
     except Exception:  # noqa: BLE001 - a report must not fail the run.
-        log.exception("Shadow duplicate scorer failed; nothing was changed")
+        log.exception("Duplicate scorer report failed; nothing was changed")
         return
-    for pair in report["pairs"]:
-        # Nothing can be left in a queue it was never in.
-        action = _ACTIONS[pair["verdict"]] if pair["queued"] or pair["verdict"] == "merge" else "send to review"
-        log.info("Shadow scorer would %s (%.3f, %s): %s and %s", action, pair["score"],
-                 "queued" if pair["queued"] else "not queued", _label(pair["left"]), _label(pair["right"]))
     for status, score, left, right in report["disagreements"]:
-        log.warning("Shadow scorer disagrees with admin decision %r (%.3f): %s and %s",
+        log.warning("Duplicate scorer contradicts admin decision %r (%.3f): %s and %s",
                     status, score, _label(left), _label(right))
     for status, score, left, right in report["leaning"]:
-        log.info("Shadow scorer leans against admin decision %r (%.3f): %s and %s",
+        log.info("Duplicate scorer leans against admin decision %r (%.3f): %s and %s",
                  status, score, _label(left), _label(right))
     for left, right in report["ruled_out"]:
-        log.warning("Shadow scorer cannot compare admin decision 'duplicate': %s and %s",
+        log.warning("Duplicate scorer cannot compare admin decision 'duplicate': %s and %s",
                     _label(left), _label(right))
-    counts = Counter("unqueued" if pair["verdict"] == "review" and not pair["queued"] else pair["verdict"]
-                     for pair in report["pairs"])
-    log.info("Shadow scorer: %d pairs scored, %d of them queued; would merge %d, dismiss %d, leave %d for review, "
-             "send %d unqueued to review", report["scored"], report["queued"], counts["merge"],
-             counts["dismiss"], counts["review"], counts["unqueued"])
     for status, counts in report["agreement"].items():
-        log.info("Shadow scorer on %d admin %r decisions: merge %d, review %d, dismiss %d, not comparable %d",
+        log.info("Duplicate scorer on %d admin %r decisions: merge %d, judge %d, keep apart %d, not comparable %d",
                  sum(counts.values()), status, counts.get("merge", 0), counts.get("review", 0),
                  counts.get("dismiss", 0), counts.get("not comparable", 0))
         # Every score, so another threshold can be judged from the logs.
-        log.info("Shadow scorer scores for admin %r decisions: %s", status,
+        log.info("Duplicate scorer scores for admin %r decisions: %s", status,
                  " ".join(f"{score:.3f}" for score in report["scores"][status]) or "none")
 
 

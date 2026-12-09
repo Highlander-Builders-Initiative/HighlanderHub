@@ -21,11 +21,11 @@
   },
   "py reconcile_events.main": {
     "where": "pipeline/reconcile_events.py",
-    "sha256": "0d1a39bea51b5dd553b197a06c50fda350bdbc18766464d219e13909519dce53"
+    "sha256": "e13a1df632cc18f2e6b75ff01e20ef8cd3614ad0ce1fd86ee66bc981828d32a1"
   },
   "py reconcile_events.plan": {
     "where": "pipeline/reconcile_events.py",
-    "sha256": "9250128837802b69a9fbaff8be3dacedbc73ee1e5278755277fcf370b472c2f1"
+    "sha256": "1c34d4d087382c0e50a1d59329c1af96b5234da53b24001e3cb9d17c500609dc"
   },
   "py reconcile_events.Reviews": {
     "where": "pipeline/reconcile_events.py",
@@ -46,6 +46,10 @@
   "py db.get_deleted_event_ids": {
     "where": "pipeline/db.py",
     "sha256": "ad6487c444058737dda9c63efc73dd0ef584f959bccb5e8d714ca308c72d0a16"
+  },
+  "py db.record_duplicate_decisions": {
+    "where": "pipeline/db.py",
+    "sha256": "996a9c0ef1d9e046af6cbfa1622c4ee15b9d54ab495bab5b4558025e104c9f58"
   },
   "py assessed_events.publish": {
     "where": "pipeline/assessed_events.py",
