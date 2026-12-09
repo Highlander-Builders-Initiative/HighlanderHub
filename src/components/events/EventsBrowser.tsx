@@ -4,6 +4,7 @@ import {
   useState,
   useMemo,
   useEffect,
+  useLayoutEffect,
   useRef,
   useCallback,
 } from "react";
@@ -23,11 +24,14 @@ import {
 import { track } from "@/lib/analytics";
 import { getClubs } from "@/lib/clubs";
 import { saveEventFeedSnapshot } from "@/lib/events/feed-session";
+import { fetchEventsPage } from "@/lib/events/api";
 import {
   DEFAULT_EVENT_FEED_QUERY,
   FEED_VIEW_COOKIE,
   NO_FEED_FACETS,
-  eventFeedSearchParams,
+  eventFeedQueriesEqual,
+  eventsFeedHref,
+  readEventFeedQuery,
   type CategoryValue,
   type DayWindow,
   type EventFeedFacets,
@@ -87,6 +91,17 @@ export function EventsBrowser({
   const [loadError, setLoadError] = useState("");
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [view, setView] = useState<FeedView>(initialView);
+  // The query the loaded pages were fetched with; their cursor belongs to it.
+  const [pageFilters, setPageFilters] = useState<EventFeedQuery>(initialFilters);
+  const pageFiltersRef = useRef(pageFilters);
+  useLayoutEffect(() => {
+    pageFiltersRef.current = pageFilters;
+  }, [pageFilters]);
+  // The first-page request for a newer query, if one is in flight. Each
+  // request takes the next id; a response whose id is no longer current is
+  // dropped.
+  const firstPageRequestRef = useRef<EventFeedQuery | null>(null);
+  const firstPageRequestIdRef = useRef(0);
   const clubs = useMemo(() => getClubs(filterCountSource), [filterCountSource]);
 
   const todayKey = useMemo(() => pacificTodayKey(), []);
@@ -104,6 +119,18 @@ export function EventsBrowser({
     setHasMore(initialHasMore);
     setCursor(initialCursor);
   }, [events, initialHasMore, initialCursor]);
+
+  // A new server render of the page (a link onto the feed) brings the first
+  // page for its own query.
+  const serverEventsRef = useRef(events);
+  useEffect(() => {
+    if (serverEventsRef.current === events) return;
+    serverEventsRef.current = events;
+    // It supersedes a first page still in flight, as a navigation would.
+    firstPageRequestIdRef.current += 1;
+    firstPageRequestRef.current = null;
+    setPageFilters(initialFilters);
+  }, [events, initialFilters]);
 
   const applyRestore = useCallback((patch: EventFeedRestorePatch) => {
     if (patch.category !== undefined) {
@@ -125,6 +152,18 @@ export function EventsBrowser({
     }
     if (patch.loadedEvents !== undefined) {
       setLoadedEvents(patch.loadedEvents);
+    }
+    // A snapshot's list comes with the query it was loaded for.
+    if (patch.loadedEvents !== undefined && patch.category !== undefined) {
+      const listFilters: EventFeedQuery = {
+        category: patch.category,
+        query: (patch.query ?? "").trim(),
+        dayWindow: patch.dayWindow ?? "all",
+        freeFood: patch.freeFood ?? false,
+        deadlines: patch.deadlines ?? false,
+        hostGroup: patch.hostGroup ?? "all",
+      };
+      setPageFilters(listFilters);
     }
     if (patch.hasMore !== undefined) {
       setHasMore(patch.hasMore);
@@ -194,31 +233,59 @@ export function EventsBrowser({
     [category, trimmedQuery, dayWindow, facets]
   );
 
+  // Load the first page for a newly chosen query from /api/events, the same
+  // JSON the feed pages through. A newer selection drops an older request's
+  // response, and choosing the loaded query again needs no request at all.
+  // If the JSON route fails, the server renders the page instead.
+  const loadFirstPage = useCallback(
+    (next: EventFeedQuery) => {
+      const inFlight = firstPageRequestRef.current;
+      if (inFlight && eventFeedQueriesEqual(inFlight, next)) return;
+      const id = (firstPageRequestIdRef.current += 1);
+      if (eventFeedQueriesEqual(pageFiltersRef.current, next)) {
+        firstPageRequestRef.current = null;
+        return;
+      }
+      firstPageRequestRef.current = next;
+      const isCurrent = () => firstPageRequestIdRef.current === id;
+      fetchEventsPage(null, undefined, next).then(
+        (page) => {
+          if (!isCurrent()) return;
+          firstPageRequestRef.current = null;
+          setLoadedEvents(page.events);
+          setHasMore(page.hasMore);
+          setCursor(page.cursor);
+          setLoadError("");
+          setPageFilters(next);
+        },
+        () => {
+          if (!isCurrent()) return;
+          firstPageRequestRef.current = null;
+          if (window.location.pathname === "/events") {
+            router.replace(eventsFeedHref(next), { scroll: false });
+          }
+        }
+      );
+    },
+    [router]
+  );
+
   // Mirror the active filter state to the URL via ?cat=&q=&when=&food=
-  // &deadlines=&host=. Uses router.replace so each keystroke / chip click
-  // does not push a history entry; deep links survive, the back button
-  // doesn't.
-  const lastRequestedFilterHref = useRef<string | null>(null);
+  // &deadlines=&host=. Replaces the history entry in place, so each
+  // keystroke / chip click does not push one; deep links survive, the back
+  // button doesn't. Nothing renders on the server for it (loadFirstPage
+  // fetches the list). Next folds the write into its router, so usePathname
+  // and its history entry follow; a null state lets it copy its own state.
   const writeFiltersToUrl = useCallback(
     (next: EventFeedQuery) => {
       if (window.location.pathname !== "/events") return;
-      const search = eventFeedSearchParams(next).toString();
-      const href = search ? `/events?${search}` : "/events";
-      // Replacing the current URL refetches the first page and discards the
-      // loaded pages when returning from a card.
-      // A newer selection can match the current URL while a different
-      // replacement is still in flight. Cancel that older navigation too.
-      if (
-        href === `${window.location.pathname}${window.location.search}` &&
-        (lastRequestedFilterHref.current === null ||
-          lastRequestedFilterHref.current === href)
-      ) return;
-      lastRequestedFilterHref.current = href;
-      router.replace(href, {
-        scroll: false,
-      });
+      const href = eventsFeedHref(next);
+      if (href !== `${window.location.pathname}${window.location.search}`) {
+        window.history.replaceState(null, "", href);
+      }
+      loadFirstPage(next);
     },
-    [router]
+    [loadFirstPage]
   );
 
   // Category, day-window and the other rail filters are discrete clicks;
@@ -250,6 +317,27 @@ export function EventsBrowser({
     }, 600);
     return () => clearTimeout(t);
   }, [feedFilters, trimmedQuery, isRestoring, writeFiltersToUrl, pathname]);
+
+  // The router can bring back a feed rendered for other filters than its
+  // URL's: the URL was replaced in place after that render. The URL wins.
+  useLayoutEffect(() => {
+    if (window.location.pathname !== "/events") return;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = readEventFeedQuery((key) => params.get(key));
+    if (eventFeedQueriesEqual(fromUrl, initialFilters)) return;
+    lastTrackedQuery.current = fromUrl.query.trim();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address bar is an external input, read once after hydration
+    setCategory(fromUrl.category);
+    setQuery(fromUrl.query);
+    setDayWindow(fromUrl.dayWindow);
+    setFacets({
+      freeFood: fromUrl.freeFood,
+      deadlines: fromUrl.deadlines,
+      hostGroup: fromUrl.hostGroup,
+    });
+    // Mount only: it reconciles the first render with the address bar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const clearFilters = useCallback(() => {
     setCategory("all");
@@ -321,7 +409,7 @@ export function EventsBrowser({
     isCalendarLoading,
     setCalendarCursor,
     feedFilters,
-    pageFilters: initialFilters,
+    pageFilters,
   });
 
   const handleViewChange = useCallback((next: FeedView) => {

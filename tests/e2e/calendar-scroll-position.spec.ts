@@ -96,7 +96,11 @@ test("calendar jump completes the partially loaded boundary day", async ({ page 
   await selectTarget(page, false);
   await expect(page.locator('[data-event-id^="missing-"]')).toHaveCount(20);
   await expect(page.locator("[data-event-id]")).toHaveCount(56);
-  const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem("highlanderhub.eventFeed")!));
+  // The feed's snapshot reaches sessionStorage when the page is hidden.
+  const saved = await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    return JSON.parse(sessionStorage.getItem("highlanderhub.eventFeed")!);
+  });
   // Calendar merges are not sequential API pages; the pagination cursor stays put.
   expect(saved.cursor).toEqual({ sortAt: initial[23].sortAt, id: initial[23].id });
 });

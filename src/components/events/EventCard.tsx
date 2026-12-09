@@ -79,6 +79,12 @@ function LocationIcon({ online }: { online: boolean }) {
  * What both feed shapes do on open: hand the event to the detail view,
  * remember where the reader was in the feed, and prefetch on intent. Also
  * starts the flyer once the card comes near (see useNearViewport).
+ *
+ * Cards never prefetch on entering the viewport: each is a dynamic route, so
+ * that was one server render per card scrolled past. Hover, focus and touch
+ * still fetch the overlay's loading shell ahead of the click, which is what
+ * lets the handed-off event paint at once; an unprefetched dynamic route
+ * paints nothing until the server answers.
  */
 function useEventLink(
   event: CampusEvent,
@@ -126,9 +132,11 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
       href={href}
       // Opens as an overlay (@modal intercepted route); the list keeps its place.
       scroll={false}
+      prefetch={false}
       onClick={onOpen}
       onMouseEnter={prefetch}
       onFocus={prefetch}
+      onTouchStart={prefetch}
       aria-label={eventListLinkLabel(event)}
       data-event-id={event.id}
       className="interactive-focus card-hover group flex w-full min-w-0 gap-4 rounded-2xl border border-ink/10 bg-canvas p-4 shadow-card [contain-intrinsic-height:auto_207px] [content-visibility:auto] hover:border-ink/30 hover:shadow-cardHover sm:gap-5 sm:p-5 sm:[contain-intrinsic-height:auto_202px] lg:rounded-[20px] lg:border-ink/[0.06] lg:py-3.5 lg:pl-[18px] lg:pr-3.5 lg:shadow-none lg:[contain-intrinsic-height:auto_178px] lg:hover:shadow-none"
@@ -231,9 +239,11 @@ function EventCompactRowComponent({ event, loadedCount }: EventCardProps) {
       href={href}
       // Opens as an overlay (@modal intercepted route); the list keeps its place.
       scroll={false}
+      prefetch={false}
       onClick={onOpen}
       onMouseEnter={prefetch}
       onFocus={prefetch}
+      onTouchStart={prefetch}
       aria-label={eventListLinkLabel(event)}
       data-event-id={event.id}
       className="interactive-focus grid w-full min-w-0 grid-cols-[40px_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-2.5 pl-2.5 pr-3.5 transition-colors duration-150 [contain-intrinsic-height:auto_84px] [content-visibility:auto] [grid-template-areas:'thumb_time_loc_loc'_'thumb_title_title_title'_'thumb_host_host_tags'] first:rounded-t-[19px] last:rounded-b-[19px] hover:bg-ink/[0.03] focus-visible:!shadow-none focus-visible:!outline-offset-[-3px] lg:grid-cols-[40px_72px_minmax(0,1fr)_auto] lg:gap-x-3.5 lg:gap-y-0 lg:pr-4 lg:[contain-intrinsic-height:auto_70px] lg:[grid-template-areas:'thumb_time_main_aside'] active:bg-ink/[0.06]"

@@ -153,3 +153,30 @@ test("Pacific day-key helpers do calendar math outside the browser timezone", ()
     ],
   });
 });
+
+test("pacificDayKey answers repeat and bulk lookups the same, past its cache bound", async () => {
+  const dates = await importTsModule("src/lib/dates.ts");
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
+  });
+  const start = Date.UTC(2026, 0, 1, 7, 59);
+  // More instants than the cache holds, each asked twice.
+  const instants = Array.from({ length: 5000 }, (_, i) => new Date(start + i * 3_600_000).toISOString());
+  for (const iso of [...instants, ...instants.slice().reverse()]) {
+    assert.equal(dates.pacificDayKey(iso), fmt.format(new Date(iso)), iso);
+  }
+  // A bad timestamp still throws every time; nothing caches a failure.
+  assert.throws(() => dates.pacificDayKey("not a date"), RangeError);
+  assert.throws(() => dates.pacificDayKey("not a date"), RangeError);
+  assert.equal(dates.pacificTodayKey(new Date("2026-03-08T07:59:59.000Z")), "2026-03-07");
+  assert.equal(dates.pacificTodayKey(new Date("2026-03-08T08:00:00.000Z")), "2026-03-08");
+});
+
+test("startOfPacificToday is the latest Pacific midnight", async () => {
+  const dates = await importTsModule("src/lib/dates.ts");
+  const start = dates.startOfPacificToday();
+  const now = Date.now();
+  assert.ok(start.getTime() <= now && now - start.getTime() < 25 * 3_600_000);
+  assert.equal(dates.formatPacificDateTimeInput(start.toISOString()).slice(11), "00:00");
+  assert.equal(dates.pacificDayKey(start.toISOString()), dates.pacificTodayKey());
+});

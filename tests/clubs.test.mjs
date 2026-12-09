@@ -51,3 +51,13 @@ test("handle queries match events even when their display names differ", () => {
   assert.equal(matchesQuery(searchText, normalizeEventQuery(" @ACM_UCR ")), true);
   assert.equal(matchesQuery(searchText, normalizeEventQuery("acm_ucr")), true);
 });
+
+test("the roster's club list is built on first search, not on import", () => {
+  const source = readFileSync(new URL("../src/lib/clubs.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /^const \w+ = getClubs\(\);/m);
+  assert.match(source, /clubs: readonly Club\[\] = allClubs\(\)/);
+  // A passed list is searched as given; the roster's is not consulted.
+  const only = [{ handle: "solo_club", label: "Solo club", category: "club" }];
+  assert.deepEqual(searchClubs("", 8, only), only);
+  assert.equal(searchClubs("acm", 8, only).length, 0);
+});

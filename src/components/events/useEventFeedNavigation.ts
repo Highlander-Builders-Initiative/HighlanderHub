@@ -18,11 +18,7 @@ import {
   startOfPacificMonthKey,
 } from "@/lib/dates";
 import { track } from "@/lib/analytics";
-import {
-  fetchCalendarRange,
-  fetchEventsPage,
-  type EventsApiPage,
-} from "@/lib/events/api";
+import { fetchCalendarRange, fetchEventsPage } from "@/lib/events/api";
 import { calendarJumpEndsAtLoadedBoundary } from "@/lib/events/calendar-feed-pagination";
 import { mergeUniqueEventsInFeedOrder } from "@/lib/events/merge";
 import { SCROLL_SPY_OFFSET_PX } from "@/lib/events/observed-day-key";
@@ -33,17 +29,6 @@ import {
 } from "./events-filters";
 import { useInfiniteEventFeedLoader } from "./useInfiniteEventFeedLoader";
 import { useObservedDayKey } from "./useObservedDayKey";
-
-const pageKey = (cursor: EventFeedCursor | null, filters: EventFeedQuery) =>
-  JSON.stringify([
-    cursor,
-    filters.category,
-    filters.dayWindow,
-    filters.query,
-    filters.freeFood,
-    filters.deadlines,
-    filters.hostGroup,
-  ]);
 
 type UseEventFeedNavigationArgs = {
   active: boolean;
@@ -312,22 +297,10 @@ export function useEventFeedNavigation({
   }, [pageFilters]);
   const filtersReady = eventFeedQueriesEqual(feedFilters, pageFilters);
 
-  // The next page is fetched as soon as the current one lands, so reaching
-  // the end appends it without waiting on the network. It is used only for
-  // the cursor and query it was fetched with.
-  const prefetchedPageRef = useRef<{
-    key: string;
-    page: Promise<EventsApiPage>;
-  } | null>(null);
-  useEffect(() => {
-    if (!active || isRestoring || !hasMore || !filtersReady) return;
-    const key = pageKey(cursor, pageFilters);
-    if (prefetchedPageRef.current?.key === key) return;
-    const page = fetchEventsPage(cursor, undefined, pageFilters);
-    page.catch(() => {}); // loadMore fetches again
-    prefetchedPageRef.current = { key, page };
-  }, [active, isRestoring, hasMore, filtersReady, cursor, pageFilters]);
-
+  // No page is fetched ahead of the loader: it already asks for the next page
+  // while the feed's end is still a screen and a half away (see
+  // useInfiniteEventFeedLoader), and a page fetched on every landing was
+  // wasted for each reader who stopped there.
   const loadMore = useCallback(async () => {
     if (!active || isRestoring || isLoadingMore || !hasMore || !filtersReady) {
       return;
@@ -343,13 +316,8 @@ export function useEventFeedNavigation({
     setLoadError("");
 
     const requested = pageFilters;
-    const prefetched = prefetchedPageRef.current;
-    prefetchedPageRef.current = null;
     try {
-      const fetchPage = () => fetchEventsPage(cursor, undefined, requested);
-      const page = await (prefetched?.key === pageKey(cursor, requested)
-        ? prefetched.page.catch(fetchPage)
-        : fetchPage());
+      const page = await fetchEventsPage(cursor, undefined, requested);
       if (!eventFeedQueriesEqual(pageFiltersRef.current, requested)) return;
       const anchorEl = dayHeaderRefs.current.get(observedDayKey);
       if (anchorEl) {

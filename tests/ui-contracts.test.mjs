@@ -24,11 +24,16 @@ test("event browser paginates the list instead of rendering every event at once"
   assert.match(loader, /scheduleRetry/);
   assert.match(loader, /setTimeout/);
   assert.match(loader, /isWithinLoadMargin/);
-  // Pages land, and flyers start, screens ahead of the reader; the next page
-  // is already fetched by the time it is appended.
+  // Pages land, and flyers start, ahead of the reader. No page is fetched
+  // before the loader asks for it, and a reader who never scrolls past a
+  // short first page costs no second one.
   assert.match(loader, /FEED_LOOKAHEAD_VIEWPORTS/);
+  assert.match(loader, /readerHasScrolled\(\)/);
   assert.match(read("src/components/events/EventCard.tsx"), /loading=\{flyerLoading\}/);
-  assert.match(navigation, /prefetchedPageRef/);
+  assert.doesNotMatch(navigation, /prefetchedPageRef/);
+  const lookahead = read("src/components/events/useNearViewport.ts");
+  assert.match(lookahead, /export const FEED_LOOKAHEAD_VIEWPORTS = 1\.5;/);
+  assert.match(lookahead, /export const FLYER_LOOKAHEAD_VIEWPORTS = 2;/);
   const observedDayHook = read("src/components/events/useObservedDayKey.ts");
   assert.match(observedDayHook, /addEventListener\("scroll"/);
   assert.doesNotMatch(observedDayHook, /IntersectionObserver/);
@@ -184,6 +189,12 @@ test("event detail loading renders handed-off events inside the card layout", ()
 
   // Opened from a list card: the card's event renders the real view at once.
   assert.match(card, /stashEventForDetail\(event\)/);
+  // That needs the overlay's loading shell before the click. Cards fetch it
+  // on intent, never on entering the viewport (one server render per card).
+  assert.equal((card.match(/prefetch=\{false\}/g) ?? []).length, 2);
+  for (const handler of ["onMouseEnter", "onFocus", "onTouchStart"]) {
+    assert.equal((card.match(new RegExp(`${handler}=\\{prefetch\\}`, "g")) ?? []).length, 2);
+  }
   assert.match(loading, /peekEventForDetail/);
   assert.match(loading, /<EventDetailView event=\{handedOff\} variant="modal" \/>/);
   assert.match(page, /<EventDetailView event=\{event\} variant="modal" \/>/);
@@ -259,16 +270,22 @@ test("/events and direct event loads paint whole, with no streamed skeleton", ()
   assert.equal(existsSync(sourceFile("src/app/@modal/(.)events/[id]/loading.tsx")), true);
 });
 
-test("in-app links to /events open it the way Luma does: prefetched, else its skeleton at once", () => {
+test("in-app links to /events open it the way Luma does: prefetched on intent, else its skeleton at once", () => {
   const link = read("src/components/events/EventsFeedLink.tsx");
   const overlay = read("src/components/events/EventsNavSkeleton.tsx");
   const css = read("src/app/globals.css");
   const skeleton = read("src/components/events/EventsBrowserSkeleton.tsx");
   const browser = read("src/components/events/EventsBrowser.tsx");
 
-  // The bare feed is prefetched in full from anywhere but the feed itself, so
-  // a click usually lands at once without a skeleton.
-  assert.match(link, /prefetch=\{!onFeed && href === "\/events" \? true : undefined\}/);
+  // The bare feed is prefetched in full from anywhere but the feed itself
+  // once the reader shows intent, so a click usually lands at once without a
+  // skeleton. Never on page load: the feed is a dynamic server render.
+  assert.match(link, /prefetch=\{false\}/);
+  assert.match(link, /const prefetchOnIntent = !onFeed && href === "\/events";/);
+  assert.match(link, /router\.prefetch\(href, \{ kind: "full" \}\)/);
+  for (const handler of ["onMouseEnter", "onFocus", "onTouchStart"]) {
+    assert.match(link, new RegExp(`${handler}=\\{`));
+  }
 
   // Otherwise the link's pending status holds the feed's skeleton up, and it
   // lifts in the same commit as the page (a layout effect, not a timer).

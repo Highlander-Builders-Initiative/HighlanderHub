@@ -123,7 +123,7 @@ for (const mode of ["", " after refresh", " after viewport resize"]) {
     await expect.poll(async () => Math.abs((await link.boundingBox())!.y - saved.eventTop)).toBeLessThanOrEqual(8);
     await page.locator('[data-event-id]').last().scrollIntoViewIfNeeded();
     await expect.poll(() => cursors).toContain(events[31].id);
-    // The next page is prefetched, so a lost cursor would show up as another one.
+    // Every page request carries the restored cursor; a lost one would show up as another.
     expect(cursors.every((cursor) => cursor === events[31].id)).toBe(true);
   });
 }

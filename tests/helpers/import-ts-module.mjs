@@ -63,7 +63,7 @@ function compileTsModule(sourceUrl) {
       target: ts.ScriptTarget.ES2020,
       module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.Bundler,
-      jsx: ts.JsxEmit.Preserve,
+      jsx: ts.JsxEmit.ReactJSX,
       isolatedModules: true,
     },
     fileName: sourcePath,
