@@ -17,7 +17,10 @@ const events = await importTsModule('src/lib/events/index.ts');
 const calendarRoute = await importTsModule('src/app/api/events/calendar/route.ts');
 const eventsRoute = await importTsModule('src/app/api/events/route.ts');
 const eventsApi = await importTsModule('src/lib/events/api.ts');
+const icsRoute = await importTsModule('src/app/events/[id]/event.ics/route.ts');
+const { PUBLIC_EVENT_COLUMNS } = await importTsModule('src/lib/events/map-event-row.ts');
 hook.deregister();
+const PUBLIC_SELECT = PUBLIC_EVENT_COLUMNS.join(',');
 
 const source = Array.from({ length: 1101 }, (_, i) => ({
   id: `ig_${String(i).padStart(4, '0')}`, title: i === 1100 ? 'Boundary Match' : `Event ${i}`,
@@ -42,6 +45,11 @@ function installApi(t, cap = 1000) {
         status: 200, headers: { 'Content-Type': 'application/json', 'Content-Range': `0-0/${source.length}` },
       });
     }
+    // Detail by id: any kind, any date.
+    if (p.get('id')?.startsWith('eq.')) {
+      const found = source.filter(row => `eq.${row.id}` === p.get('id')).slice(0, 1);
+      return new Response(JSON.stringify(found), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     assert.equal(p.get('order'), 'sort_at.asc,id.asc');
     assert.equal(p.get('content_kind'), 'in.(student_event,student_deadline)');
     let rows = source;
@@ -65,7 +73,8 @@ function installApi(t, cap = 1000) {
     const offset = Number(p.get('offset') ?? 0);
     const limit = Math.min(Number(p.get('limit') ?? cap), cap);
     rows = rows.slice(offset, offset + limit);
-    if (p.get('select') !== '*') {
+    assert.notEqual(p.get('select'), '*', 'a public read names its columns');
+    {
       const fields = p.get('select').split(',');
       rows = rows.map(row => Object.fromEntries(fields.map(key => [key, row[key]])));
     }
@@ -75,36 +84,34 @@ function installApi(t, cap = 1000) {
   return requests;
 }
 
-test('search finds a row beyond the response cap and hydrates only its page', async t => {
+test('search finds a row beyond the response cap in the shared upcoming rows', async t => {
   const requests = installApi(t, 1000);
   const page = await events.getEventsPage({ query: 'Boundary Match' });
   assert.deepEqual(page.events.map(row => row.id), ['ig_1100']);
   assert.equal(page.hasMore, false);
-  assert.equal(requests.filter(r => r.params.get('select') === '*').reduce((n, r) => n + r.rows, 0), 1);
-  assert.equal(requests.filter(r => r.params.get('select') !== '*').reduce((n, r) => n + r.rows, 0), 1101);
+  // Batches of 500 after a cursor, each under the Data Cache's 2 MB item
+  // limit, of only the columns the mapper reads.
+  assert.deepEqual(requests.map(r => r.rows), [500, 500, 101]);
+  assert.ok(requests.every(r => r.params.get('select') === PUBLIC_SELECT && r.params.get('limit') === '500'));
 });
 
-test('search pages stay disjoint when a matched row ends before hydration', async t => {
-  const requests = installApi(t);
+test('search pages stay disjoint when a matched row is gone before the next page', async t => {
+  installApi(t);
+  const first = await events.getEventsPage({ query: 'event', limit: 24 });
+  // The next read of the rows no longer has ig_0003, which page one showed.
   const fetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (...args) => {
     const response = await fetch(...args);
     const url = new URL(args[0] instanceof Request ? args[0].url : args[0]);
-    if (!url.searchParams.has('id')) return response;
-    // The cached count source still lists ig_0003; the live read no longer does.
+    if (url.searchParams.get('select') === 'updated_at') return response;
     const rows = (await response.json()).filter(row => row.id !== 'ig_0003');
     return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
   });
-  const first = await events.getEventsPage({ query: 'event', limit: 24 });
   const second = await events.getEventsPage({ query: 'event', after: first.cursor, limit: 24 });
   const firstIds = first.events.map(row => row.id);
   assert.deepEqual(firstIds.filter(id => second.events.some(row => row.id === id)), []);
   assert.deepEqual(first.cursor, { sortAt: '2099-05-25T18:00:00Z', id: 'ig_0023' });
   assert.equal(second.events[0].id, 'ig_0024');
-  // Each page hydrates exactly its own ids, never the next page's first row.
-  const hydrated = requests.filter(r => r.params.has('id')).map(r => r.params.get('id').slice(4, -1).split(','));
-  assert.ok(hydrated.every(ids => ids.length === 24));
-  assert.ok(!hydrated[0].includes('ig_0024'));
 });
 
 test('events that end between page reads do not shift later events out of the feed', async t => {
@@ -139,7 +146,7 @@ test('events that end between page reads do not shift later events out of the fe
   assert.equal(second.events[0].id, 'ev_24');
 });
 
-test('a cached page served after midnight drops the deadlines that closed since it was read', async t => {
+test('rows cached before midnight drop the deadlines that closed since they were read', async t => {
   // What a read at 11 PM Sunday saw; the cache serves it again at 12:05 AM.
   // In feed order: the date-only deadline sorts at its 11:59 PM cutoff.
   const rows = [
@@ -157,8 +164,10 @@ test('a cached page served after midnight drops the deadlines that closed since 
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-09-28T07:05:00Z') });
   const page = await events.getEventsPage({ limit: 24 });
   assert.deepEqual(page.events.map(event => event.id), ['overnight']);
-  // The next page still starts after the last row read, not the last one shown.
-  assert.deepEqual(page.cursor, { sortAt: '2026-09-28T06:59:00Z', id: 'sunday_1159pm' });
+  // The rows are filtered before they are paged, so the cursor is the last
+  // event shown, and nothing follows it.
+  assert.deepEqual(page.cursor, { sortAt: '2026-09-28T04:00:00Z', id: 'overnight' });
+  assert.equal(page.hasMore, false);
 });
 
 test('the events API rejects a cursor it cannot read instead of starting over', async t => {
@@ -205,22 +214,23 @@ test('a calendar range longer than a grid is fetched in contiguous grid-sized re
 });
 
 test('category and date filters precede page ranges, including free food', async t => {
-  const requests = installApi(t);
+  installApi(t);
   const first = await events.getEventsPage({ category: 'hangout', limit: 24 });
   const second = await events.getEventsPage({ category: 'hangout', after: first.cursor, limit: 24 });
   assert.equal(first.events.length, 24);
   assert.equal(first.hasMore, true);
+  assert.ok([...first.events, ...second.events].every(row => row.category === 'hangout'));
   assert.equal(new Set([...first.events, ...second.events].map(row => row.id)).size, 48);
-  assert.equal(requests.reduce((n, r) => n + r.rows, 0), 50);
   const food = await events.getEventsPage({ freeFood: true, dayWindow: 'today', todayKey: '2099-05-25' });
   assert.deepEqual(food.events.map(row => row.id), ['ig_1100']);
-  assert.ok(requests.at(-1).params.getAll('starts_at').length === 2);
+  // The day window counts from the caller's day.
+  const otherDay = await events.getEventsPage({ freeFood: true, dayWindow: 'today', todayKey: '2099-05-26' });
+  assert.deepEqual(otherDay.events, []);
   // Free food narrows a topic rather than replacing it.
   const hangoutFood = await events.getEventsPage({ category: 'hangout', freeFood: true });
   assert.deepEqual(hangoutFood.events.map(row => row.id), ['ig_1100']);
   const deadlines = await events.getEventsPage({ deadlines: true });
   assert.deepEqual(deadlines.events.map(row => row.id), ['ig_1098']);
-  t.diagnostic(`Two category pages: 50 rows, ${requests.slice(0, 2).reduce((n, r) => n + r.bytes, 0)} JSON bytes`);
 });
 
 test('Hosted by pages through the shared source, like search', async t => {
@@ -240,27 +250,47 @@ test('counts and calendars exhaust even a server cap smaller than the batch', as
 
 test('a failed continuation rejects the entire count result', async t => {
   installApi(t, 137);
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
   const fetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (...args) => {
     const url = new URL(args[0]);
-    if (Number(url.searchParams.get('offset')) > 0) {
+    // A batch after the first starts after a cursor.
+    if (url.searchParams.getAll('or').some(value => value.startsWith('(sort_at.gt.'))) {
       return new Response(JSON.stringify({ message: 'offline' }), { status: 500 });
     }
     return fetch(...args);
   });
-  await assert.rejects(events.getEventFilterCountSource(), /Unable to load event filter counts/);
+  await assert.rejects(events.getEventFilterCountSource(), /Unable to load upcoming events/);
 });
 
-test('events-only header requests one exact count without event payloads', async t => {
-  const requests = [];
-  t.mock.method(globalThis, 'fetch', async (input, init) => {
-    const url = new URL(input);
-    requests.push(url);
-    assert.equal(init.method, 'HEAD');
-    assert.equal(url.searchParams.get('select'), 'id');
-    assert.equal(url.searchParams.getAll('starts_at').length, 2);
-    return new Response(null, { headers: { 'content-range': '*/7' } });
-  });
-  assert.equal(await events.getEventsUpcomingThisWeek(), 7);
-  assert.equal(requests.length, 1);
+test('the this-week count is the Week filter over the shared rows, not its own query', async t => {
+  const requests = installApi(t);
+  // 1 AM Pacific on May 25, 2099: every listing is later that day.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2099-05-25T08:00:00Z') });
+  assert.equal(await events.getEventsUpcomingThisWeek(), 1101);
+  assert.ok(requests.every(r => r.params.get('select') === PUBLIC_SELECT));
+  assert.equal(requests.versions.length, 1);
+});
+
+test('feed, calendar and calendar-file responses let the CDN keep them; errors are not kept', async t => {
+  installApi(t);
+  const edge = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+  const feed = await eventsRoute.GET(new Request('https://hub.test/api/events?limit=2'));
+  assert.equal(feed.status, 200);
+  assert.equal(feed.headers.get('cache-control'), edge);
+  const badCursor = await eventsRoute.GET(new Request('https://hub.test/api/events?after=yesterday&afterId=x'));
+  assert.equal(badCursor.status, 400);
+  assert.equal(badCursor.headers.get('cache-control'), 'no-store');
+  const calendar = await calendarRoute.GET(new Request('https://hub.test/api/events/calendar?start=2099-05-01&end=2099-05-31'));
+  assert.equal(calendar.headers.get('cache-control'), edge);
+
+  const ics = (id) => icsRoute.GET(new Request(`https://hub.test/events/${id}/event.ics`), { params: Promise.resolve({ id }) });
+  const found = await ics('ig_0001');
+  assert.equal(found.status, 200);
+  assert.equal(found.headers.get('cache-control'), edge);
+  assert.match(found.headers.get('content-type'), /^text\/calendar/);
+  const missing = await ics('made-up');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('cache-control'), 'no-store');
 });

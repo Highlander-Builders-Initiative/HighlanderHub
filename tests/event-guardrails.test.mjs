@@ -109,7 +109,10 @@ test("event detail lookup is request-level cached", () => {
   const source = read("src/lib/events/index.ts");
 
   assert.match(source, /import \{ cache \} from "react"/);
-  assert.match(source, /const getEventByIdUncached = cache\(/);
+  // React's cache outside the Data Cache: generateMetadata and the page share
+  // one Data Cache read. Inside it, each still read the Data Cache.
+  assert.match(source, /export const getEventById = cache\(\s*cachePublicRead\(getEventByIdUncached, \["event-by-id"\]\)\s*\)/);
+  assert.match(source, /export const getUpcomingEvents = cache\(/);
 });
 
 test("public event reads are Data-Cached and busted on admin writes", () => {
@@ -125,18 +128,21 @@ test("public event reads are Data-Cached and busted on admin writes", () => {
   assert.match(data, /options: typeof eventsCacheOptions = eventsCacheOptions/);
   assert.match(data, /unstable_cache\(operation, keyParts, options\)/);
   assert.match(data, /e2eFixturesEnabled\(\) \? operation\(\.\.\.args\) : cached\(\.\.\.args\)/);
+  // Every list the public sees is one dataset, read under its version.
+  assert.match(data, /const getUpcomingEventsVersion = cachePublicRead\(/);
+  assert.match(
+    data,
+    /cachePublicRead\(\s*getUpcomingEventsBatchUncached,\s*\["upcoming-events", version\],\s*calendarRowsCacheOptions\s*\)/
+  );
   for (const name of [
     "getEventsUpcomingThisWeek",
     "getEventsPage",
     "getEventFilterCountSource",
     "getSitemapEvents",
-    "getEventById",
   ]) {
-    assert.match(
-      data,
-      new RegExp(`export const ${name} = cachePublicRead\\(`),
-      `${name} must read through the Data Cache`
-    );
+    const body = new RegExp(`export async function ${name}\\([\\s\\S]*?\\n\\}\\n`).exec(data)?.[0] ?? "";
+    assert.match(body, /getUpcomingEvents\(\)/, `${name} must read the versioned upcoming events`);
+    assert.doesNotMatch(body, /supabase|publicEvents\(/, `${name} must not query Supabase itself`);
   }
   // The month grid is cached under its range's version, so Supabase sends the
   // rows again only when an event in the range changes.

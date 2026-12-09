@@ -1,5 +1,9 @@
 import { getEventById } from "@/lib/events";
 import { buildIcsContent } from "@/lib/events/actions";
+import {
+  EVENTS_CACHE_CONTROL,
+  NO_STORE_CACHE_CONTROL,
+} from "@/lib/events/cache-control";
 
 export const dynamic = "force-dynamic";
 
@@ -20,13 +24,17 @@ export async function GET(
   const { id } = await params;
   const event = await getEventById(id);
   if (!event) {
-    return new Response("Event not found", { status: 404 });
+    return new Response("Event not found", {
+      status: 404,
+      headers: { "Cache-Control": NO_STORE_CACHE_CONTROL },
+    });
   }
 
   return new Response(buildIcsContent(event), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="${slugify(event.title)}.ics"`,
+      "Cache-Control": EVENTS_CACHE_CONTROL,
     },
   });
 }

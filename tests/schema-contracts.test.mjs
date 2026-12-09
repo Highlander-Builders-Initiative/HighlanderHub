@@ -40,9 +40,12 @@ test("events.ts reads rows through generated EventRow type", () => {
   // Stored rows are the generated upsert shape plus columns the database derives.
   assert.match(mapper, /from "@\/lib\/supabase-rows"/);
   assert.match(mapper, /export type StoredEventRow = EventRow & \{/);
-  assert.match(eventsTs, /StoredEventRow/);
-  assert.match(eventsTs, /overrideTypes<StoredEventRow\[\], \{ merge: false \}>/);
-  assert.match(eventsTs, /EventFilterCountRow/);
+  // A public read selects only the columns the mapper reads, typed from them.
+  assert.match(mapper, /export type PublicEventRow = Pick<\s*StoredEventRow,\s*\(typeof PUBLIC_EVENT_COLUMNS\)\[number\]/);
+  assert.match(mapper, /export function eventRowToCampusEvent\(r: PublicEventRow\)/);
+  assert.match(eventsTs, /const PUBLIC_EVENT_SELECT = PUBLIC_EVENT_COLUMNS\.join\(","\)/);
+  assert.match(eventsTs, /overrideTypes<PublicEventRow\[\], \{ merge: false \}>/);
+  assert.doesNotMatch(eventsTs, /\.select\("\*"\)/);
   assert.doesNotMatch(eventsTs, /interface EventRow/);
   assert.doesNotMatch(eventsTs, /as EventRow/);
 });

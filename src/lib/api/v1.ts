@@ -1,6 +1,10 @@
 import { EVENT_CATEGORIES, type CampusEvent, type EventCategory } from "@/types/event";
 import type { EventFeedCursor } from "@/types/events-feed";
 import { formatAllDay, pacificDayKey, parsePacificDateTimeInput } from "@/lib/dates";
+import {
+  EVENTS_CACHE_CONTROL,
+  NO_STORE_CACHE_CONTROL,
+} from "@/lib/events/cache-control";
 import { isDeadlineKind } from "@/lib/events/content-kind";
 import { storedFlyerPath } from "@/lib/events/flyer-hosts";
 import { absoluteUrl } from "@/lib/seo";
@@ -65,11 +69,7 @@ export class ApiError extends Error {
   }
 }
 
-// How long the CDN and a browser may reuse a response. The data behind it is
-// re-checked every five minutes at most (EVENTS_CACHE_TTL_SECONDS), so a
-// shorter time here would buy freshness the API does not have.
-const EVENTS_CACHE_CONTROL = "public, max-age=60, s-maxage=300";
-
+/** CDN-cached for five minutes; see EVENTS_CACHE_CONTROL. */
 export function apiJson(body: unknown): Response {
   return Response.json(body, {
     headers: { "Cache-Control": EVENTS_CACHE_CONTROL },
@@ -79,7 +79,7 @@ export function apiJson(body: unknown): Response {
 export function apiErrorResponse(status: number, code: string, message: string): Response {
   return Response.json(
     { error: { code, message } },
-    { status, headers: { "Cache-Control": "no-store" } }
+    { status, headers: { "Cache-Control": NO_STORE_CACHE_CONTROL } }
   );
 }
 

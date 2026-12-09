@@ -10,15 +10,14 @@ test("public event reads filter to PUBLIC_CONTENT_KINDS", () => {
   assert.match(data, /from "@\/lib\/events\/content-kind"/);
   assert.match(data, /PUBLIC_CONTENT_KINDS/);
 
-  // Browse, counts, calendar, and the week count all constrain content_kind.
-  // Each public read adds `.in("content_kind", PUBLIC_CONTENT_KINDS)`; there
-  // are six such reads (week count, 2 page branches, filter counts, sitemap,
-  // calendar).
-  const filters = data.match(/\.in\("content_kind", PUBLIC_CONTENT_KINDS\)/g) ?? [];
-  assert.ok(
-    filters.length >= 6,
-    `expected >= 6 content_kind filters, found ${filters.length}`
+  // Browse, counts, calendar, and the week count all constrain content_kind:
+  // every public read starts from publicEvents(), which adds the filter. Only
+  // it and the detail lookup read the events table directly.
+  assert.match(
+    data,
+    /function publicEvents\([^)]*\) \{\s*return supabase\s*\.from\("events"\)\s*\.select\(columns, options\)\s*\.in\("content_kind", PUBLIC_CONTENT_KINDS\);/
   );
+  assert.equal((data.match(/\.from\("events"\)/g) ?? []).length, 2);
 });
 
 test("event detail by id is intentionally not content-kind filtered", () => {

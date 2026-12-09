@@ -9,10 +9,18 @@ import { normalizeHttpUrl } from "@/lib/events/validation";
 import { isPublicContentKind } from "@/lib/events/content-kind";
 import type { CampusEvent } from "@/types/event";
 
-// Rendered per request: the no-store Supabase client (see lib/supabase.ts) bars
-// static prerendering. getEventById reads through the Data Cache (see lib/events)
-// so repeat views skip the round-trip; admin edits bust it via updateTag.
-export const dynamic = "force-dynamic";
+// Rendered on a path's first visit, then served from the cache and rendered
+// again in the background at most every five minutes (ISR). No path is built
+// at deploy, so a build reads no events. Every Supabase read in this route
+// runs inside the Data Cache (see lib/events), where the client's no-store
+// fetch does not make a page dynamic; admin edits bust that via updateTag.
+// Nothing here or in the layouts above may read cookies or headers: that
+// would make the route dynamic again.
+export const revalidate = 300;
+
+export async function generateStaticParams(): Promise<{ id: string }[]> {
+  return [];
+}
 
 function jsonLdHtml(data: Record<string, unknown>): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");

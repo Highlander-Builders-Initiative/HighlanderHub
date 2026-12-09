@@ -1,9 +1,12 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { coerceEventCategory, type CampusEvent } from "@/types/event";
+import type { CampusEvent } from "@/types/event";
 import type { EventFeedCursor, EventFilterCountSource } from "@/types/events-feed";
-import { publicEventHosts } from "@/lib/events/anonymized-hosts";
-import { eventRowToCampusEvent, type StoredEventRow } from "@/lib/events/map-event-row";
+import {
+  PUBLIC_EVENT_COLUMNS,
+  eventRowToCampusEvent,
+  type PublicEventRow,
+} from "@/lib/events/map-event-row";
 import { supabase } from "@/lib/supabase";
 import {
   addPacificDays,
@@ -14,7 +17,6 @@ import {
 import {
   coerceCategoryParam,
   coerceDayWindowParam,
-  dayWindowRange,
   filterEventSource,
   normalizeEventQuery,
   type CategoryValue,
@@ -33,10 +35,11 @@ const DB_RETRY_ATTEMPTS = 2;
 export const EVENTS_PAGE_SIZE = 24;
 const EVENTS_READ_BATCH_SIZE = 500;
 const EVENTS_SITEMAP_LIMIT = 500;
+const PUBLIC_EVENT_SELECT = PUBLIC_EVENT_COLUMNS.join(",");
 
 // Cross-request caching for the public read path. The Supabase client is
 // hardwired to `cache: "no-store"` (see lib/supabase.ts), so route-level
-// `revalidate` alone can't cache these reads — they're wrapped in the Data
+// `revalidate` alone can't cache these reads; they're wrapped in the Data
 // Cache below instead. Admin mutations call `updateTag(EVENTS_CACHE_TAG)`
 // to bust every entry; otherwise the stale window is EVENTS_CACHE_TTL_SECONDS.
 export const EVENTS_CACHE_TAG = "events";
@@ -45,14 +48,13 @@ const eventsCacheOptions = {
   revalidate: EVENTS_CACHE_TTL_SECONDS,
   tags: [EVENTS_CACHE_TAG],
 };
-// The month grid is the largest public read: every column of every event in
-// six weeks, about 1,300 rows in a busy month. Supabase meters what it sends
-// (5 GB a month on the Free plan), and re-reading the grid every five minutes
-// was most of it. The rows change only when the pipeline or an admin writes,
-// so they are cached under the range's version (getCalendarVersionUncached)
-// and read again when that changes. The hour bounds a write the version
-// cannot see.
-const CALENDAR_ROWS_TTL_SECONDS = 3600;
+// The upcoming list and the month grid are the large public reads, and
+// Supabase meters what it sends (5 GB a month on the Free plan). The rows
+// change only when the pipeline or an admin writes, so they are cached under
+// their version (getCalendarVersionUncached) and read again when that
+// changes; an admin write also busts the tag. Eight hours, the pipeline's
+// cadence, bounds a write the version cannot see.
+const CALENDAR_ROWS_TTL_SECONDS = 28800;
 const calendarRowsCacheOptions = {
   revalidate: CALENDAR_ROWS_TTL_SECONDS,
   tags: [EVENTS_CACHE_TAG],
@@ -65,6 +67,7 @@ type EventsPageOptions = Partial<EventFeedFacets> & {
   query?: string;
   category?: CategoryValue;
   dayWindow?: DayWindow;
+  /** The day the day windows count from. The listings are always today's. */
   todayKey?: string;
 };
 
@@ -72,25 +75,6 @@ type CalendarEventsOptions = {
   startDayKey: string;
   endDayKey: string;
 };
-
-type EventFilterCountRow = Pick<
-  StoredEventRow,
-  | "id"
-  | "title"
-  | "description"
-  | "starts_at"
-  | "sort_at"
-  | "location"
-  | "host"
-  | "host_handle"
-  | "hosts"
-  | "category"
-  | "content_kind"
-  | "tags"
-  | "has_free_food"
->;
-
-type EventSitemapRow = Pick<StoredEventRow, "id" | "scraped_at">;
 
 export type EventsPageResult = {
   events: CampusEvent[];
@@ -104,24 +88,22 @@ export type EventSitemapEntry = {
   lastModified: string;
 };
 
-function toEventFilterCountSource(
-  r: EventFilterCountRow
-): EventFilterCountSource {
-  const hosts = publicEventHosts(r);
+/** The fields the filter rail counts with; the client gets nothing more. */
+function toEventFilterCountSource(event: CampusEvent): EventFilterCountSource {
   return {
-    id: r.id,
-    title: r.title,
-    description: r.description,
-    startsAt: r.starts_at,
-    sortAt: r.sort_at,
-    location: r.location,
-    host: hosts.map((entry) => entry.host || entry.hostHandle).join(" & "),
-    hostHandle: hosts[0]?.hostHandle,
-    hosts,
-    category: coerceEventCategory(r.category),
-    contentKind: r.content_kind,
-    tags: r.tags,
-    hasFreeFood: r.has_free_food,
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    startsAt: event.startsAt,
+    sortAt: event.sortAt,
+    location: event.location,
+    host: event.host,
+    hostHandle: event.hostHandle,
+    hosts: event.hosts,
+    category: event.category,
+    contentKind: event.contentKind,
+    tags: event.tags,
+    hasFreeFood: event.hasFreeFood,
   };
 }
 
@@ -201,6 +183,17 @@ export function activeEventFilter(nowIso: string): string {
   return `ends_at.gte.${nowIso},and(ends_at.is.null,starts_at.gte.${nowIso})`;
 }
 
+/**
+ * Every public read starts here, so none can reach a fundraiser or another
+ * kind browse never shows. Only getEventById reads `events` directly.
+ */
+function publicEvents(columns: string, options?: { count: "exact" }) {
+  return supabase
+    .from("events")
+    .select(columns, options)
+    .in("content_kind", PUBLIC_CONTENT_KINDS);
+}
+
 function reportDbFailure(
   operation: string,
   error: unknown,
@@ -248,178 +241,6 @@ async function withDbRetry<T extends { error: unknown }>(
   reportDbFailure(operation, lastError, context);
 }
 
-/**
- * `refresh` runs on every cached result, however old: past its TTL an entry is
- * still served once (stale-while-revalidate) while it refills, and a rarely
- * read key can be hours old by then.
- *
- * `keyArgs` fills in defaults that must be part of the cache key, such as
- * today's Pacific date for day-relative reads. A default computed inside
- * `operation` is invisible to the key, so yesterday's entry would be reused.
- */
-function cachePublicRead<Args extends unknown[], Result>(
-  operation: (...args: Args) => Promise<Result>,
-  keyParts: string[],
-  refresh: (result: Result) => Result = (result) => result,
-  keyArgs: (...args: Args) => Args = (...args) => args,
-  options: typeof eventsCacheOptions = eventsCacheOptions
-): (...args: Args) => Promise<Result> {
-  const cached = unstable_cache(operation, keyParts, options);
-  return (...callerArgs: Args) => {
-    const args = keyArgs(...callerArgs);
-    return e2eFixturesEnabled() ? operation(...args) : cached(...args).then(refresh);
-  };
-}
-
-/**
- * activeEventFilter, re-applied at read time: a cached page was filtered
- * against the clock when it was read, so it can still hold events that have
- * ended since, such as a deadline that closed at midnight. The cursor stays
- * the page's own, so the next page starts where the read left off.
- */
-function dropEndedEvents(page: EventsPageResult): EventsPageResult {
-  const events = withoutEnded(page.events);
-  return events.length === page.events.length ? page : { ...page, events };
-}
-
-function withoutEnded(events: CampusEvent[]): CampusEvent[] {
-  const now = Date.now();
-  return events.filter(
-    (event) => Date.parse(event.endsAt ?? event.startsAt) >= now
-  );
-}
-
-async function getEventsUpcomingThisWeekUncached(
-  todayKey: string = pacificTodayKey()
-): Promise<number> {
-  return withE2eFixture(
-    () => E2E_PUBLIC_FIXTURE_EVENTS.length,
-    async () => {
-      const nowIso = new Date().toISOString();
-      // "This week" counts exactly what the feed's Week filter shows (today
-      // through Saturday), so the number matches the list it links to.
-      const week = dayWindowRange("week", todayKey)!;
-      const weekStartIso = parsePacificDateTimeInput(`${week.start}T00:00`);
-      const weekEndIso = parsePacificDateTimeInput(
-        `${addPacificDays(week.end, 1)}T00:00`
-      );
-      if (!weekStartIso || !weekEndIso) {
-        throw new Error("Unable to load event counts. Invalid week range.");
-      }
-
-      const result = await withDbRetry("this-week event count", () =>
-        supabase
-          .from("events")
-          .select("id", { count: "exact", head: true })
-          .in("content_kind", PUBLIC_CONTENT_KINDS)
-          .gte("starts_at", weekStartIso)
-          .lt("starts_at", weekEndIso)
-          .or(activeEventFilter(nowIso))
-      );
-      return result.count ?? 0;
-    }
-  );
-}
-
-/**
- * Reads visible events from Supabase in feed order: by `sort_at` (when each
- * starts or, for a deadline, is due), then id.
- * Events stay visible until their `ends_at` time; if they have no end time,
- * they fall back to `starts_at` so one-off posts still disappear.
- */
-async function getEventsPageUncached({
-  limit = EVENTS_PAGE_SIZE,
-  after = null,
-  query = "",
-  category = "all",
-  dayWindow = "all",
-  freeFood = false,
-  deadlines = false,
-  hostGroup = "all",
-  todayKey = pacificTodayKey(),
-}: EventsPageOptions = {}): Promise<EventsPageResult> {
-  const pageSize = Math.max(1, Math.min(limit, 60));
-  const normalizedQuery = normalizeEventQuery(query);
-  const filters = {
-    category: coerceCategoryParam(category),
-    dayWindow: coerceDayWindowParam(dayWindow),
-    freeFood,
-    deadlines,
-    hostGroup: coerceHostGroupParam(hostGroup),
-    todayKey,
-    normalizedQuery,
-  };
-  const hasFilters = hasEventPageFilters({ query, ...filters });
-
-  return withE2eFixture(
-    () => {
-      const source = hasFilters
-        ? filterEventSource(E2E_PUBLIC_FIXTURE_EVENTS, filters)
-        : E2E_PUBLIC_FIXTURE_EVENTS;
-      return paginateEvents(source, pageSize, after);
-    },
-    async () => {
-      const nowIso = new Date().toISOString();
-
-      // Search and Hosted by use the same sanitized public-host semantics as
-      // the browser (every host of a merged listing counts). Share a complete,
-      // narrow source across pages; hydrate only this page.
-      if (normalizedQuery || filters.hostGroup !== "all") {
-        const matches = filterEventSource(await getEventFilterCountSource(), filters);
-        const from = indexAfter(matches, after);
-        const slice = matches.slice(from, from + pageSize);
-        if (!slice.length) return { events: [], hasMore: false, cursor: after };
-        const ids = slice.map((event) => event.id);
-        const rows = await readEventRows("filtered events", (offset, end) =>
-          supabase.from("events").select("*")
-            .in("content_kind", PUBLIC_CONTENT_KINDS)
-            .or(activeEventFilter(nowIso)).in("id", ids)
-            .order("sort_at", { ascending: true }).order("id", { ascending: true })
-            .range(offset, end).overrideTypes<StoredEventRow[], { merge: false }>(), ids.length);
-        return {
-          events: rows.map(eventRowToCampusEvent),
-          hasMore: matches.length > from + pageSize,
-          // The matched slice, not the hydrated rows: an event that ended
-          // since the source was cached must not be requested again.
-          cursor: toCursor(slice.at(-1), after),
-        };
-      }
-
-      const range = dayWindowRange(filters.dayWindow, todayKey);
-      const rows = await readEventRows("events", (offset, end) => {
-        let request = supabase.from("events").select("*")
-          .in("content_kind", PUBLIC_CONTENT_KINDS).or(activeEventFilter(nowIso));
-        if (filters.category !== "all") request = request.eq("category", filters.category);
-        if (filters.freeFood) request = request.eq("has_free_food", true);
-        if (filters.deadlines) request = request.eq("content_kind", "student_deadline");
-        if (range) {
-          request = request.gte("starts_at", parsePacificDateTimeInput(`${range.start}T00:00`)!)
-            .lt("starts_at", parsePacificDateTimeInput(`${addPacificDays(range.end, 1)}T00:00`)!);
-        }
-        if (after) request = request.or(afterCursorFilter(after));
-        return request.order("sort_at", { ascending: true })
-          .order("id", { ascending: true }).range(offset, end)
-          .overrideTypes<StoredEventRow[], { merge: false }>();
-      }, pageSize + 1);
-
-      const events = rows.slice(0, pageSize).map(eventRowToCampusEvent);
-
-      return {
-        events,
-        hasMore: rows.length > pageSize,
-        cursor: toCursor(events.at(-1), after),
-      };
-    }
-  );
-}
-
-export async function getEvents(
-  options?: EventsPageOptions
-): Promise<CampusEvent[]> {
-  const page = await getEventsPage(options);
-  return page.events;
-}
-
 async function readEventRows<T>(
   operation: string,
   query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
@@ -435,58 +256,30 @@ async function readEventRows<T>(
   return rows;
 }
 
-async function getEventFilterCountSourceUncached(): Promise<
-  EventFilterCountSource[]
-> {
-  return withE2eFixture(
-    () => E2E_PUBLIC_FIXTURE_EVENTS,
-    async () => {
-      const nowIso = new Date().toISOString();
-
-      const rows = await readEventRows("event filter counts", (from, to) =>
-        supabase
-          .from("events")
-          .select("id,title,description,starts_at,sort_at,location,host,host_handle,hosts,category,content_kind,tags,has_free_food")
-          .in("content_kind", PUBLIC_CONTENT_KINDS)
-          .or(activeEventFilter(nowIso))
-          .order("sort_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-          .overrideTypes<EventFilterCountRow[], { merge: false }>()
-      );
-
-      return rows.map(toEventFilterCountSource);
-    }
-  );
+/**
+ * A read through the Data Cache, keyed by `keyParts` and the call's arguments.
+ * A day-relative read takes the day as an argument, so it is part of the key:
+ * a default computed inside `operation` would reuse yesterday's entry.
+ */
+function cachePublicRead<Args extends unknown[], Result>(
+  operation: (...args: Args) => Promise<Result>,
+  keyParts: string[],
+  options: typeof eventsCacheOptions = eventsCacheOptions
+): (...args: Args) => Promise<Result> {
+  const cached = unstable_cache(operation, keyParts, options);
+  return (...args: Args) =>
+    e2eFixturesEnabled() ? operation(...args) : cached(...args);
 }
 
-async function getSitemapEventsUncached(): Promise<EventSitemapEntry[]> {
-  return withE2eFixture(
-    () =>
-      E2E_PUBLIC_FIXTURE_EVENTS.map((event) => ({
-        id: event.id,
-        lastModified: event.scrapedAt,
-      })),
-    async () => {
-      const nowIso = new Date().toISOString();
-
-      const { data } = await withDbRetry("sitemap events", () =>
-        supabase
-          .from("events")
-          .select("id,starts_at,scraped_at")
-          .in("content_kind", PUBLIC_CONTENT_KINDS)
-          .or(activeEventFilter(nowIso))
-          .order("sort_at", { ascending: true })
-          .order("id", { ascending: true })
-          .limit(EVENTS_SITEMAP_LIMIT)
-          .overrideTypes<EventSitemapRow[], { merge: false }>()
-      );
-
-      return (data ?? []).map((event) => ({
-        id: event.id,
-        lastModified: event.scraped_at,
-      }));
-    }
+/**
+ * activeEventFilter, applied at read time: the cached rows were filtered
+ * against Pacific midnight, so they still hold the listings that have ended
+ * since, such as a deadline that closed at noon.
+ */
+function withoutEnded(events: CampusEvent[]): CampusEvent[] {
+  const now = Date.now();
+  return events.filter(
+    (event) => Date.parse(event.endsAt ?? event.startsAt) >= now
   );
 }
 
@@ -505,10 +298,7 @@ function upcomingSinceIso(todayKey: string): string {
 async function getUpcomingEventsVersionUncached(todayKey: string): Promise<string> {
   const sinceIso = upcomingSinceIso(todayKey);
   const { data, count } = await withDbRetry("upcoming events version", () =>
-    supabase
-      .from("events")
-      .select("updated_at", { count: "exact" })
-      .in("content_kind", PUBLIC_CONTENT_KINDS)
+    publicEvents("updated_at", { count: "exact" })
       .or(activeEventFilter(sinceIso))
       .order("updated_at", { ascending: false })
       .limit(1)
@@ -529,20 +319,160 @@ async function getUpcomingEventsBatchUncached(
 ): Promise<CampusEvent[]> {
   const sinceIso = upcomingSinceIso(todayKey);
   const { data } = await withDbRetry("upcoming events", () => {
-    let request = supabase
-      .from("events")
-      .select("*")
-      .in("content_kind", PUBLIC_CONTENT_KINDS)
-      .or(activeEventFilter(sinceIso));
+    let request = publicEvents(PUBLIC_EVENT_SELECT).or(activeEventFilter(sinceIso));
     if (after) request = request.or(afterCursorFilter(after));
     return request
       .order("sort_at", { ascending: true })
       .order("id", { ascending: true })
       .limit(EVENTS_READ_BATCH_SIZE)
-      .overrideTypes<StoredEventRow[], { merge: false }>();
+      .overrideTypes<PublicEventRow[], { merge: false }>();
   });
   return (data ?? []).map(eventRowToCampusEvent);
 }
+
+const getUpcomingEventsVersion = cachePublicRead(
+  getUpcomingEventsVersionUncached,
+  ["upcoming-events-version"]
+);
+
+/**
+ * Every listing that has not ended, in feed order: the one dataset behind the
+ * feed, its filter counts, the week count, the sitemap and the public API.
+ * Each filters and pages it in memory, so however they are asked, Supabase
+ * sends these rows once per change (see getCalendarEvents), and React's cache
+ * reads them once per request however many of them a page calls.
+ */
+export const getUpcomingEvents = cache(async function getUpcomingEvents(): Promise<
+  CampusEvent[]
+> {
+  if (e2eFixturesEnabled()) return E2E_PUBLIC_FIXTURE_EVENTS;
+  const todayKey = pacificTodayKey();
+  const version = await getUpcomingEventsVersion(todayKey);
+  // The version leads with how many rows it counted.
+  const total = Number.parseInt(version, 10) || 0;
+  const readBatch = cachePublicRead(
+    getUpcomingEventsBatchUncached,
+    ["upcoming-events", version],
+    calendarRowsCacheOptions
+  );
+  const events: CampusEvent[] = [];
+  let after: EventFeedCursor | null = null;
+  for (;;) {
+    const batch = await readBatch(todayKey, after);
+    events.push(...batch);
+    // A short batch is the end, unless the version counted rows still
+    // unread: then the server capped it below the batch size.
+    if (!batch.length || (batch.length < EVENTS_READ_BATCH_SIZE && events.length >= total)) {
+      break;
+    }
+    after = toCursor(batch.at(-1), after);
+  }
+  return withoutEnded(events);
+});
+
+/**
+ * One page of the feed, in feed order: by `sort_at` (when each starts or, for
+ * a deadline, is due), then id. Events stay visible until their `ends_at`
+ * time; without one, until `starts_at`, so one-off posts still disappear.
+ * Search and Hosted by use the same sanitized public-host semantics as the
+ * browser (every host of a merged listing counts).
+ */
+export async function getEventsPage({
+  limit = EVENTS_PAGE_SIZE,
+  after = null,
+  query = "",
+  category = "all",
+  dayWindow = "all",
+  freeFood = false,
+  deadlines = false,
+  hostGroup = "all",
+  todayKey = pacificTodayKey(),
+}: EventsPageOptions = {}): Promise<EventsPageResult> {
+  const pageSize = Math.max(1, Math.min(limit, 60));
+  const filters = {
+    category: coerceCategoryParam(category),
+    dayWindow: coerceDayWindowParam(dayWindow),
+    freeFood,
+    deadlines,
+    hostGroup: coerceHostGroupParam(hostGroup),
+    todayKey,
+    normalizedQuery: normalizeEventQuery(query),
+  };
+  const events = await getUpcomingEvents();
+  const source = hasEventPageFilters({ query, ...filters })
+    ? filterEventSource(events, filters)
+    : events;
+  return paginateEvents(source, pageSize, after);
+}
+
+export async function getEvents(
+  options?: EventsPageOptions
+): Promise<CampusEvent[]> {
+  const page = await getEventsPage(options);
+  return page.events;
+}
+
+/** Every upcoming event, narrowed to what the filter rail counts. */
+export async function getEventFilterCountSource(): Promise<EventFilterCountSource[]> {
+  return (await getUpcomingEvents()).map(toEventFilterCountSource);
+}
+
+export async function getEventsUpcomingThisWeek(
+  todayKey: string = pacificTodayKey()
+): Promise<number> {
+  return withE2eFixture(
+    () => E2E_PUBLIC_FIXTURE_EVENTS.length,
+    async () =>
+      // "This week" counts exactly what the feed's Week filter shows (today
+      // through Saturday), so the number matches the list it links to.
+      filterEventSource(await getUpcomingEvents(), {
+        category: "all",
+        dayWindow: "week",
+        todayKey,
+      }).length
+  );
+}
+
+export async function getSitemapEvents(): Promise<EventSitemapEntry[]> {
+  return (await getUpcomingEvents())
+    .slice(0, EVENTS_SITEMAP_LIMIT)
+    .map((event) => ({ id: event.id, lastModified: event.scrapedAt }));
+}
+
+async function getEventByIdUncached(id: string): Promise<CampusEvent | null> {
+  // Detail-by-id is intentionally NOT content-kind filtered: a direct deep
+  // link to any event still resolves (and admins reach all kinds here),
+  // even though fundraiser/other never surface in browse. Nor is it limited
+  // to upcoming events: a past event's link still opens.
+  return withE2eFixture(
+    () => E2E_FIXTURE_EVENTS.find((event) => event.id === id) ?? null,
+    async () => {
+      const { data } = await withDbRetry(
+        "event",
+        () =>
+          supabase
+            .from("events")
+            .select(PUBLIC_EVENT_SELECT)
+            .eq("id", id)
+            .limit(1)
+            .overrideTypes<PublicEventRow[], { merge: false }>(),
+        { id }
+      );
+
+      const row = data?.[0];
+      if (!row) return null;
+      return eventRowToCampusEvent(row);
+    }
+  );
+}
+
+/**
+ * React's cache sits outside the Data Cache, so generateMetadata and the page
+ * of one /events/[id] request share a single Data Cache read.
+ */
+export const getEventById = cache(
+  cachePublicRead(getEventByIdUncached, ["event-by-id"])
+);
 
 function calendarRangeIso({ startDayKey, endDayKey }: CalendarEventsOptions) {
   const startIso = parsePacificDateTimeInput(`${startDayKey}T00:00`);
@@ -571,10 +501,7 @@ async function getCalendarVersionUncached(
     async () => {
       const { startIso, endIso } = calendarRangeIso(range);
       const { data, count } = await withDbRetry("calendar version", () =>
-        supabase
-          .from("events")
-          .select("updated_at", { count: "exact" })
-          .in("content_kind", PUBLIC_CONTENT_KINDS)
+        publicEvents("updated_at", { count: "exact" })
           .gte("starts_at", startIso)
           .lt("starts_at", endIso)
           .order("updated_at", { ascending: false })
@@ -600,16 +527,13 @@ async function getCalendarEventsUncached(
       const { startIso, endIso } = calendarRangeIso(range);
 
       const rows = await readEventRows("calendar events", (from, to) =>
-        supabase
-          .from("events")
-          .select("*")
-          .in("content_kind", PUBLIC_CONTENT_KINDS)
+        publicEvents(PUBLIC_EVENT_SELECT)
           .gte("starts_at", startIso)
           .lt("starts_at", endIso)
           .order("sort_at", { ascending: true })
           .order("id", { ascending: true })
           .range(from, to)
-          .overrideTypes<StoredEventRow[], { merge: false }>()
+          .overrideTypes<PublicEventRow[], { merge: false }>()
       );
 
       return rows.map(eventRowToCampusEvent);
@@ -617,60 +541,6 @@ async function getCalendarEventsUncached(
   );
 }
 
-const getEventByIdUncached = cache(async function getEventById(
-  id: string
-): Promise<CampusEvent | null> {
-  // Detail-by-id is intentionally NOT content-kind filtered: a direct deep
-  // link to any event still resolves (and admins reach all kinds here),
-  // even though fundraiser/other never surface in browse.
-  return withE2eFixture(
-    () => E2E_FIXTURE_EVENTS.find((event) => event.id === id) ?? null,
-    async () => {
-      const { data } = await withDbRetry(
-        "event",
-        () =>
-          supabase
-            .from("events")
-            .select("*")
-            .eq("id", id)
-            .limit(1)
-            .overrideTypes<StoredEventRow[], { merge: false }>(),
-        { id }
-      );
-
-      const row = data?.[0];
-      if (!row) return null;
-      return eventRowToCampusEvent(row);
-    }
-  );
-});
-
-// Data Cache wrappers for the public read path. Each keeps the underlying
-// function's signature (args are folded into the cache key); a successful
-// result is cached for EVENTS_CACHE_TTL_SECONDS and busted by
-// updateTag(EVENTS_CACHE_TAG). Thrown errors are not cached.
-export const getEventsUpcomingThisWeek = cachePublicRead(
-  getEventsUpcomingThisWeekUncached,
-  ["events-upcoming-this-week"],
-  undefined,
-  (todayKey?: string): [todayKey?: string] => [todayKey ?? pacificTodayKey()]
-);
-export const getEventsPage = cachePublicRead(
-  getEventsPageUncached,
-  ["events-page"],
-  dropEndedEvents,
-  (options: EventsPageOptions = {}): [options?: EventsPageOptions] => [
-    { ...options, todayKey: options.todayKey ?? pacificTodayKey() },
-  ]
-);
-export const getEventFilterCountSource = cachePublicRead(
-  getEventFilterCountSourceUncached,
-  ["event-filter-counts"]
-);
-export const getSitemapEvents = cachePublicRead(
-  getSitemapEventsUncached,
-  ["sitemap-events"]
-);
 const getCalendarVersion = cachePublicRead(
   getCalendarVersionUncached,
   ["calendar-version"]
@@ -683,42 +553,6 @@ export async function getCalendarEvents(
   return cachePublicRead(
     getCalendarEventsUncached,
     ["calendar-events", version],
-    undefined,
-    undefined,
     calendarRowsCacheOptions
   )(range);
 }
-const getUpcomingEventsVersion = cachePublicRead(
-  getUpcomingEventsVersionUncached,
-  ["upcoming-events-version"]
-);
-/**
- * Every listing that has not ended, in feed order: what the public API
- * serves. Its callers filter and page in memory, so however the API is
- * queried, Supabase sends these rows once per change (see getCalendarEvents).
- */
-export async function getUpcomingEvents(): Promise<CampusEvent[]> {
-  if (e2eFixturesEnabled()) return E2E_PUBLIC_FIXTURE_EVENTS;
-  const todayKey = pacificTodayKey();
-  const version = await getUpcomingEventsVersion(todayKey);
-  const readBatch = cachePublicRead(
-    getUpcomingEventsBatchUncached,
-    ["upcoming-events", version],
-    undefined,
-    undefined,
-    calendarRowsCacheOptions
-  );
-  const events: CampusEvent[] = [];
-  let after: EventFeedCursor | null = null;
-  for (;;) {
-    const batch = await readBatch(todayKey, after);
-    events.push(...batch);
-    if (batch.length < EVENTS_READ_BATCH_SIZE) break;
-    after = toCursor(batch.at(-1), after);
-  }
-  return withoutEnded(events);
-}
-export const getEventById = cachePublicRead(
-  getEventByIdUncached,
-  ["event-by-id"]
-);

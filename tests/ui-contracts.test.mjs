@@ -50,15 +50,13 @@ test("events page header uses full upcoming event totals", () => {
   const data = read("src/lib/events/index.ts");
 
   assert.match(data, /getEventsUpcomingThisWeek/);
-  assert.match(data, /head: true/);
-  assert.match(data, /count:/);
   assert.match(layout, /getEventsUpcomingThisWeek/);
   assert.match(layout, /summary: \{ upcomingThisWeek \}/);
   // The events header requests only the count it displays.
   assert.match(feedColumn, /summary\.upcomingThisWeek/);
   assert.doesNotMatch(layout, /events\.length/);
   // "This week" counts what the Week filter lists, not a rolling 7 days.
-  assert.match(data, /dayWindowRange\("week", todayKey\)/);
+  assert.match(data, /filterEventSource\(await getUpcomingEvents\(\), \{\s*category: "all",\s*dayWindow: "week",\s*todayKey,/);
   assert.doesNotMatch(data, /inSevenDays/);
 });
 
@@ -254,7 +252,7 @@ test("/events and direct event loads paint whole, with no streamed skeleton", ()
   assert.equal(existsSync(sourceFile("src/app/events/loading.tsx")), false);
   assert.equal(existsSync(sourceFile("src/app/events/[id]/loading.tsx")), false);
   const detailLayout = read("src/app/events/[id]/layout.tsx");
-  assert.match(detailLayout, /<EventsPage searchParams=/);
+  assert.match(detailLayout, /<EventsFeedPage initialFilters=\{DEFAULT_EVENT_FEED_QUERY\} initialView="cards" \/>/);
   assert.doesNotMatch(detailLayout, /Suspense/);
 
   // In-app opens still get an instant overlay (see the @modal loading route).
@@ -490,7 +488,7 @@ test("event detail page exposes RSVP / calendar / share actions", () => {
 test("masthead keeps navigation reachable on mobile", () => {
   const source = read("src/components/layout/Masthead.tsx");
   const siteNav = read("src/lib/site-nav.ts");
-  const eventsPage = read("src/app/events/page.tsx");
+  const eventsPage = read("src/components/events/EventsFeedPage.tsx");
   const eventsBrowser = read("src/components/events/EventsBrowser.tsx");
   const feedColumn = read("src/components/events/EventsFeedColumn.tsx");
   const homePage = read("src/app/page.tsx");
