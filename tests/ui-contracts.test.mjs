@@ -370,6 +370,11 @@ test("loading placeholders shimmer and flyers fade in over them", () => {
   // That retry of a stored flyer goes through our CDN-cached route, never to
   // storage, which answers no-cache and spends Supabase egress on every view.
   assert.match(image, /storedPath \? `\/api\/v1\/flyers\/\$\{storedPath\}` : src/);
+  // If the route fails too, the stored file itself is the last try.
+  assert.match(image, /const storedPath = proxyFailedSrc === src \? null : storedFlyerPath\(src\)/);
+  assert.match(image, /if \(storedPath\) setProxyFailedSrc\(src\);\s*else onError\?\.\(\);/);
+  assert.match(image, /onError=\{handlePlainError\}/);
+  assert.match(image, /else handlePlainError\(\);/);
 });
 
 test("non-flyer optimized images fall back to their original file", () => {

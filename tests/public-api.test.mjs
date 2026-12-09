@@ -154,7 +154,8 @@ test('the list pages through every upcoming event without a gap or a repeat', as
   assert.deepEqual(seen, rows.map(r => r.id));
   const first = await list();
   assert.equal(first.body.events.length, 50);
-  assert.equal(first.headers.get('cache-control'), 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  // About five minutes, as /developers says (at noon the midnight cap is far).
+  assert.equal(first.headers.get('cache-control'), 'public, max-age=60, s-maxage=300');
 });
 
 test('however the list is asked for, Supabase sends the events once per change', async t => {

@@ -48,7 +48,6 @@ export function EventFeedViewToggle({
           if (id) onViewChange(id as FeedView);
         }}
         className="rounded-full bg-ink/[0.06]"
-        transition={{ duration: 0 }}
       >
         {VIEWS.map((v) => {
           const active = view === v.value;

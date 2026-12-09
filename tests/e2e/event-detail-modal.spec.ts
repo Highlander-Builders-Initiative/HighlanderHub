@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_FIXTURE_EVENT } from "../../src/lib/events/fixtures";
-import { waitForEventsBrowserHydration } from "./events-browser-helpers";
+import { categoryFilterButton, waitForEventsBrowserHydration } from "./events-browser-helpers";
 
 const EVENT_NAME = "E2E Test: Highlander Hub Showcase";
 const EVENT_URL = "**/events/e2e-highlander-hub-showcase";
@@ -154,4 +154,57 @@ test("unavailable events keep the card's close controls", async ({ page }) => {
   await expect(dialog.getByRole("heading", { name: "This event is no longer listed." })).toBeVisible();
   await dialog.getByRole("button", { name: "Close event" }).click();
   await expect(page).toHaveURL(/\/events$/);
+});
+
+test("a card opened while a filter's first page is in flight closes onto that filter's rows", async ({ page }) => {
+  await page.goto("/events");
+  await waitForEventsBrowserHydration(page);
+
+  let releaseHangout!: () => void;
+  const hangoutReleased = new Promise<void>((resolve) => {
+    releaseHangout = resolve;
+  });
+  let hangoutReads = 0;
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    // A Hang out list, as JSON or as a server render of the feed.
+    if (/^\/(api\/)?events$/.test(url.pathname) && url.searchParams.get("cat") === "hangout") {
+      hangoutReads += 1;
+    }
+  });
+  await page.route(/\/api\/events\?/, async (route) => {
+    if (new URL(route.request().url()).searchParams.get("cat") === "hangout") await hangoutReleased;
+    await route.continue().catch(() => {});
+  });
+
+  await categoryFilterButton(page, "Hang out").click();
+  await expect(page).toHaveURL(/\/events\?cat=hangout$/);
+  await expect.poll(() => hangoutReads).toBeGreaterThan(0);
+  // The Hang out page is still held: the loaded rows are the unfiltered feed's.
+  // Closing a card puts the feed URL back while the request is in flight.
+  const dialog = await openOverlay(page);
+  await dialog.getByRole("button", { name: "Close event" }).click();
+  await expect(page).toHaveURL(/\/events\?cat=hangout$/);
+  await openOverlay(page);
+  await page.reload();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: EVENT_NAME })).toBeVisible();
+
+  // A snapshot's path, filters and rows must agree.
+  const snapshot = await page.evaluate(() =>
+    JSON.parse(sessionStorage.getItem("highlanderhub.eventFeed") ?? "null")
+  );
+  if (snapshot) {
+    expect(snapshot.path).toBe(snapshot.category === "all" ? "/events" : `/events?cat=${snapshot.category}`);
+    if (snapshot.category !== "all") {
+      for (const event of snapshot.events) expect(event.category).toBe(snapshot.category);
+    }
+  }
+
+  releaseHangout();
+  const before = hangoutReads;
+  await page.getByRole("dialog").getByRole("button", { name: "Close event" }).click();
+  await expect(page).toHaveURL(/\/events\?cat=hangout$/);
+  await expect(page.locator("#event-filter-summary")).toHaveText("1 matching event");
+  // The feed's rows come from a Hang out read, not from the unfiltered ones.
+  await expect.poll(() => hangoutReads - before).toBeGreaterThan(0);
 });

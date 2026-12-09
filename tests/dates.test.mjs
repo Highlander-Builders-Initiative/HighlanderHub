@@ -172,11 +172,17 @@ test("pacificDayKey answers repeat and bulk lookups the same, past its cache bou
   assert.equal(dates.pacificTodayKey(new Date("2026-03-08T08:00:00.000Z")), "2026-03-08");
 });
 
-test("startOfPacificToday is the latest Pacific midnight", async () => {
+test("the next Pacific day starts at midnight, across DST changes too", async () => {
   const dates = await importTsModule("src/lib/dates.ts");
-  const start = dates.startOfPacificToday();
-  const now = Date.now();
-  assert.ok(start.getTime() <= now && now - start.getTime() < 25 * 3_600_000);
-  assert.equal(dates.formatPacificDateTimeInput(start.toISOString()).slice(11), "00:00");
-  assert.equal(dates.pacificDayKey(start.toISOString()), dates.pacificTodayKey());
+  const next = (iso) => dates.startOfNextPacificDay(new Date(iso)).toISOString();
+  assert.equal(next("2026-09-28T19:00:00.000Z"), "2026-09-29T07:00:00.000Z");
+  // Just before midnight, and at it: the next day, never the current one.
+  assert.equal(next("2026-09-29T06:59:59.999Z"), "2026-09-29T07:00:00.000Z");
+  assert.equal(next("2026-09-29T07:00:00.000Z"), "2026-09-30T07:00:00.000Z");
+  // March 8, 2026 springs forward (a 23-hour day): PST midnight, then PDT.
+  assert.equal(next("2026-03-08T08:00:00.000Z"), "2026-03-09T07:00:00.000Z");
+  assert.equal(next("2026-03-08T12:00:00.000Z"), "2026-03-09T07:00:00.000Z");
+  // November 1, 2026 falls back (a 25-hour day).
+  assert.equal(next("2026-11-01T07:00:00.000Z"), "2026-11-02T08:00:00.000Z");
+  assert.equal(next("2026-11-01T10:30:00.000Z"), "2026-11-02T08:00:00.000Z");
 });

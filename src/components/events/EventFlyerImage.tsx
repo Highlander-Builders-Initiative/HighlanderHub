@@ -80,6 +80,9 @@ export function EventFlyerImage({
   const [optimizerFailedSrc, setOptimizerFailedSrc] = useState<string | null>(
     null
   );
+  // Our flyer route can fail too (a 503 while storage is unreachable from
+  // the server); the browser then tries storage itself, once.
+  const [proxyFailedSrc, setProxyFailedSrc] = useState<string | null>(null);
   const previewSrc = useSyncExternalStore(
     subscribe,
     () => loadedFlyers.get(src) ?? null,
@@ -127,9 +130,14 @@ export function EventFlyerImage({
 
   // Storage answers `private, no-cache`, so a raw storage URL is re-sent from
   // Supabase on every view. Our flyer route serves the same bytes with a
-  // year-long CDN cache, so a stored flyer the optimizer refused goes there.
-  const storedPath = storedFlyerPath(src);
+  // year-long CDN cache, so a stored flyer the optimizer refused goes there,
+  // and to storage only if the route fails as well.
+  const storedPath = proxyFailedSrc === src ? null : storedFlyerPath(src);
   const plainSrc = storedPath ? `/api/v1/flyers/${storedPath}` : src;
+  const handlePlainError = () => {
+    if (storedPath) setProxyFailedSrc(src);
+    else onError?.();
+  };
 
   const imgClassName = `${fill ? "absolute inset-0 h-full w-full " : ""}${
     className ?? ""
@@ -151,7 +159,7 @@ export function EventFlyerImage({
       ref={(img) => {
         if (!img?.complete) return;
         if (img.naturalWidth > 0) reportLoad(img);
-        else onError?.();
+        else handlePlainError();
       }}
       src={plainSrc}
       alt={alt}
@@ -162,7 +170,7 @@ export function EventFlyerImage({
       loading={priority ? "eager" : loadingAttr ?? "lazy"}
       decoding="async"
       onLoad={(event) => reportLoad(event.currentTarget)}
-      onError={onError}
+      onError={handlePlainError}
     />
   );
 }

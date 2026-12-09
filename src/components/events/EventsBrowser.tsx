@@ -190,8 +190,15 @@ export function EventsBrowser({
     // The feed stays mounted under intercepted event routes. Only the feed
     // URL owns its snapshot; background updates must not overwrite it.
     if (isRestoring || pathname !== "/events") return;
+    // A restore labels the rows with the snapshot's filters and skips the
+    // request for them, so a snapshot is only taken while the selected
+    // filters are the ones the rows and cursor were loaded for: not while a
+    // newer selection's first page is in flight. Its path is those filters'
+    // URL, which is the address bar once the URL write lands.
+    const selected: EventFeedQuery = { category, query, dayWindow, ...facets };
+    if (!eventFeedQueriesEqual(selected, pageFilters)) return;
     saveEventFeedSnapshot({
-      path: `${window.location.pathname}${window.location.search}`,
+      path: eventsFeedHref(pageFilters),
       scrollY: window.scrollY,
       events: loadedEvents,
       hasMore,
@@ -202,7 +209,7 @@ export function EventsBrowser({
       ...facets,
       loadedCount: loadedEvents.length,
     }, true);
-  }, [loadedEvents, hasMore, cursor, category, query, dayWindow, facets, isRestoring, pathname]);
+  }, [loadedEvents, hasMore, cursor, category, query, dayWindow, facets, pageFilters, isRestoring, pathname]);
 
   const {
     trimmedQuery,

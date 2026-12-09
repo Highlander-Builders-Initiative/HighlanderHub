@@ -22,7 +22,7 @@ function render(props) {
 }
 
 test("the selected item carries the one highlight, with its classes", () => {
-  const html = render({ defaultValue: "compact", className: "rounded-full bg-ink/[0.06]", transition: { duration: 0 } });
+  const html = render({ defaultValue: "compact", className: "rounded-full bg-ink/[0.06]" });
   assert.match(html, /<button data-id="cards" class="relative inline-flex pill" data-checked="false">/);
   assert.match(html, /<button data-id="compact" class="relative inline-flex pill" data-checked="true">/);
   assert.equal(html.match(/class="absolute inset-0 rounded-full bg-ink\/\[0\.06\]"/g)?.length, 1);
@@ -38,11 +38,10 @@ test("a class function tints the highlight for the active item, and none shows w
   assert.doesNotMatch(none, /data-checked="true"/);
 });
 
-test("the feed ships no animation library: the highlight slides with the platform", () => {
+test("the feed ships no animation: the highlight moves at once", () => {
   const source = read("src/components/core/animated-background.tsx");
   assert.doesNotMatch(source, /from "motion/);
-  assert.match(source, /prefers-reduced-motion: reduce/);
-  assert.match(source, /if \(duration <= 0\)/);
+  assert.doesNotMatch(source, /\.animate\(/);
   const feedFiles = readdirSync(new URL("../src/components/events", import.meta.url))
     .filter((file) => /\.tsx?$/.test(file));
   for (const file of feedFiles) {

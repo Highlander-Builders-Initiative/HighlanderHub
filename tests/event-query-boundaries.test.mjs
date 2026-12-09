@@ -273,9 +273,12 @@ test('the this-week count is the Week filter over the shared rows, not its own q
   assert.equal(requests.versions.length, 1);
 });
 
-test('feed, calendar and calendar-file responses let the CDN keep them; errors are not kept', async t => {
+test('feed, calendar and calendar-file responses let the CDN keep them briefly; errors are not kept', async t => {
   installApi(t);
-  const edge = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+  // Noon Pacific: far from midnight, so the policy applies in full. Short,
+  // since an admin edit expires the Data Cache but not the CDN.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2099-05-25T19:00:00Z') });
+  const edge = 'public, max-age=0, s-maxage=60, stale-while-revalidate=60';
   const feed = await eventsRoute.GET(new Request('https://hub.test/api/events?limit=2'));
   assert.equal(feed.status, 200);
   assert.equal(feed.headers.get('cache-control'), edge);
@@ -293,4 +296,38 @@ test('feed, calendar and calendar-file responses let the CDN keep them; errors a
   const missing = await ics('made-up');
   assert.equal(missing.status, 404);
   assert.equal(missing.headers.get('cache-control'), 'no-store');
+});
+
+test('a page resumes strictly after its cursor when the boundary row is gone', () => {
+  const event = (id, sortAt) => ({ id, sortAt });
+  const tied = '2026-05-25T18:00:00Z';
+  const rows = ['a', 'b', 'c', 'd', 'e'].map(id => event(`event-${id}`, tied));
+  rows.push(event('event-f', '2026-05-25T19:00:00Z'));
+  const first = events.paginateEvents(rows, 3, null);
+  assert.deepEqual(first.cursor, { sortAt: tied, id: 'event-c' });
+  // The cursor's own row ends, or is deleted, before the next page.
+  const remaining = rows.filter(row => row.id !== 'event-c');
+  for (const limit of [1, 3]) {
+    const next = events.paginateEvents(remaining, limit, first.cursor);
+    assert.deepEqual(next.events.map(row => row.id), ['event-d', 'event-e', 'event-f'].slice(0, limit));
+    // The cursor only moves forward.
+    assert.ok(next.cursor.id > first.cursor.id);
+  }
+  // Rows microseconds apart keep Postgres's order across a page boundary.
+  const close = [event('event-b', '2026-05-25T18:00:00.000100+00:00'), event('event-a', '2026-05-25T18:00:00.000200+00:00')];
+  assert.deepEqual(events.paginateEvents(close, 1, { sortAt: close[0].sortAt, id: 'event-b' }).events.map(row => row.id), ['event-a']);
+});
+
+test('nothing built from event reads is kept past the next Pacific midnight', async () => {
+  const { eventsCacheControl, SITE_EVENTS_CACHE, PUBLIC_API_CACHE } = await importTsModule('src/lib/events/cache-control.ts');
+  const at = (iso) => new Date(iso);
+  // 11:59:00 PM PDT: a minute left, so a Today read cannot outlive the day.
+  assert.equal(eventsCacheControl(SITE_EVENTS_CACHE, at('2026-09-28T06:59:00Z')), 'public, max-age=0, s-maxage=60');
+  assert.equal(eventsCacheControl(SITE_EVENTS_CACHE, at('2026-09-28T06:58:30Z')), 'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
+  assert.equal(eventsCacheControl(PUBLIC_API_CACHE, at('2026-09-28T06:58:00Z')), 'public, max-age=60, s-maxage=120');
+  assert.equal(eventsCacheControl(PUBLIC_API_CACHE, at('2026-09-28T19:00:00Z')), 'public, max-age=60, s-maxage=300');
+  // 11:58 PM PST on Nov 1, 2026, the night after the clocks fell back: midnight is 08:00Z.
+  assert.equal(eventsCacheControl(PUBLIC_API_CACHE, at('2026-11-02T07:58:00Z')), 'public, max-age=60, s-maxage=120');
+  // 11:58 PM PDT on March 8, 2026, the day the clocks sprang forward: midnight is 07:00Z.
+  assert.equal(eventsCacheControl(PUBLIC_API_CACHE, at('2026-03-09T06:58:00Z')), 'public, max-age=60, s-maxage=120');
 });

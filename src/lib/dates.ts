@@ -283,12 +283,15 @@ export function parsePacificDateTimeInput(value: unknown): string | null {
   return sameParts(pacificParts(instant), target) ? instant.toISOString() : null;
 }
 
-/** The instant that was midnight in Pacific time on the current Pacific date. */
-export function startOfPacificToday(): Date {
-  const now = new Date();
-  const { hour, minute, second } = pacificParts(now);
-  const elapsed = (hour * 60 * 60 + minute * 60 + second) * 1000;
-  return new Date(now.getTime() - elapsed);
+/**
+ * The instant the next Pacific day begins. Read from the calendar, not by
+ * adding a day's milliseconds, so a DST change (a 23- or 25-hour day) moves it.
+ * Midnight always exists in Pacific time: the clocks change at 2 AM.
+ */
+export function startOfNextPacificDay(now = new Date()): Date {
+  return new Date(
+    parsePacificDateTimeInput(`${addPacificDays(pacificTodayKey(now), 1)}T00:00`)!
+  );
 }
 
 export function formatDay(iso: string): string {

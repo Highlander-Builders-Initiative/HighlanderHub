@@ -2,8 +2,9 @@ import { EVENT_CATEGORIES, type CampusEvent, type EventCategory } from "@/types/
 import type { EventFeedCursor } from "@/types/events-feed";
 import { formatAllDay, pacificDayKey, parsePacificDateTimeInput } from "@/lib/dates";
 import {
-  EVENTS_CACHE_CONTROL,
   NO_STORE_CACHE_CONTROL,
+  PUBLIC_API_CACHE,
+  eventsCacheControl,
 } from "@/lib/events/cache-control";
 import { isDeadlineKind } from "@/lib/events/content-kind";
 import { storedFlyerPath } from "@/lib/events/flyer-hosts";
@@ -69,10 +70,10 @@ export class ApiError extends Error {
   }
 }
 
-/** CDN-cached for five minutes; see EVENTS_CACHE_CONTROL. */
+/** CDN-cached for five minutes, as /developers documents; see PUBLIC_API_CACHE. */
 export function apiJson(body: unknown): Response {
   return Response.json(body, {
-    headers: { "Cache-Control": EVENTS_CACHE_CONTROL },
+    headers: { "Cache-Control": eventsCacheControl(PUBLIC_API_CACHE) },
   });
 }
 

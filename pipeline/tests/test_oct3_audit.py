@@ -148,6 +148,46 @@ class FlyerStorageTests(unittest.TestCase):
         original = source.getvalue()
         self.assertEqual(original, extraction._normalize_flyer_image(original))
 
+    def test_oversize_profile_is_dropped_instead_of_shrinking_forever(self):
+        from PIL import Image
+        source = io.BytesIO()
+        Image.new('RGB', (64, 64), 'navy').save(source, 'PNG', icc_profile=b'\1' * 8192)
+        with patch.object(extraction, 'MAX_FLYER_BYTES', 4096):
+            stored = extraction._normalize_flyer_image(source.getvalue())
+            self.assertLessEqual(len(stored), 4096)
+        with Image.open(io.BytesIO(stored)) as decoded:
+            self.assertEqual((64, 64), decoded.size)
+            self.assertIsNone(decoded.info.get('icc_profile'))
+
+    def test_flyer_that_cannot_fit_fails_instead_of_looping(self):
+        from PIL import Image
+        source = io.BytesIO()
+        Image.new('RGB', (64, 64), 'navy').save(source, 'PNG')
+        with patch.object(extraction, 'MAX_FLYER_BYTES', 16):
+            with self.assertRaises(ValueError):
+                extraction._normalize_flyer_image(source.getvalue())
+
+    def test_transparency_is_composited_on_white(self):
+        from PIL import Image
+        source = io.BytesIO()
+        Image.new('RGBA', (32, 32), (255, 0, 0, 0)).save(source, 'PNG')
+        with Image.open(io.BytesIO(extraction._normalize_flyer_image(source.getvalue()))) as decoded:
+            self.assertEqual('RGB', decoded.mode)
+            self.assertTrue(all(channel > 250 for channel in decoded.getpixel((16, 16))))
+
+    def test_profile_is_kept_only_for_rgb_sources(self):
+        from PIL import Image
+        profile = b'\1' * 512
+        for mode, kept in (('RGB', True), ('RGBA', True), ('CMYK', False), ('L', False)):
+            with self.subTest(mode=mode):
+                source = io.BytesIO()
+                image = Image.new(mode, (32, 32))
+                image.save(source, 'TIFF' if mode == 'CMYK' else 'PNG', icc_profile=profile)
+                stored = extraction._normalize_flyer_image(source.getvalue())
+                with Image.open(io.BytesIO(stored)) as decoded:
+                    self.assertEqual('RGB', decoded.mode)
+                    self.assertEqual(profile if kept else None, decoded.info.get('icc_profile'))
+
     def test_unreadable_bytes_fit_or_fail(self):
         self.assertEqual(b'unchanged', extraction._normalize_flyer_image(b'unchanged'))
         with self.assertRaises(OSError):

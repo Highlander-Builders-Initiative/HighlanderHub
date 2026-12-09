@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { EVENTS_PAGE_SIZE, getEventsPage } from "@/lib/events";
 import { readEventFeedQuery } from "@/components/events/events-filters";
 import {
-  EVENTS_CACHE_CONTROL,
   NO_STORE_CACHE_CONTROL,
+  SITE_EVENTS_CACHE,
+  eventsCacheControl,
 } from "@/lib/events/cache-control";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,6 @@ export async function GET(request: Request) {
       hasMore: page.hasMore,
       cursor: page.cursor,
     },
-    { headers: { "Cache-Control": EVENTS_CACHE_CONTROL } }
+    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE) } }
   );
 }

@@ -1,8 +1,9 @@
 import { getEventById } from "@/lib/events";
 import { buildIcsContent } from "@/lib/events/actions";
 import {
-  EVENTS_CACHE_CONTROL,
   NO_STORE_CACHE_CONTROL,
+  SITE_EVENTS_CACHE,
+  eventsCacheControl,
 } from "@/lib/events/cache-control";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function GET(
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="${slugify(event.title)}.ics"`,
-      "Cache-Control": EVENTS_CACHE_CONTROL,
+      "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE),
     },
   });
 }

@@ -25,6 +25,7 @@ import {
 } from "@/components/events/events-filters";
 import { coerceHostGroupParam } from "@/lib/host-groups";
 import { PUBLIC_CONTENT_KINDS } from "@/lib/events/content-kind";
+import { compareFeedOrder } from "@/lib/events/feed-order";
 import {
   E2E_FIXTURE_EVENTS,
   E2E_PUBLIC_FIXTURE_EVENTS,
@@ -140,21 +141,18 @@ function toCursor(
   return event ? { sortAt: event.sortAt, id: event.id } : fallback;
 }
 
-/** Index of the first event after `after` in a list in feed order. */
+/**
+ * Index of the first event strictly after `after` in a list in feed order,
+ * as `(sort_at, id) > cursor` in SQL: a cursor whose own row has ended or
+ * moved still resumes after its place, never before it.
+ */
 function indexAfter(
   events: EventFeedCursor[],
   after: EventFeedCursor | null
 ): number {
   if (!after) return 0;
-  const instant = Date.parse(after.sortAt);
-  const start = events.findIndex((event) => Date.parse(event.sortAt) >= instant);
-  if (start < 0) return events.length;
-  // Resume after the cursor's own row. If it is gone, repeat its instant:
-  // the client drops the events it already has.
-  for (let i = start; i < events.length && Date.parse(events[i].sortAt) === instant; i += 1) {
-    if (events[i].id === after.id) return i + 1;
-  }
-  return start;
+  const index = events.findIndex((event) => compareFeedOrder(event, after) > 0);
+  return index < 0 ? events.length : index;
 }
 
 export function paginateEvents(

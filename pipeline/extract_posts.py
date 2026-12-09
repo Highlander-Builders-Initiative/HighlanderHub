@@ -41,6 +41,7 @@ MAX_FLYER_BYTES = 5 * 1024 * 1024
 # at 3x DPR and a detail view, not for Instagram's originals.
 FLYER_MAX_SIZE = (1280, 1600)
 FLYER_JPEG_QUALITY = 82
+FLYER_MATTE = (255, 255, 255)
 
 # Retain unsupported_media for reading legacy caches, but reopen those skips:
 # carousel length no longer prevents reading every slide.
@@ -198,35 +199,59 @@ def _storage_object_path(record: dict[str, Any], media_key: str) -> str | None:
     return f"instagram/{handle}/posts/{media_id}/{slug}.jpg"
 
 
+def _flatten_flyer(image: Any) -> Any:
+    """RGB pixels for a JPEG: transparency composited onto white, not dropped."""
+    from PIL import Image
+
+    if not image.has_transparency_data:
+        return image.convert("RGB")
+    rgba = image.convert("RGBA")
+    flattened = Image.new("RGB", rgba.size, FLYER_MATTE)
+    flattened.paste(rgba, mask=rgba.getchannel("A"))
+    return flattened
+
+
+def _encode_flyer(flyer: Any, icc_profile: bytes | None) -> bytes:
+    output = io.BytesIO()
+    flyer.save(output, format="JPEG", quality=FLYER_JPEG_QUALITY, optimize=True,
+               progressive=True, icc_profile=icc_profile)
+    return output.getvalue()
+
+
 def _normalize_flyer_image(image: bytes) -> bytes:
     """Re-encode a flyer as a bounded, progressive JPEG without EXIF.
 
     Keeps the original when it is already a JPEG within the bounds and smaller
     than the re-encode. Bytes Pillow cannot read are kept when they fit the
-    bucket; past it they raise, since the upload would be refused anyway.
+    bucket; past it they raise, since the upload would be refused anyway, as
+    does an image that cannot shrink to fit.
     """
     from PIL import Image, ImageOps
 
     try:
         with Image.open(io.BytesIO(image)) as original:
             source_format = original.format
-            icc_profile = original.info.get("icc_profile")
-            flyer = ImageOps.exif_transpose(original).convert("RGB")
+            # The profile describes the source's colour space, so it only
+            # stays true of the RGB pixels when the source was RGB already.
+            icc_profile = (original.info.get("icc_profile")
+                           if original.mode in ("RGB", "RGBA", "RGBX", "RGBa") else None)
+            flyer = _flatten_flyer(ImageOps.exif_transpose(original))
     except (OSError, ValueError, Image.DecompressionBombError):
         if len(image) <= MAX_FLYER_BYTES:
             return image
         raise
     fits = flyer.width <= FLYER_MAX_SIZE[0] and flyer.height <= FLYER_MAX_SIZE[1]
     flyer.thumbnail(FLYER_MAX_SIZE)
-    while True:
-        output = io.BytesIO()
-        # Keep the colour profile (a few KB) so wide-gamut flyers render true.
-        flyer.save(output, format="JPEG", quality=FLYER_JPEG_QUALITY, optimize=True,
-                   progressive=True, icc_profile=icc_profile)
-        encoded = output.getvalue()
-        if len(encoded) <= MAX_FLYER_BYTES:
-            break
+    # Over the limit, give up the profile first, then halve until the size
+    # stops changing: each step makes progress, so the loop ends.
+    while len(encoded := _encode_flyer(flyer, icc_profile)) > MAX_FLYER_BYTES:
+        if icc_profile:
+            icc_profile = None
+            continue
+        size = flyer.size
         flyer.thumbnail((max(1, flyer.width // 2), max(1, flyer.height // 2)))
+        if flyer.size == size:
+            raise ValueError(f"flyer does not fit {MAX_FLYER_BYTES} bytes at {size}")
     if source_format == "JPEG" and fits and len(image) < len(encoded):
         return image
     return encoded

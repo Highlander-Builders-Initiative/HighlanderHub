@@ -35,3 +35,19 @@ test("merged event pages keep a stable order when feed times tie", async () => {
     ["event-a", "event-b", "event-c"]
   );
 });
+
+test("feed order keeps Postgres's microsecond precision", async () => {
+  const { compareFeedOrder } = await importTsModule("src/lib/events/feed-order.ts");
+  // Postgres orders these by time; at millisecond precision they tie and the
+  // id would put "event-a" first.
+  assert.ok(compareFeedOrder(
+    event("event-b", "2026-05-25T18:00:00.000100+00:00"),
+    event("event-a", "2026-05-25T18:00:00.000200+00:00")
+  ) < 0);
+  assert.equal(compareFeedOrder(
+    event("x", "2026-05-25T18:00:00Z"),
+    event("x", "2026-05-25T11:00:00.000000-07:00")
+  ), 0);
+  // Ids tie-break by the database's (ICU) collation, not code units.
+  assert.ok(compareFeedOrder(event("event-a", "2026-05-25T18:00:00Z"), event("Event-B", "2026-05-25T18:00:00Z")) < 0);
+});

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCalendarEvents } from "@/lib/events";
-import { EVENTS_CACHE_CONTROL } from "@/lib/events/cache-control";
+import { SITE_EVENTS_CACHE, eventsCacheControl } from "@/lib/events/cache-control";
 import {
   CALENDAR_GRID_DAYS,
   addPacificDays,
@@ -39,6 +39,6 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     { events, count: events.length },
-    { headers: { "Cache-Control": EVENTS_CACHE_CONTROL } }
+    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE) } }
   );
 }
