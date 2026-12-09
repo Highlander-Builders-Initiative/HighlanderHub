@@ -450,55 +450,40 @@ preserved. The old actor is not cancelled and its unread output is not recovered
 replacement rechecks may incur new charges. Discovery-run access errors need
 separate review; this option only retires the saved recheck run.
 
-## Duplicate decisions (scorer and judge)
+## Duplicate scorer
 
 `reconcile_events.py` merges only corroborated repeats. Every other pair of
-upcoming listings on one day is decided before `plan()`, so none waits for an
-admin:
+upcoming listings on one day goes to `duplicate_scorer.py` before `plan()`:
 
-1. `duplicate_scorer.py` keeps apart, unscored, a pair that cannot be one
-   occasion (`comparable()`: another day or kind, two sessions of one post,
-   different numbers, or `parts_of_one_occasion()`: a role and the event, a
-   club's table and the fair, deadlines for different actions, a whole day
-   and one session of it). It scores the rest with a small logistic model
-   over evidence the rules already compute (start, venue, sign-up link, title
-   words weighted by how few accounts use them, co-host naming, "X at Y"
-   titles, schedule lines). At or above `merge_at` the pair merges; below
-   `dismiss_below` it stays apart.
-2. `duplicate_judge.py` asks the assessment's Gemini model about each pair in
-   between, and about each rescheduling a later post announces, with both
-   listings' titles, hosts, times, venues and captions. A "same" merges this
-   run; a "different" keeps the pair apart. The scheduled workflow opts in
-   with `DUPLICATE_JUDGE=on` (repository variable `DUPLICATE_JUDGE=off`
-   turns it off); one call per pair, at most 60 a run.
-3. Every merge and judged pair is recorded in `event_duplicate_reviews` with
-   `decided_by` `scorer` or `judge` and the reason, so no pair is decided
-   twice. An admin's decision is never overwritten, and an admin's
-   "different" still blocks any merge.
+1. A pair that cannot be one occasion stays apart unscored (`comparable()`:
+   another day or kind, two sessions of one post, different numbers, or
+   `parts_of_one_occasion()`: a role and the event, a club's table and the
+   fair, deadlines for different actions, a whole day and one session of it).
+2. The rest are scored by a small logistic model over evidence the rules
+   already compute (start, venue, sign-up link, title words weighted by how
+   few accounts use them, co-host naming, "X at Y" titles, schedule lines).
+   At or above `merge_at` the pair merges; below `dismiss_below` it stays
+   apart. Each merge is recorded in `event_duplicate_reviews` with
+   `decided_by = 'scorer'` and its score; an admin's decision is never
+   overwritten, and an admin's "different" still blocks any merge.
+3. Pairs in between that the rules flag go to the admin queue as before.
 
-With the judge on, nothing is queued for an admin: a pair it could not answer
-(an error or the per-run cap) stays apart and is asked again next run, and
-any pairs already pending are cleared from the queue. With the judge off, the
-pairs the rules would have queued are queued as before.
-The run log names each decision: `Duplicate scorer merges (score): …`,
-`Duplicate judge: same occasion|different occasions for …: reason`, and a
-`Duplicate decisions:` total.
+The model costs nothing to run: no model calls at run time. Its labels are
+the admin's decisions (`tests/fixtures/duplicate-admin-decisions.json`, each
+pair as the admin saw it), public listings Claude read
+(`tests/fixtures/duplicate-scorer-pairs.json`), and every undecided same-day
+pair on the calendar labelled by Claude Opus
+(`tests/fixtures/duplicate-opus-labels.json`; pairs it was unsure of are left
+out). Refit with `python train_duplicate_scorer.py --write`; add files of the
+same shape with `--pairs`. Every pair is scored by a model that never saw its
+day, and both thresholds are set so that none of those held-out scores falls
+on the wrong side, with a margin.
 
-Both thresholds are fit so that no held-out label, the admin's own decisions
-included, falls on the wrong side. The stage `events.duplicate_report` logs
-how the shipped model scores every admin decision (`Duplicate scorer on N
-admin 'duplicate' / 'different' decisions: merge, judge, keep apart`, and a
-warning naming any it contradicts), so drift shows in the run log.
-
-Weights and thresholds live in `duplicate_scorer_model.json`. Refit them with
-`python train_duplicate_scorer.py --write`; the report scores every pair with
-a model that never saw its day. Labelled pairs are the admin's decisions
-(`tests/fixtures/duplicate-admin-decisions.json`, each pair as the admin saw
-it) and public listings labelled by reading them
-(`tests/fixtures/duplicate-scorer-pairs.json`); add files of the same shape
-with `--pairs`. `python evaluate_duplicate_judge.py` measures the judge on
-the labelled pairs the scorer leaves to it (one paid call each; `--prompts`
-writes the prompts without calling).
+The stage `events.duplicate_report` logs how the shipped model scores every
+admin decision (`Duplicate scorer on N admin 'duplicate' / 'different'
+decisions: merge, undecided, keep apart`, and a warning naming any it
+contradicts), so drift shows in the run log. Reconcile logs each merge as
+`Duplicate scorer merges (score): …` and a `Duplicate scorer:` total.
 
 ## Local setup and tests
 

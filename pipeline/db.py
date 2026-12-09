@@ -157,7 +157,7 @@ def get_duplicate_reviews() -> list[dict[str, Any]]:
 def get_decided_duplicate_reviews() -> list[dict[str, Any]]:
     """Admin decisions with both listings as the admin saw them.
 
-    The scorer's and judge's own decisions are left out: they are not
+    The scorer's own decisions are left out: they are not
     evidence about the scorer."""
     found = []
     for offset in range(0, 1_000_000, 200):
@@ -192,7 +192,7 @@ def queue_duplicate_reviews(pairs: Iterable[tuple[str, str]], reviews: list[dict
 
 
 def record_duplicate_decisions(decisions: Iterable[dict[str, Any]]) -> None:
-    """Record the scorer's and judge's decisions, so none is made twice.
+    """Record the scorer's decisions, so none is made twice.
 
     A queued pair becomes decided; an admin's decision is never overwritten.
     """

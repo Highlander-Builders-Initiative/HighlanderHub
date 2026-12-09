@@ -58,7 +58,7 @@ class ShippedModelTests(unittest.TestCase):
         # The scorer acts on both verdicts, so neither may cross a label.
         self.assertNotIn('merge', verdicts['different'])
         self.assertNotIn('dismiss', verdicts['duplicate'])
-        # Most unrelated pairs are kept apart without asking the judge.
+        # Most unrelated pairs are kept apart unasked.
         self.assertGreater(verdicts['different'].count('dismiss'), 0.7 * len(verdicts['different']))
         self.assertGreaterEqual(verdicts['duplicate'].count('merge'), 20)
 
@@ -200,7 +200,7 @@ class DecideTests(unittest.TestCase):
         self.assertEqual([], decisions.ask)
         self.assertEqual({frozenset(row['id'] for row in self.apart)}, decisions.apart)
         self.assertEqual(decisions.apart | {frozenset(row['id'] for row in self.merge)}, decisions.decided())
-        # Between the thresholds, the judge is asked.
+        # Between the thresholds, the pair is left to the queue.
         unsure = self.decide(model=UNDECIDED)
         self.assertEqual(([], set()), (unsure.merge, unsure.apart))
         self.assertEqual([{row['id'] for row in self.merge}, {row['id'] for row in self.apart}],
@@ -325,9 +325,9 @@ class AdminAgreementTests(unittest.TestCase):
             scorer.main()
         self.assertEqual([], database.mock_calls)
         text = '\n'.join(logs.output)
-        self.assertIn("on 1 admin 'different' decisions: merge 0, judge 0, keep apart 1, not comparable 0", text)
+        self.assertIn("on 1 admin 'different' decisions: merge 0, undecided 0, keep apart 1, not comparable 0", text)
         self.assertRegex(text, r"scores for admin 'different' decisions: 0\.\d{3}")
-        self.assertIn("on 1 admin 'duplicate' decisions: merge 0, judge 0, keep apart 0, not comparable 1", text)
+        self.assertIn("on 1 admin 'duplicate' decisions: merge 0, undecided 0, keep apart 0, not comparable 1", text)
         self.assertIn("scores for admin 'duplicate' decisions: none", text)
         self.assertIn("cannot compare admin decision 'duplicate': ", text)
 

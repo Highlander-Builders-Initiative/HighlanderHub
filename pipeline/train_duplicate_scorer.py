@@ -3,10 +3,12 @@
     python train_duplicate_scorer.py            # report only
     python train_duplicate_scorer.py --write    # also save duplicate_scorer_model.json
 
-Labelled pairs live in tests/fixtures/duplicate-scorer-pairs.json (read from
-public listings) and tests/fixtures/duplicate-admin-decisions.json (the
-admin's own decisions, as the admin saw each pair); pass more files of the
-same shape with --pairs. The fit is a plain L2 logistic regression, small
+Labelled pairs live in tests/fixtures/duplicate-admin-decisions.json (the
+admin's own decisions, as the admin saw each pair),
+tests/fixtures/duplicate-scorer-pairs.json (public listings read by Claude)
+and tests/fixtures/duplicate-opus-labels.json (every undecided same-day pair
+on the calendar, labelled by Claude Opus); pass more files of the same shape
+with --pairs. The fit is a plain L2 logistic regression, small
 enough to need no library. Thresholds come from held-out scores: every pair
 is scored by a model that never saw its day, and neither threshold crosses a
 held-out label.
@@ -25,6 +27,7 @@ from event_dates import PACIFIC_TZ
 
 PAIRS_FILE = Path(__file__).parent / "tests/fixtures/duplicate-scorer-pairs.json"
 ADMIN_FILE = Path(__file__).parent / "tests/fixtures/duplicate-admin-decisions.json"
+OPUS_FILE = Path(__file__).parent / "tests/fixtures/duplicate-opus-labels.json"
 FOLDS, EPOCHS, RATE, L2 = 5, 4000, 1.0, 0.001
 # A false merge hides an event; a missed duplicate is clutter. The merge
 # threshold must clear every held-out non-duplicate by this margin, and the
@@ -95,7 +98,7 @@ def main() -> None:
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     # Admin decisions first: where both files label a pair, the admin's stands.
-    examples = load([ADMIN_FILE, PAIRS_FILE, *args.pairs])
+    examples = load([ADMIN_FILE, PAIRS_FILE, OPUS_FILE, *args.pairs])
     scores = held_out(examples)
     # Pairs the rules already merge teach the shape of a duplicate but are
     # never scored in production, so thresholds ignore them.

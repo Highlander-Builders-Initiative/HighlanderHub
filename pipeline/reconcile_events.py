@@ -1155,7 +1155,7 @@ def plan(rows: list[dict], tombstones: list[dict] = (), *, now: datetime | None 
     Retired campus rows may only be removed in favor of an Instagram import.
     Admin reviews override the rules: a listing merged away that its source
     recreated joins the listing kept, and a pair judged different never merges.
-    Pairs in `same` (the duplicate scorer's and judge's verdicts) match as if
+    Pairs in `same` (the duplicate scorer's merges) match as if
     a rule had matched them; every group check still applies.
     """
     kinds = {row['id']: imported_row_kind(row) for row in rows}
@@ -1428,60 +1428,32 @@ def _inherit_notifications(rows: list[dict], updates: list[dict], canonical_ids:
 
 
 class Verdicts(NamedTuple):
-    """The duplicate scorer's and judge's decisions on one run's listings."""
+    """The duplicate scorer's decisions on one run's listings."""
     same: frozenset[frozenset[str]]  # same-day pairs to merge as if a rule matched them
-    moved: dict[str, str]  # an earlier listing -> the later listing that reschedules it
-    different: frozenset[frozenset[str]]  # pairs the judge read as two occasions
     settled: frozenset[frozenset[str]]  # every pair decided this run, either way
-    records: list[dict]  # the decisions to record, before snapshots and the kept listing
+    records: list[dict]  # the merges to record, before snapshots and the kept listing
 
 
-def machine_verdicts(rows: list[dict], reviews: Reviews, now: datetime, *, judge=None) -> Verdicts:
-    """Decide every upcoming pair the rules leave apart, so none waits for a person.
+def machine_verdicts(rows: list[dict], reviews: Reviews, now: datetime) -> Verdicts:
+    """The upcoming pairs the rules leave apart that the scorer is sure of.
 
-    The scorer decides the pairs it is sure of. The judge reads the rest, and
-    every rescheduling a later post announces. `judge` maps pairs to
-    {pair: (same, reason)}; None asks duplicate_judge when it is available.
-    A pair left unanswered is unsettled: it stays apart, and the judge reads
-    it next run. Only without a judge is it queued for an admin.
+    It merges the pairs scored at or above its merge threshold and keeps
+    apart those below its dismiss threshold; the rest are left to the rules'
+    queue.
     """
-    import duplicate_judge
     import duplicate_scorer
     decisions = duplicate_scorer.decide(rows, now=now, reviews=reviews)
     for score, left, right in decisions.merge:
         log.info('Duplicate scorer merges (%.3f): %s %r (@%s) and %s %r (@%s)', score,
                  left['id'], left.get('title'), left.get('host_handle'),
                  right['id'], right.get('title'), right.get('host_handle'))
-    retimed = retimed_candidates(rows, now=now, reviews=reviews)
-    asked = [(left, right) for _, left, right in decisions.ask] + retimed
-    if judge is None:
-        judge = duplicate_judge.judge if duplicate_judge.available() else (lambda pairs: {})
-    answers = judge(asked) if asked else {}
-    for left, right in asked:
-        if (answer := answers.get(frozenset((left['id'], right['id'])))) is not None:
-            log.info('Duplicate judge: %s for %s %r (@%s) and %s %r (@%s): %s',
-                     'same occasion' if answer[0] else 'different occasions',
-                     left['id'], left.get('title'), left.get('host_handle'),
-                     right['id'], right.get('title'), right.get('host_handle'), answer[1])
-    yes = {pair for pair, (verdict, _) in answers.items() if verdict}
-    moved = {old['id']: new['id'] for old, new in retimed if frozenset((old['id'], new['id'])) in yes}
-    records = [{'pair': frozenset((left['id'], right['id'])), 'status': 'duplicate', 'decided_by': 'scorer',
-                'reason': f'scored {score:.3f}'} for score, left, right in decisions.merge]
-    records += [{'pair': pair, 'status': 'duplicate' if verdict else 'different', 'decided_by': 'judge',
-                 'reason': reason} for pair, (verdict, reason) in sorted(answers.items(), key=lambda a: sorted(a[0]))]
-    unanswered = len(asked) - len(answers)
-    log.info('Duplicate decisions: scorer merges %d and keeps %d apart; judge asked %d, answered %d '
-             '(%d same, %d different)', len(decisions.merge), len(decisions.apart), len(asked), len(answers),
-             len(yes), len(answers) - len(yes))
-    if unanswered:
-        log.warning('%d pairs went unanswered and stay apart until the next run', unanswered)
+    log.info('Duplicate scorer: merges %d, keeps %d apart, leaves %d undecided',
+             len(decisions.merge), len(decisions.apart), len(decisions.ask))
+    merged = {frozenset((left['id'], right['id'])) for _, left, right in decisions.merge}
     return Verdicts(
-        same=frozenset({frozenset((left['id'], right['id'])) for _, left, right in decisions.merge}
-                       | (yes - {frozenset(pair) for pair in moved.items()})),
-        moved=moved, different=frozenset(set(answers) - yes),
-        settled=frozenset(decisions.apart | set(answers)
-                          | {frozenset((left['id'], right['id'])) for _, left, right in decisions.merge}),
-        records=records)
+        same=frozenset(merged), settled=frozenset(decisions.apart | merged),
+        records=[{'pair': frozenset((left['id'], right['id'])), 'status': 'duplicate', 'decided_by': 'scorer',
+                  'reason': f'scored {score:.3f}'} for score, left, right in decisions.merge])
 
 
 def decision_rows(verdicts: Verdicts, rows: list[dict], replacements: dict[str, str]) -> list[dict]:
@@ -1509,15 +1481,11 @@ def decision_rows(verdicts: Verdicts, rows: list[dict], replacements: dict[str, 
 def main(*, notify: bool = True) -> None:
     from db import client, get_deleted_event_ids, queue_duplicate_reviews, record_duplicate_decisions
     from discord_notify import notify_free_food_events
-    import duplicate_judge
     import duplicate_scorer
     rows = _reconciliation_rows()
     reviews, queue = load_reviews()
     now = datetime.now(timezone.utc)
     verdicts = machine_verdicts(rows, reviews, now)
-    # A rescheduling merges into the later listing, whose date is the current one.
-    reviews = reviews._replace(merged={**reviews.merged, **verdicts.moved},
-                               distinct=reviews.distinct | verdicts.different)
     updates, removed, replacements = plan(rows, _tombstoned_candidates(get_deleted_event_ids()),
                                           now=now, reviews=reviews, same=verdicts.same)
     original = {row['id']: row for row in rows}
@@ -1544,32 +1512,24 @@ def main(*, notify: bool = True) -> None:
     record_duplicate_decisions(decision_rows(verdicts, rows, replacements))
     canonical = {r['id']:r for r in rows if r['id'] not in removed}
     canonical.update({r['id']:r for r in updates})
-    # What neither the scorer nor the judge settled (a pair the judge could
-    # not answer, or one this run's merges created) waits for the judge's next
-    # run. Only a pipeline without the judge queues it for an admin.
-    judging = duplicate_judge.available()
-    wait = 'Waiting for the duplicate judge' if judging else 'Possible duplicate for review'
+    # The queue holds only what the scorer could not settle, including pairs
+    # this run's merges created.
     rescored = duplicate_scorer.decide(list(canonical.values()), now=now, reviews=reviews)
     settled = verdicts.settled | rescored.apart | {frozenset((a['id'], b['id'])) for _, a, b in rescored.merge}
     suspects = [(left, right) for left, right in review_candidates(list(canonical.values()), now=now, reviews=reviews)
                 if frozenset((left['id'], right['id'])) not in settled]
     for left, right in suspects:
-        log.warning('%s: %s %r (@%s) and %s %r (@%s)', wait,
+        log.warning('Possible duplicate for review: %s %r (@%s) and %s %r (@%s)',
                     left['id'], left.get('title'), left.get('host_handle'),
                     right['id'], right.get('title'), right.get('host_handle'))
     moved = [(old, new) for old, new in retimed_candidates(list(canonical.values()), now=now, reviews=reviews)
              if frozenset((old['id'], new['id'])) not in settled]
     for old, new in moved:
-        log.warning('%s (rescheduling): %s %r and %s %r (@%s)', wait,
+        log.warning('Possible rescheduled event for review: %s %r and %s %r (@%s)',
                     old['id'], old.get('title'), new['id'], new.get('title'), new.get('host_handle'))
-    queued = [] if judging else [*suspects, *moved]
-    queue_duplicate_reviews([(left['id'], right['id']) for left, right in queued], queue)
-    if judging:
-        log.info('%d possible duplicates and %d possible reschedulings wait for the judge; none queued for admins',
-                 len(suspects), len(moved))
-    else:
-        log.info('%d possible duplicates queued for admin review', len(suspects))
-        log.info('%d possible reschedulings queued for admin review', len(moved))
+    queue_duplicate_reviews([(left['id'], right['id']) for left, right in [*suspects, *moved]], queue)
+    log.info('%d possible duplicates queued for admin review', len(suspects))
+    log.info('%d possible reschedulings queued for admin review', len(moved))
     if notify:
         sent = notify_free_food_events(canonical.values())
         log.info('Sent %d free food Discord notifications', sent)

@@ -6,7 +6,7 @@ evidence the rules already compute. A pair scored at or above merge_at
 merges; one below dismiss_below, or one that cannot be a single occasion at
 all (comparable), stays apart. Both thresholds come from held-out labels,
 the admin's own decisions among them, and neither crosses a single one.
-The pairs between them go to duplicate_judge, which reads the captions.
+The pairs between them go to the admin queue.
 
 main() is a report: how the shipped model scores every admin decision, so a
 drift away from the admin's judgment shows in the run log.
@@ -399,7 +399,7 @@ def admin_agreement(reviews: list[dict], corpus: dict, *, scorer: Scorer | None 
         if (review["status"], verdict) in {("duplicate", "dismiss"), ("different", "merge")}:
             disagreements.append((review["status"], score, left, right))
         # Short of contradicting the admin, the scorer can still sit on the
-        # wrong side of even odds: these are the judge's hardest pairs.
+        # wrong side of even odds: these are its hardest pairs.
         elif (score >= LIKELY) != (review["status"] == "duplicate"):
             leaning.append((review["status"], score, left, right))
     leaning.sort(key=lambda item: (item[0], item[1] if item[0] == "duplicate" else -item[1]))
@@ -426,7 +426,7 @@ def main() -> None:
         log.warning("Duplicate scorer cannot compare admin decision 'duplicate': %s and %s",
                     _label(left), _label(right))
     for status, counts in report["agreement"].items():
-        log.info("Duplicate scorer on %d admin %r decisions: merge %d, judge %d, keep apart %d, not comparable %d",
+        log.info("Duplicate scorer on %d admin %r decisions: merge %d, undecided %d, keep apart %d, not comparable %d",
                  sum(counts.values()), status, counts.get("merge", 0), counts.get("review", 0),
                  counts.get("dismiss", 0), counts.get("not comparable", 0))
         # Every score, so another threshold can be judged from the logs.

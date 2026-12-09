@@ -17,9 +17,13 @@
 (*                                                                         *)
 (* same_event() (pipeline/reconcile_events.py) is not modeled: the model   *)
 (* lets it answer either way for E and F, so the result holds for any      *)
-(* matching rules. The same goes for the duplicate scorer and judge        *)
-(* (machine_verdicts), which add pairs to merge; a pair the judge reads as *)
-(* different is kept apart in that run and recorded after the remap.       *)
+(* matching rules. The same goes for the duplicate scorer                 *)
+(* (machine_verdicts), which only adds pairs for plan() to merge.          *)
+(*                                                                         *)
+(* After the remap, record_duplicate_decisions() writes the scorer's       *)
+(* merges and queue_duplicate_reviews() rewrites the pending queue. Both   *)
+(* update only rows `where status = 'pending'` and insert only when no row *)
+(* exists, so neither touches an admin decision; the model leaves them out.*)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, Sequences, TLC
 
@@ -47,7 +51,7 @@ VARIABLES
     pubPc, proposed, supported, todo, pending, pubLocks,
 
     \* reconcile_events.main()
-    recPc, readRows, readDifferent, readTomb, update, removals, remapping, judged,
+    recPc, readRows, readDifferent, readTomb, update, removals, remapping,
 
     \* the admin's server actions (src/app/admin/actions.ts)
     adminActions,
@@ -56,10 +60,10 @@ VARIABLES
     adminDeleted, adminEdited, mergedDespiteDifferent
 
 vars == <<rows, tomb, different, pubPc, proposed, supported, todo, pending, pubLocks,
-          recPc, readRows, readDifferent, readTomb, update, removals, remapping, judged,
+          recPc, readRows, readDifferent, readTomb, update, removals, remapping,
           adminActions, adminDeleted, adminEdited, mergedDespiteDifferent>>
 pubVars == <<pubPc, proposed, supported, todo, pending, pubLocks>>
-recVars == <<recPc, readRows, readDifferent, readTomb, update, removals, remapping, judged>>
+recVars == <<recPc, readRows, readDifferent, readTomb, update, removals, remapping>>
 adminVars == <<adminActions>>
 history == <<adminDeleted, adminEdited, mergedDespiteDifferent>>
 
@@ -90,7 +94,6 @@ Init ==
     /\ update = NoWrite
     /\ removals = <<>>
     /\ remapping = {}
-    /\ judged = FALSE
     /\ adminActions = 0
     /\ adminDeleted = {}
     /\ adminEdited = {}
@@ -151,7 +154,7 @@ PubCommit ==
     /\ pubPc' = "done"
     /\ recPc' = "readRows"
     /\ UNCHANGED <<tomb, different, proposed, supported, todo>>
-    /\ UNCHANGED <<readRows, readDifferent, readTomb, update, removals, remapping, judged>>
+    /\ UNCHANGED <<readRows, readDifferent, readTomb, update, removals, remapping>>
     /\ UNCHANGED <<adminVars, history>>
 
 -----------------------------------------------------------------------------
@@ -162,7 +165,7 @@ RecReadRows ==
     /\ recPc = "readRows"
     /\ readRows' = rows
     /\ recPc' = "readReviews"
-    /\ UNCHANGED <<rows, tomb, different, readDifferent, readTomb, update, removals, remapping, judged>>
+    /\ UNCHANGED <<rows, tomb, different, readDifferent, readTomb, update, removals, remapping>>
     /\ UNCHANGED <<pubVars, adminVars, history>>
 
 \* `reviews, queue = load_reviews()`
@@ -170,7 +173,7 @@ RecReadReviews ==
     /\ recPc = "readReviews"
     /\ readDifferent' = different
     /\ recPc' = "readTomb"
-    /\ UNCHANGED <<rows, tomb, different, readRows, readTomb, update, removals, remapping, judged>>
+    /\ UNCHANGED <<rows, tomb, different, readRows, readTomb, update, removals, remapping>>
     /\ UNCHANGED <<pubVars, adminVars, history>>
 
 \* `get_deleted_event_ids()`, the argument to plan()
@@ -178,7 +181,7 @@ RecReadTomb ==
     /\ recPc = "readTomb"
     /\ readTomb' = tomb
     /\ recPc' = "plan"
-    /\ UNCHANGED <<rows, tomb, different, readRows, readDifferent, update, removals, remapping, judged>>
+    /\ UNCHANGED <<rows, tomb, different, readRows, readDifferent, update, removals, remapping>>
     /\ UNCHANGED <<pubVars, adminVars, history>>
 
 Removal(i, replacement) == [id |-> i, replacement |-> replacement, ver |-> readRows[i].ver]
@@ -186,23 +189,18 @@ Suppress(S) == IF S = {} THEN <<>>
                ELSE IF Cardinality(S) = 1 THEN <<Removal(CHOOSE i \in S : TRUE, NoWrite)>>
                ELSE <<Removal("E", NoWrite), Removal("F", NoWrite)>>
 
-\* machine_verdicts() then plan(): the judge may read E and F as different
-\* (only while both are live and no review keeps them apart); reconcile adds
-\* that to the reviews plan() reads. plan(): a group holding a tombstone
-\* drops its live unlocked rows (the tombstoned row itself, and a live row
-\* same_event() groups with it); a group of two picks a winner (a locked row
-\* wins) and removes the unlocked loser, unless the reviews it read, the
-\* judge's included, judged the pair different. Whether E and F are the
-\* same event is left open.
+\* plan(): a group holding a tombstone drops its live unlocked rows (the
+\* tombstoned row itself, and a live row same_event() groups with it); a
+\* group of two picks a winner (a locked row wins) and removes the unlocked
+\* loser, unless the reviews it read judged the pair different. Whether E
+\* and F are the same event is left open.
 RecPlan ==
     /\ recPc = "plan"
-    /\ \E judge \in BOOLEAN :
-       judged' = (judge /\ ~readDifferent /\ \A i \in Ids : readRows[i].exists)
     /\ LET live == {i \in Ids : readRows[i].exists}
            unlocked == {i \in live : ~readRows[i].locked}
            tombstoned == unlocked \cap readTomb
            grouped == IF readTomb = {} THEN {} ELSE unlocked
-           canMerge == live = Ids /\ readTomb = {} /\ ~readDifferent /\ ~judged'
+           canMerge == live = Ids /\ readTomb = {} /\ ~readDifferent
        IN \/ /\ update' = NoWrite
              /\ \E suppressed \in SUBSET grouped :
                   removals' = Suppress(tombstoned \cup suppressed)
@@ -229,7 +227,7 @@ RecUpdate ==
             THEN /\ rows' = [rows EXCEPT ![update] = Row("import", FALSE, rows[update].ver + 1)]
                  /\ recPc' = "remap"
             ELSE /\ recPc' = "failed" /\ UNCHANGED rows
-    /\ UNCHANGED <<tomb, different, readRows, readDifferent, readTomb, update, removals, remapping, judged>>
+    /\ UNCHANGED <<tomb, different, readRows, readDifferent, readTomb, update, removals, remapping>>
     /\ UNCHANGED <<pubVars, adminVars, history>>
 
 \* remap_assessed_event_sources(removals), one transaction under the
@@ -249,7 +247,7 @@ RecRemapCheck ==
     /\ recPc' = IF (\E k \in 1..Len(removals) : RemapStale(removals[k])) \/ RemapJudgedDifferent
                 THEN "failed" ELSE "remapDelete"
     /\ remapping' = {removals[k] : k \in RemapDeletes}
-    /\ UNCHANGED <<rows, tomb, different, readRows, readDifferent, readTomb, update, removals, judged>>
+    /\ UNCHANGED <<rows, tomb, different, readRows, readDifferent, readTomb, update, removals>>
     /\ UNCHANGED <<pubVars, adminVars, history>>
 
 \* The deletes, later statements of the same transaction, then commit.
@@ -259,26 +257,10 @@ RecRemapDelete ==
     /\ recPc = "remapDelete"
     /\ rows' = [i \in Ids |-> IF \E r \in remapping : r.id = i THEN Absent ELSE rows[i]]
     /\ mergedDespiteDifferent' = (mergedDespiteDifferent \/
-           ((different \/ judged) /\ \E r \in remapping : r.replacement # NoWrite))
-    /\ recPc' = "record"
-    /\ UNCHANGED <<tomb, different, readRows, readDifferent, readTomb, update, removals, remapping, judged>>
-    /\ UNCHANGED <<pubVars, adminVars, adminDeleted, adminEdited>>
-
-\* record_duplicate_decisions(): the judge's "different" becomes the pair's
-\* review row. `update ... where status = 'pending'`, else an insert that
-\* ignores a row already there: an admin's decision is never overwritten.
-\* (A recorded duplicate names a pair one of whose rows the remap deleted;
-\* the model has no admin merge for it to race.)
-\* The run then rewrites the pending queue (queue_duplicate_reviews: empty
-\* while the judge is on). It only inserts pending rows that ignore an
-\* existing row and deletes rows `where status = 'pending'`, so it never
-\* touches a decision; the model leaves it out.
-RecRecord ==
-    /\ recPc = "record"
-    /\ different' = (different \/ judged)
+           (different /\ \E r \in remapping : r.replacement # NoWrite))
     /\ recPc' = "done"
-    /\ UNCHANGED <<rows, tomb, readRows, readDifferent, readTomb, update, removals, remapping, judged>>
-    /\ UNCHANGED <<pubVars, adminVars, history>>
+    /\ UNCHANGED <<tomb, different, readRows, readDifferent, readTomb, update, removals, remapping>>
+    /\ UNCHANGED <<pubVars, adminVars, adminDeleted, adminEdited>>
 
 -----------------------------------------------------------------------------
 (* Admin: src/app/admin/actions.ts                                          *)
@@ -335,7 +317,7 @@ Finished ==
 
 Next ==
     \/ PubFilter \/ (\E c \in Ids : PubUpsert(c)) \/ PubRetire \/ PubCommit
-    \/ RecReadRows \/ RecReadReviews \/ RecReadTomb \/ RecPlan \/ RecUpdate \/ RecRemapCheck \/ RecRemapDelete \/ RecRecord
+    \/ RecReadRows \/ RecReadReviews \/ RecReadTomb \/ RecPlan \/ RecUpdate \/ RecRemapCheck \/ RecRemapDelete
     \/ (\E i \in Ids : AdminEdit(i) \/ AdminDelete(i)) \/ AdminMarkDifferent
     \/ Finished
 
@@ -358,6 +340,6 @@ DeletedStaysDeleted == \A i \in adminDeleted : ~rows[i].exists
 AdminEditKept == \A i \in adminEdited \ adminDeleted :
                     rows[i].exists /\ rows[i].locked /\ rows[i].val = "admin"
 
-\* A pair the admin, or the run's own judge, judged different is never merged.
+\* A pair the admin judged different is never merged.
 DifferentNeverMerged == ~mergedDespiteDifferent
 =============================================================================
