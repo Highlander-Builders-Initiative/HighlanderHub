@@ -15,4 +15,4 @@ create index if not exists events_ends_at_idx on public.events (ends_at)
 -- The public feed order (sort_at, id) is already served by
 -- events_sort_at_id_idx from 20260928020000.
 
-select public.record_migration('20261209010000');
+select public.record_migration('20261209020000');
