@@ -71,6 +71,7 @@ export const UNITS = {
   "py db.get_event_rows": () => pythonUnit("pipeline/db.py", "get_event_rows"),
   "py db.get_duplicate_reviews": () => pythonUnit("pipeline/db.py", "get_duplicate_reviews"),
   "py db.get_deleted_event_ids": () => pythonUnit("pipeline/db.py", "get_deleted_event_ids"),
+  "py db.record_duplicate_decisions": () => pythonUnit("pipeline/db.py", "record_duplicate_decisions"),
   "py assessed_events.publish": () => pythonUnit("pipeline/assessed_events.py", "publish"),
   "ts actions.updateEvent": () => tsFunction("src/app/admin/actions.ts", "updateEvent"),
   "ts actions.deleteEvent": () => tsFunction("src/app/admin/actions.ts", "deleteEvent"),
