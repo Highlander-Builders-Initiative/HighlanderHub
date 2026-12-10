@@ -45,3 +45,16 @@ test("optimized flyers stay cached long enough not to re-spend transformations",
   // often Vercel re-optimizes each flyer variant.
   assert.ok(nextConfig.images.minimumCacheTTL >= 30 * 24 * 60 * 60);
 });
+
+test("the optimizer's width ladder stays short", async () => {
+  const { default: nextConfig } = await import("../next.config.js");
+  const { imageSizes, deviceSizes } = nextConfig.images;
+  // Each width is its own transformation and cache entry per flyer; Next's
+  // default ladder has 15. Keep the shared ladder small.
+  assert.ok(Array.isArray(imageSizes) && Array.isArray(deviceSizes));
+  assert.ok(imageSizes.length + deviceSizes.length <= 8);
+  // imageSizes must all sit below the smallest device size (Next's contract).
+  assert.ok(Math.max(...imageSizes) < Math.min(...deviceSizes));
+  // The largest width still covers a 2x desktop flyer without upscaling past it.
+  assert.ok(Math.max(...deviceSizes) <= 2048);
+});

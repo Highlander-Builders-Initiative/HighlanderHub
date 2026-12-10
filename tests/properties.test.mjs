@@ -654,7 +654,7 @@ function expectedFeed(source, query, nowMs) {
     ...query, todayKey: oracleWall(nowMs).dayKey, normalizedQuery: filters.normalizeEventQuery(query.query),
   };
   return filters.filterEventSource(events, criteria)
-    .sort((a, b) => Date.parse(a.sortAt) - Date.parse(b.sortAt) || (a.id < b.id ? -1 : 1))
+    .sort((a, b) => Date.parse(a.sortAt) - Date.parse(b.sortAt) || a.id.localeCompare(b.id, "en-US"))
     .map((e) => e.id);
 }
 

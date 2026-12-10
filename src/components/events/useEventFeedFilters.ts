@@ -79,18 +79,21 @@ export function useEventFeedFilters({
     [activeFilters]
   );
 
+  // Search haystacks are built only while there is a query: with none, every
+  // event matches and filtering never reads them.
+  const searching = normalizedQuery.length > 0;
   const eventSearchText = useMemo(
-    () => loadedEvents.map(buildEventSearchText),
-    [loadedEvents]
+    () => (searching ? loadedEvents.map(buildEventSearchText) : undefined),
+    [loadedEvents, searching]
   );
   const countSourceSearchText = useMemo(
-    () => filterCountSource.map(buildEventSearchText),
-    [filterCountSource]
+    () => (searching ? filterCountSource.map(buildEventSearchText) : undefined),
+    [filterCountSource, searching]
   );
   const calendarSourceEvents = calendarEvents ?? loadedEvents;
   const calendarSearchText = useMemo(
-    () => calendarSourceEvents.map(buildEventSearchText),
-    [calendarSourceEvents]
+    () => (searching ? calendarSourceEvents.map(buildEventSearchText) : undefined),
+    [calendarSourceEvents, searching]
   );
   const filters = useMemo(
     () => ({ category, dayWindow, freeFood, deadlines, hostGroup, todayKey, normalizedQuery }),

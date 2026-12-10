@@ -3,13 +3,20 @@
 import { useEffect, useState, type RefObject } from "react";
 
 /**
- * How far ahead of the reader, in screens, the feed gets ready: it appends the
- * next page, and starts each card's flyer, once they are this close. A fast
+ * How far ahead of the reader, in screens, each card's flyer starts. A fast
  * phone scroll covers a few thousand px a second and an uncached flyer takes
  * up to a second, so the browser's own lazy distance (about 1250px in Chrome)
  * leaves slots shimmering as they arrive.
  */
-export const FEED_LOOKAHEAD_VIEWPORTS = 3;
+export const FLYER_LOOKAHEAD_VIEWPORTS = 2;
+
+/**
+ * How far ahead of the reader, in screens, the feed appends its next page.
+ * Shorter than the flyers' reach: a page is one small JSON request, and at 3
+ * screens a compact first page (24 rows, about 1,700px) asked for two more
+ * pages before the reader scrolled at all.
+ */
+export const FEED_LOOKAHEAD_VIEWPORTS = 1.5;
 
 // One observer for every card. A card is watched until it first comes near.
 let observer: IntersectionObserver | null = null;
@@ -22,7 +29,7 @@ function observeUntilNear(el: Element, callback: () => void) {
         if (entry.isIntersecting) onNear.get(entry.target)?.();
       }
     },
-    { rootMargin: `${FEED_LOOKAHEAD_VIEWPORTS * 100}% 0px` }
+    { rootMargin: `${FLYER_LOOKAHEAD_VIEWPORTS * 100}% 0px` }
   );
   onNear.set(el, callback);
   observer.observe(el);

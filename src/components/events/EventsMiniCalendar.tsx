@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { AnimatedBackground } from "@/components/core/animated-background";
 import {
   addPacificDays,
   addPacificMonths,
@@ -72,40 +71,31 @@ export function EventsMiniCalendar({
           {monthLabel}
         </h2>
         <div className="flex items-center gap-0.5">
-          <AnimatedBackground
-            className="rounded-md bg-ink/[0.06]"
-            // No slide between the nav buttons; the highlight just appears under
-            // whichever is hovered (the sliding version read as janky here).
-            transition={{ duration: 0 }}
-            enableHover
+          {/* No slide between the nav buttons; the wash just appears under
+              whichever is hovered (the sliding version read as janky here). */}
+          <button
+            type="button"
+            onClick={() => onCursorChange(startOfPacificMonthKey(todayKey))}
+            className="interactive-focus press inline-flex h-7 items-center rounded-md px-2.5 text-[0.75rem] font-medium text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11"
           >
-            <button
-              type="button"
-              data-id="today"
-              onClick={() => onCursorChange(startOfPacificMonthKey(todayKey))}
-              className="interactive-focus press inline-flex h-7 items-center rounded-md px-2.5 text-[0.75rem] font-medium text-muted hover:text-ink coarse:h-11"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              data-id="prev"
-              onClick={() => onCursorChange(addPacificMonths(cursor, -1))}
-              aria-label="Previous month"
-              className="interactive-focus press inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:text-ink coarse:h-11 coarse:w-11"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              data-id="next"
-              onClick={() => onCursorChange(addPacificMonths(cursor, 1))}
-              aria-label="Next month"
-              className="interactive-focus press inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:text-ink coarse:h-11 coarse:w-11"
-            >
-              ›
-            </button>
-          </AnimatedBackground>
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => onCursorChange(addPacificMonths(cursor, -1))}
+            aria-label="Previous month"
+            className="interactive-focus press inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11 coarse:w-11"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => onCursorChange(addPacificMonths(cursor, 1))}
+            aria-label="Next month"
+            className="interactive-focus press inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11 coarse:w-11"
+          >
+            ›
+          </button>
         </div>
       </div>
 

@@ -1,8 +1,14 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { usePathname } from "next/navigation";
-import { type ComponentProps, useLayoutEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  type ComponentProps,
+  type FocusEvent,
+  type MouseEvent,
+  type TouchEvent,
+  useLayoutEffect,
+} from "react";
 import { holdEventsNavSkeleton } from "./events-nav-pending";
 
 type EventsFeedLinkProps = Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & {
@@ -21,21 +27,52 @@ function ReportPending() {
 
 /**
  * An in-app link to /events that opens it the way Luma opens a page: the feed
- * is prefetched while the reader is elsewhere, so the click usually lands at
- * once, and when it is not ready yet the click shows the feed's skeleton
- * straight away (EventsNavSkeleton) instead of leaving the old page up with
- * no sign anything happened. Direct loads never show it: they paint whole.
+ * is prefetched once the reader shows intent (hover, focus or touch), so the
+ * click usually lands at once, and when it is not ready yet the click shows
+ * the feed's skeleton straight away (EventsNavSkeleton) instead of leaving the
+ * old page up with no sign anything happened. Direct loads never show it:
+ * they paint whole.
  *
- * Only the bare /events is prefetched in full, one payload per page view;
- * filtered links (?when=week) still get the skeleton. On the feed itself
- * (and an event over it) neither applies.
+ * Not on page load: the feed is a dynamic render, and prefetching it from
+ * every page view cost a server render per view whether or not the reader
+ * went there. Only the bare /events is prefetched in full; filtered links
+ * (?when=week) still get the skeleton. On the feed itself (and an event over
+ * it) neither applies.
  */
-export function EventsFeedLink({ href, children, ...props }: EventsFeedLinkProps) {
+export function EventsFeedLink({
+  href,
+  children,
+  onMouseEnter,
+  onFocus,
+  onTouchStart,
+  ...props
+}: EventsFeedLinkProps) {
+  const router = useRouter();
   const pathname = usePathname();
   const onFeed = pathname === "/events" || !!pathname?.startsWith("/events/");
+  const prefetchOnIntent = !onFeed && href === "/events";
+  const prefetch = () => {
+    if (prefetchOnIntent) router.prefetch(href, { kind: "full" });
+  };
 
   return (
-    <Link href={href} prefetch={!onFeed && href === "/events" ? true : undefined} {...props}>
+    <Link
+      href={href}
+      prefetch={false}
+      onMouseEnter={(event: MouseEvent<HTMLAnchorElement>) => {
+        prefetch();
+        onMouseEnter?.(event);
+      }}
+      onFocus={(event: FocusEvent<HTMLAnchorElement>) => {
+        prefetch();
+        onFocus?.(event);
+      }}
+      onTouchStart={(event: TouchEvent<HTMLAnchorElement>) => {
+        prefetch();
+        onTouchStart?.(event);
+      }}
+      {...props}
+    >
       {children}
       {!onFeed && <ReportPending />}
     </Link>

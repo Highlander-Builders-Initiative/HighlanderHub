@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
-import { isOptimizableFlyerHost } from "@/lib/events/flyer-hosts";
+import {
+  isOptimizableFlyerHost,
+  storedFlyerPath,
+} from "@/lib/events/flyer-hosts";
 
 type EventFlyerImageProps = {
   src: string;
@@ -72,11 +75,22 @@ export function EventFlyerImage({
   const shownKey = `${sizes ?? width ?? ""} ${src}`;
   const fadesIn = useFadesIn(shownKey);
   const [shownSrc, setShownSrc] = useState<string | null>(null);
+  const [trackedSrc, setTrackedSrc] = useState(src);
   // The optimizer can refuse a flyer the host still serves (Vercel answers 402
   // once the plan's transformations run out), so retry the original once.
   const [optimizerFailedSrc, setOptimizerFailedSrc] = useState<string | null>(
     null
   );
+  // Our flyer route can fail too (a 503 while storage is unreachable from
+  // the server); the browser then tries storage itself, once.
+  const [proxyFailedSrc, setProxyFailedSrc] = useState<string | null>(null);
+  // Clear prior failure markers whenever `src` changes so returning to an
+  // earlier source (`A -> B -> A`) gets a fresh retry sequence.
+  if (trackedSrc !== src) {
+    setTrackedSrc(src);
+    if (optimizerFailedSrc !== null) setOptimizerFailedSrc(null);
+    if (proxyFailedSrc !== null) setProxyFailedSrc(null);
+  }
   const previewSrc = useSyncExternalStore(
     subscribe,
     () => loadedFlyers.get(src) ?? null,
@@ -122,6 +136,17 @@ export function EventFlyerImage({
     );
   }
 
+  // Storage answers `private, no-cache`, so a raw storage URL is re-sent from
+  // Supabase on every view. Our flyer route serves the same bytes with a
+  // year-long CDN cache, so a stored flyer the optimizer refused goes there,
+  // and to storage only if the route fails as well.
+  const storedPath = proxyFailedSrc === src ? null : storedFlyerPath(src);
+  const plainSrc = storedPath ? `/api/v1/flyers/${storedPath}` : src;
+  const handlePlainError = () => {
+    if (storedPath) setProxyFailedSrc(src);
+    else onError?.();
+  };
+
   const imgClassName = `${fill ? "absolute inset-0 h-full w-full " : ""}${
     className ?? ""
   } ${fadeClassName}`.trim();
@@ -142,9 +167,9 @@ export function EventFlyerImage({
       ref={(img) => {
         if (!img?.complete) return;
         if (img.naturalWidth > 0) reportLoad(img);
-        else onError?.();
+        else handlePlainError();
       }}
-      src={src}
+      src={plainSrc}
       alt={alt}
       width={fill ? undefined : width}
       height={fill ? undefined : height}
@@ -153,7 +178,7 @@ export function EventFlyerImage({
       loading={priority ? "eager" : loadingAttr ?? "lazy"}
       decoding="async"
       onLoad={(event) => reportLoad(event.currentTarget)}
-      onError={onError}
+      onError={handlePlainError}
     />
   );
 }

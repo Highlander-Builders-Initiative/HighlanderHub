@@ -28,6 +28,10 @@ const SPEED_LERP_PER_SEC = 5;
 // Repeat the source set until it is at least this wide-feeling, so the loop
 // never reveals an empty edge even when only a few events are scheduled.
 const MIN_TILES = 12;
+// Below this the spotlight is invisible, so the tiles are left flat.
+const MIN_INTENSITY = 0.001;
+// The first screenful of real tiles loads at once; the rest load lazily.
+const EAGER_TILES = 5;
 // Cap the distinct flyers so the hero stays a brief, scannable preview rather
 // than a long tab sequence; the full set lives behind "Browse events".
 const MAX_DISTINCT = 14;
@@ -66,6 +70,12 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
   // lift — at rest the row reads flat and consistent.
   const intensityRef = useRef(0);
   const intensityTargetRef = useRef(0);
+  // True while every tile sits at --focal 0, so a resting strip skips the
+  // per-tile style writes. Tiles start flat (the stylesheet's default).
+  const tilesFlatRef = useRef(true);
+  // Off screen the loop does nothing. Assumed visible until the observer
+  // reports, so a strip in the first paint starts moving at once.
+  const visibleRef = useRef(true);
   const [setWidth, setSetWidth] = useState(0);
   const x = useMotionValue(0);
   const shouldReduceMotion = useReducedMotion();
@@ -150,9 +160,23 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
     return () => observer.disconnect();
   }, []);
 
+  // Stop the loop's work while the strip is scrolled out of view.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visibleRef.current = entry.isIntersecting;
+      },
+      { rootMargin: "100px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useAnimationFrame((_, delta) => {
     const width = setWidthRef.current;
-    if (shouldReduceMotion || width <= 0) return;
+    if (shouldReduceMotion || width <= 0 || !visibleRef.current) return;
 
     const dt = Math.min(delta / 1000, 0.05);
 
@@ -174,6 +198,18 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
     const focalX = focalRef.current;
     const intensity = intensityRef.current;
     const tiles = tileGeomRef.current;
+    if (intensity < MIN_INTENSITY) {
+      // At rest: flatten every tile once, then leave their styles alone.
+      if (tilesFlatRef.current) return;
+      for (let i = 0; i < tiles.length; i++) {
+        const { el } = tiles[i];
+        el.style.setProperty("--focal", "0");
+        el.style.zIndex = "1";
+      }
+      tilesFlatRef.current = true;
+      return;
+    }
+    tilesFlatRef.current = false;
     for (let i = 0; i < tiles.length; i++) {
       const { el, centerInTrack } = tiles[i];
       const tileCenter = centerInTrack + trackX;
@@ -373,6 +409,7 @@ function FlyerTileSet({
             sizes="(min-width: 768px) 244px, calc(80px + 21.4vw)"
             decorative={decorative}
             hoverCaption
+            loading={!decorative && i < EAGER_TILES ? "eager" : "lazy"}
           />
         </div>
       ))}

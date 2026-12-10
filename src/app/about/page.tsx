@@ -232,10 +232,12 @@ export default async function AboutPage() {
             </h2>
             <div className="mt-4 flex max-w-md gap-4">
               <FallbackImage
-                src="/logo_icon.png"
+                src="/logo_icon_80.png"
                 alt=""
                 width={40}
                 height={40}
+                // Already sized for 2x screens (80px), so the optimizer would add nothing.
+                unoptimized
                 className="mt-1 h-10 w-10 shrink-0"
               />
               <p className="text-[1rem] leading-relaxed text-ink/75">

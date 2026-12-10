@@ -264,22 +264,48 @@ export function normalizeEventQuery(query: string | undefined): string {
   return (query ?? "").trim().replace(/^@/, "").toLowerCase();
 }
 
-export function matchesEventFilters(
+/**
+ * The parts of a filter shared by every event it tests, worked out once: the
+ * normalized query and the day window's range.
+ */
+type CompiledFilters = {
+  normalizedQuery: string;
+  range: { start: string; end: string } | null;
+};
+
+function compileFilters(filters: EventFilterCriteria): CompiledFilters {
+  return {
+    normalizedQuery: filters.normalizedQuery ?? normalizeEventQuery(filters.query),
+    range: dayWindowRange(filters.dayWindow, filters.todayKey),
+  };
+}
+
+/** Query and day window: the filters no count ever leaves out. */
+function matchesBase(
+  event: EventFilterable,
+  { normalizedQuery, range }: CompiledFilters,
+  searchText: string | undefined
+): boolean {
+  // An empty query matches everything; skip building the haystack.
+  if (
+    normalizedQuery.length > 0 &&
+    !matchesQuery(searchText ?? buildEventSearchText(event), normalizedQuery)
+  ) {
+    return false;
+  }
+  if (!range) return true;
+  const key = pacificDayKey(event.startsAt);
+  return key >= range.start && key <= range.end;
+}
+
+function matchesCompiled(
   event: EventFilterable,
   filters: EventFilterCriteria,
-  options: {
-    /** Leave this filter out, to count what choosing it would show. */
-    except?: EventFeedFacet;
-    searchText?: string;
-  } = {}
+  compiled: CompiledFilters,
+  except: EventFeedFacet | undefined,
+  searchText: string | undefined
 ): boolean {
-  const normalizedQuery =
-    filters.normalizedQuery ?? normalizeEventQuery(filters.query);
-  const searchText = options.searchText ?? buildEventSearchText(event);
-  const { except } = options;
-
-  if (!matchesQuery(searchText, normalizedQuery)) return false;
-  if (!matchesDayWindow(event, filters.dayWindow, filters.todayKey)) return false;
+  if (!matchesBase(event, compiled, searchText)) return false;
   if (except !== "category" && !matchesCategory(event, filters.category)) return false;
   if (except !== "freeFood" && filters.freeFood && !event.hasFreeFood) return false;
   if (except !== "deadlines" && filters.deadlines && !isDeadlineKind(event.contentKind)) {
@@ -291,6 +317,24 @@ export function matchesEventFilters(
   return true;
 }
 
+export function matchesEventFilters(
+  event: EventFilterable,
+  filters: EventFilterCriteria,
+  options: {
+    /** Leave this filter out, to count what choosing it would show. */
+    except?: EventFeedFacet;
+    searchText?: string;
+  } = {}
+): boolean {
+  return matchesCompiled(
+    event,
+    filters,
+    compileFilters(filters),
+    options.except,
+    options.searchText
+  );
+}
+
 export function filterEventSource<T extends EventFilterable>(
   events: T[],
   filters: EventFilterCriteria,
@@ -299,11 +343,9 @@ export function filterEventSource<T extends EventFilterable>(
     searchText?: string[];
   } = {}
 ): T[] {
+  const compiled = compileFilters(filters);
   return events.filter((event, index) =>
-    matchesEventFilters(event, filters, {
-      except: options.except,
-      searchText: options.searchText?.[index],
-    })
+    matchesCompiled(event, filters, compiled, options.except, options.searchText?.[index])
   );
 }
 
@@ -322,37 +364,50 @@ export const EMPTY_FACET_COUNTS: EventFacetCounts = {
   hostGroups: new Map(),
 };
 
+/**
+ * One pass over the source. Each count applies every filter but its own, so
+ * an event adds to a facet's counts when it fails at most that facet.
+ */
 export function countEventFacets<T extends EventFilterable>(
   events: T[],
   filters: EventFilterCriteria,
   searchText?: string[]
 ): EventFacetCounts {
-  const except = (facet: EventFeedFacet) =>
-    filterEventSource(events, filters, { except: facet, searchText });
+  const compiled = compileFilters(filters);
+  const hostGroup = filters.hostGroup ?? "all";
 
-  const byCategory = except("category");
   const categories = new Map<CategoryValue, number>();
-  for (const c of CATEGORIES) {
-    categories.set(
-      c.value,
-      byCategory.filter((ev) => matchesCategory(ev, c.value)).length
-    );
-  }
+  for (const c of CATEGORIES) categories.set(c.value, 0);
+  const hostGroups = new Map<HostGroupValue, number>([["all", 0]]);
+  let freeFood = 0;
+  let deadlines = 0;
 
-  const byHost = except("hostGroup");
-  const hostGroups = new Map<HostGroupValue, number>([["all", byHost.length]]);
-  for (const ev of byHost) {
-    for (const { value } of HOST_GROUPS) {
-      if (matchesHostGroup(ev, value)) {
-        hostGroups.set(value, (hostGroups.get(value) ?? 0) + 1);
+  events.forEach((event, index) => {
+    if (!matchesBase(event, compiled, searchText?.[index])) return;
+
+    const isDeadline = isDeadlineKind(event.contentKind);
+    const okCategory = matchesCategory(event, filters.category);
+    const okFreeFood = !filters.freeFood || !!event.hasFreeFood;
+    const okDeadlines = !filters.deadlines || isDeadline;
+    const okHost = matchesHostGroup(event, hostGroup);
+
+    if (okFreeFood && okDeadlines && okHost) {
+      categories.set("all", categories.get("all")! + 1);
+      const own = event.category as CategoryValue;
+      const ownCount = own === "all" ? undefined : categories.get(own);
+      if (ownCount !== undefined) categories.set(own, ownCount + 1);
+    }
+    if (okCategory && okFreeFood && okDeadlines) {
+      hostGroups.set("all", hostGroups.get("all")! + 1);
+      for (const { value } of HOST_GROUPS) {
+        if (matchesHostGroup(event, value)) {
+          hostGroups.set(value, (hostGroups.get(value) ?? 0) + 1);
+        }
       }
     }
-  }
+    if (okCategory && okDeadlines && okHost && event.hasFreeFood) freeFood += 1;
+    if (okCategory && okFreeFood && okHost && isDeadline) deadlines += 1;
+  });
 
-  return {
-    categories,
-    freeFood: except("freeFood").filter((ev) => ev.hasFreeFood).length,
-    deadlines: except("deadlines").filter((ev) => isDeadlineKind(ev.contentKind)).length,
-    hostGroups,
-  };
+  return { categories, freeFood, deadlines, hostGroups };
 }

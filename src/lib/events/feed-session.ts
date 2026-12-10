@@ -49,7 +49,9 @@ export type SavedScrollPosition = {
 };
 
 let memorySnapshot: SavedEventFeedSnapshot | null = null;
-let snapshotTimer: ReturnType<typeof setTimeout> | undefined;
+/** A debounced snapshot newer than the one in sessionStorage. */
+let snapshotDirty = false;
+let flushListening = false;
 const fallbackStorage = new Map<string, string>();
 const failedWrites = new Set<string>();
 
@@ -75,10 +77,32 @@ function writeStorage(key: string, value: string | null) {
 }
 
 function persistSnapshot() {
-  clearTimeout(snapshotTimer);
+  snapshotDirty = false;
   if (memorySnapshot) {
     writeStorage(FEED_SESSION_KEY, JSON.stringify(memorySnapshot));
   }
+}
+
+function flushDirtySnapshot() {
+  if (snapshotDirty) persistSnapshot();
+}
+
+function flushWhenHidden() {
+  if (document.visibilityState === "hidden") flushDirtySnapshot();
+}
+
+/**
+ * Debounced snapshots wait for the page to be hidden or unloaded before they
+ * are serialized: the in-memory copy serves in-app navigation, and only a
+ * reload or a restored tab reads sessionStorage. Writing on every appended
+ * page meant stringifying the whole loaded feed mid-scroll.
+ */
+function persistWhenHidden() {
+  snapshotDirty = true;
+  if (flushListening || typeof window.addEventListener !== "function") return;
+  flushListening = true;
+  window.addEventListener("pagehide", flushDirtySnapshot);
+  document.addEventListener("visibilitychange", flushWhenHidden);
 }
 
 function currentPath() {
@@ -224,8 +248,7 @@ export function saveEventFeedSnapshot(snapshot: SavedEventFeedSnapshotInput, deb
     savedAt: Date.now(),
   };
 
-  clearTimeout(snapshotTimer);
-  if (debounce) snapshotTimer = setTimeout(persistSnapshot, 600);
+  if (debounce) persistWhenHidden();
   else persistSnapshot();
 }
 

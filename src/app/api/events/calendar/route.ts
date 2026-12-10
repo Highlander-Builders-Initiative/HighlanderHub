@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCalendarEvents } from "@/lib/events";
+import { SITE_EVENTS_CACHE, eventsCacheControl } from "@/lib/events/cache-control";
 import {
   CALENDAR_GRID_DAYS,
   addPacificDays,
@@ -21,9 +22,10 @@ function readDayKey(value: string | null, fallback: string): string {
 }
 
 export async function GET(request: Request) {
+  const startedAt = new Date();
   const { searchParams } = new URL(request.url);
   const defaultRange = pacificCalendarGridRange(
-    startOfPacificMonthKey(pacificTodayKey())
+    startOfPacificMonthKey(pacificTodayKey(startedAt))
   );
   const startDayKey = readDayKey(searchParams.get("start"), defaultRange.start);
   const endDayKey = readDayKey(searchParams.get("end"), defaultRange.end);
@@ -36,8 +38,8 @@ export async function GET(request: Request) {
       endDayKey < startDayKey || endDayKey > lastDayKey ? lastDayKey : endDayKey,
   });
 
-  return NextResponse.json({
-    events,
-    count: events.length,
-  });
+  return NextResponse.json(
+    { events, count: events.length },
+    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE, new Date(), startedAt) } }
+  );
 }

@@ -153,3 +153,36 @@ test("Pacific day-key helpers do calendar math outside the browser timezone", ()
     ],
   });
 });
+
+test("pacificDayKey answers repeat and bulk lookups the same, past its cache bound", async () => {
+  const dates = await importTsModule("src/lib/dates.ts");
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
+  });
+  const start = Date.UTC(2026, 0, 1, 7, 59);
+  // More instants than the cache holds, each asked twice.
+  const instants = Array.from({ length: 5000 }, (_, i) => new Date(start + i * 3_600_000).toISOString());
+  for (const iso of [...instants, ...instants.slice().reverse()]) {
+    assert.equal(dates.pacificDayKey(iso), fmt.format(new Date(iso)), iso);
+  }
+  // A bad timestamp still throws every time; nothing caches a failure.
+  assert.throws(() => dates.pacificDayKey("not a date"), RangeError);
+  assert.throws(() => dates.pacificDayKey("not a date"), RangeError);
+  assert.equal(dates.pacificTodayKey(new Date("2026-03-08T07:59:59.000Z")), "2026-03-07");
+  assert.equal(dates.pacificTodayKey(new Date("2026-03-08T08:00:00.000Z")), "2026-03-08");
+});
+
+test("the next Pacific day starts at midnight, across DST changes too", async () => {
+  const dates = await importTsModule("src/lib/dates.ts");
+  const next = (iso) => dates.startOfNextPacificDay(new Date(iso)).toISOString();
+  assert.equal(next("2026-09-28T19:00:00.000Z"), "2026-09-29T07:00:00.000Z");
+  // Just before midnight, and at it: the next day, never the current one.
+  assert.equal(next("2026-09-29T06:59:59.999Z"), "2026-09-29T07:00:00.000Z");
+  assert.equal(next("2026-09-29T07:00:00.000Z"), "2026-09-30T07:00:00.000Z");
+  // March 8, 2026 springs forward (a 23-hour day): PST midnight, then PDT.
+  assert.equal(next("2026-03-08T08:00:00.000Z"), "2026-03-09T07:00:00.000Z");
+  assert.equal(next("2026-03-08T12:00:00.000Z"), "2026-03-09T07:00:00.000Z");
+  // November 1, 2026 falls back (a 25-hour day).
+  assert.equal(next("2026-11-01T07:00:00.000Z"), "2026-11-02T08:00:00.000Z");
+  assert.equal(next("2026-11-01T10:30:00.000Z"), "2026-11-02T08:00:00.000Z");
+});

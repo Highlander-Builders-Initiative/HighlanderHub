@@ -24,11 +24,16 @@ test("event browser paginates the list instead of rendering every event at once"
   assert.match(loader, /scheduleRetry/);
   assert.match(loader, /setTimeout/);
   assert.match(loader, /isWithinLoadMargin/);
-  // Pages land, and flyers start, screens ahead of the reader; the next page
-  // is already fetched by the time it is appended.
+  // Pages land, and flyers start, ahead of the reader. No page is fetched
+  // before the loader asks for it, and a reader who never scrolls past a
+  // short first page costs no second one.
   assert.match(loader, /FEED_LOOKAHEAD_VIEWPORTS/);
+  assert.match(loader, /readerHasScrolled\(\)/);
   assert.match(read("src/components/events/EventCard.tsx"), /loading=\{flyerLoading\}/);
-  assert.match(navigation, /prefetchedPageRef/);
+  assert.doesNotMatch(navigation, /prefetchedPageRef/);
+  const lookahead = read("src/components/events/useNearViewport.ts");
+  assert.match(lookahead, /export const FEED_LOOKAHEAD_VIEWPORTS = 1\.5;/);
+  assert.match(lookahead, /export const FLYER_LOOKAHEAD_VIEWPORTS = 2;/);
   const observedDayHook = read("src/components/events/useObservedDayKey.ts");
   assert.match(observedDayHook, /addEventListener\("scroll"/);
   assert.doesNotMatch(observedDayHook, /IntersectionObserver/);
@@ -50,15 +55,13 @@ test("events page header uses full upcoming event totals", () => {
   const data = read("src/lib/events/index.ts");
 
   assert.match(data, /getEventsUpcomingThisWeek/);
-  assert.match(data, /head: true/);
-  assert.match(data, /count:/);
   assert.match(layout, /getEventsUpcomingThisWeek/);
   assert.match(layout, /summary: \{ upcomingThisWeek \}/);
   // The events header requests only the count it displays.
   assert.match(feedColumn, /summary\.upcomingThisWeek/);
   assert.doesNotMatch(layout, /events\.length/);
   // "This week" counts what the Week filter lists, not a rolling 7 days.
-  assert.match(data, /dayWindowRange\("week", todayKey\)/);
+  assert.match(data, /filterEventSource\(await getUpcomingEvents\(\), \{\s*category: "all",\s*dayWindow: "week",\s*todayKey,/);
   assert.doesNotMatch(data, /inSevenDays/);
 });
 
@@ -186,6 +189,12 @@ test("event detail loading renders handed-off events inside the card layout", ()
 
   // Opened from a list card: the card's event renders the real view at once.
   assert.match(card, /stashEventForDetail\(event\)/);
+  // That needs the overlay's loading shell before the click. Cards fetch it
+  // on intent, never on entering the viewport (one server render per card).
+  assert.equal((card.match(/prefetch=\{false\}/g) ?? []).length, 2);
+  for (const handler of ["onMouseEnter", "onFocus", "onTouchStart"]) {
+    assert.equal((card.match(new RegExp(`${handler}=\\{prefetch\\}`, "g")) ?? []).length, 2);
+  }
   assert.match(loading, /peekEventForDetail/);
   assert.match(loading, /<EventDetailView event=\{handedOff\} variant="modal" \/>/);
   assert.match(page, /<EventDetailView event=\{event\} variant="modal" \/>/);
@@ -254,23 +263,29 @@ test("/events and direct event loads paint whole, with no streamed skeleton", ()
   assert.equal(existsSync(sourceFile("src/app/events/loading.tsx")), false);
   assert.equal(existsSync(sourceFile("src/app/events/[id]/loading.tsx")), false);
   const detailLayout = read("src/app/events/[id]/layout.tsx");
-  assert.match(detailLayout, /<EventsPage searchParams=/);
+  assert.match(detailLayout, /<EventsFeedPage initialFilters=\{DEFAULT_EVENT_FEED_QUERY\} initialView="cards" \/>/);
   assert.doesNotMatch(detailLayout, /Suspense/);
 
   // In-app opens still get an instant overlay (see the @modal loading route).
   assert.equal(existsSync(sourceFile("src/app/@modal/(.)events/[id]/loading.tsx")), true);
 });
 
-test("in-app links to /events open it the way Luma does: prefetched, else its skeleton at once", () => {
+test("in-app links to /events open it the way Luma does: prefetched on intent, else its skeleton at once", () => {
   const link = read("src/components/events/EventsFeedLink.tsx");
   const overlay = read("src/components/events/EventsNavSkeleton.tsx");
   const css = read("src/app/globals.css");
   const skeleton = read("src/components/events/EventsBrowserSkeleton.tsx");
   const browser = read("src/components/events/EventsBrowser.tsx");
 
-  // The bare feed is prefetched in full from anywhere but the feed itself, so
-  // a click usually lands at once without a skeleton.
-  assert.match(link, /prefetch=\{!onFeed && href === "\/events" \? true : undefined\}/);
+  // The bare feed is prefetched in full from anywhere but the feed itself
+  // once the reader shows intent, so a click usually lands at once without a
+  // skeleton. Never on page load: the feed is a dynamic server render.
+  assert.match(link, /prefetch=\{false\}/);
+  assert.match(link, /const prefetchOnIntent = !onFeed && href === "\/events";/);
+  assert.match(link, /router\.prefetch\(href, \{ kind: "full" \}\)/);
+  for (const handler of ["onMouseEnter", "onFocus", "onTouchStart"]) {
+    assert.match(link, new RegExp(`${handler}=\\{`));
+  }
 
   // Otherwise the link's pending status holds the feed's skeleton up, and it
   // lifts in the same commit as the page (a layout effect, not a timer).
@@ -352,6 +367,14 @@ test("loading placeholders shimmer and flyers fade in over them", () => {
   // An optimizer refusal (e.g. a Vercel 402) retries the original file.
   assert.match(image, /onError=\{\(\) => setOptimizerFailedSrc\(src\)\}/);
   assert.match(image, /isOptimizableFlyerHost\(src\) && optimizerFailedSrc !== src/);
+  // That retry of a stored flyer goes through our CDN-cached route, never to
+  // storage, which answers no-cache and spends Supabase egress on every view.
+  assert.match(image, /storedPath \? `\/api\/v1\/flyers\/\$\{storedPath\}` : src/);
+  // If the route fails too, the stored file itself is the last try.
+  assert.match(image, /const storedPath = proxyFailedSrc === src \? null : storedFlyerPath\(src\)/);
+  assert.match(image, /if \(storedPath\) setProxyFailedSrc\(src\);\s*else onError\?\.\(\);/);
+  assert.match(image, /onError=\{handlePlainError\}/);
+  assert.match(image, /else handlePlainError\(\);/);
 });
 
 test("non-flyer optimized images fall back to their original file", () => {
@@ -458,6 +481,10 @@ test("home flyer marquee animates with wrapped transforms", () => {
   assert.match(source, /drag="x"/);
   assert.match(source, /decorative/);
   assert.doesNotMatch(source, /scrollLeft/);
+  // Off screen, and at rest with no spotlight, the loop writes no styles.
+  assert.match(source, /IntersectionObserver/);
+  assert.match(source, /!visibleRef\.current\) return;/);
+  assert.match(source, /if \(tilesFlatRef\.current\) return;/);
 });
 
 test("event detail page exposes RSVP / calendar / share actions", () => {
@@ -483,7 +510,7 @@ test("event detail page exposes RSVP / calendar / share actions", () => {
 test("masthead keeps navigation reachable on mobile", () => {
   const source = read("src/components/layout/Masthead.tsx");
   const siteNav = read("src/lib/site-nav.ts");
-  const eventsPage = read("src/app/events/page.tsx");
+  const eventsPage = read("src/components/events/EventsFeedPage.tsx");
   const eventsBrowser = read("src/components/events/EventsBrowser.tsx");
   const feedColumn = read("src/components/events/EventsFeedColumn.tsx");
   const homePage = read("src/app/page.tsx");

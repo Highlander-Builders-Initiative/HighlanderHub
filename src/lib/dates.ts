@@ -68,9 +68,20 @@ const pacificDateTimePartsFmt = new Intl.DateTimeFormat("en-US", {
 const dateTimeInputRe =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
+// Filtering, grouping and the calendar ask for the same events' day keys on
+// every pass, and formatting is the expensive part. Bounded: cleared whole
+// once full, which a feed's worth of timestamps never reaches.
+const DAY_KEY_CACHE_LIMIT = 4096;
+const dayKeyCache = new Map<string, string>();
+
 /** YYYY-MM-DD in campus (Pacific) local time, derived from an ISO instant. */
 export function pacificDayKey(iso: string): string {
-  return dayKeyFmt.format(new Date(iso));
+  const cached = dayKeyCache.get(iso);
+  if (cached !== undefined) return cached;
+  const key = dayKeyFmt.format(new Date(iso));
+  if (dayKeyCache.size >= DAY_KEY_CACHE_LIMIT) dayKeyCache.clear();
+  dayKeyCache.set(iso, key);
+  return key;
 }
 
 function parseDayKey(dayKey: string): { year: number; month: number; day: number } {
@@ -87,8 +98,9 @@ function pacificMidnightMs(iso: string): number {
   return Date.parse(`${pacificDayKey(iso)}T00:00:00Z`);
 }
 
+// Not through the cache: the current instant never repeats.
 export function pacificTodayKey(now = new Date()): string {
-  return pacificDayKey(now.toISOString());
+  return dayKeyFmt.format(now);
 }
 
 export function startOfPacificMonthKey(dayKey: string): string {
@@ -271,21 +283,15 @@ export function parsePacificDateTimeInput(value: unknown): string | null {
   return sameParts(pacificParts(instant), target) ? instant.toISOString() : null;
 }
 
-/** The instant that was midnight in Pacific time on the current Pacific date. */
-export function startOfPacificToday(): Date {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: CAMPUS_TZ,
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(now);
-  const get = (t: string) =>
-    Number(parts.find((p) => p.type === t)?.value ?? 0);
-  const elapsed =
-    (get("hour") * 60 * 60 + get("minute") * 60 + get("second")) * 1000;
-  return new Date(now.getTime() - elapsed);
+/**
+ * The instant the next Pacific day begins. Read from the calendar, not by
+ * adding a day's milliseconds, so a DST change (a 23- or 25-hour day) moves it.
+ * Midnight always exists in Pacific time: the clocks change at 2 AM.
+ */
+export function startOfNextPacificDay(now = new Date()): Date {
+  return new Date(
+    parsePacificDateTimeInput(`${addPacificDays(pacificTodayKey(now), 1)}T00:00`)!
+  );
 }
 
 export function formatDay(iso: string): string {
@@ -360,7 +366,7 @@ export function formatUpcomingWeekLabel(count: number | null): string | null {
 }
 
 export function relativeDay(iso: string): string {
-  const today = pacificMidnightMs(new Date().toISOString());
+  const today = Date.parse(`${pacificTodayKey()}T00:00:00Z`);
   const target = pacificMidnightMs(iso);
   const diffDays = Math.round((target - today) / MS_PER_DAY);
   if (diffDays === 0) return "Today";

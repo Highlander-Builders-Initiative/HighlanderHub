@@ -16,8 +16,8 @@ const TEXT_SIZE_CLASS = {
 
 /**
  * Segmented control for the time window: no track, and the selected window
- * sits on the same neutral ink fill as the Topics rail's selected row. Uses the shared AnimatedBackground, the
- * same motion system as the calendar nav.
+ * sits on the same neutral ink fill as the Topics rail's selected row, drawn
+ * by the shared AnimatedBackground.
  */
 export function EventDayWindowFilter({
   layout,
@@ -35,10 +35,8 @@ export function EventDayWindowFilter({
         onValueChange={(id) => {
           if (id) onDayWindowChange(id as DayWindow);
         }}
+        // Selection only (no hover-follow): the thumb sits on the chosen window.
         className="rounded-full bg-ink/[0.06]"
-        // Selection only (no hover-follow), and instant: the thumb just sits on
-        // the chosen window so it never animates while the feed re-renders.
-        transition={{ duration: 0 }}
       >
         {DAY_WINDOWS.map((w) => {
           const active = dayWindow === w.value;

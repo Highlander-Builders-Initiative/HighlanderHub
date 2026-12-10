@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import path from "node:path";
 import { E2E_FIXTURE_EVENT } from "../../src/lib/events/fixtures";
 
-// Viewport route prefetching is disabled by Next in development. Run with
+// Route prefetching is disabled by Next in development. Run with
 // PLAYWRIGHT_PRODUCTION=1 to exercise the actual tap-to-popup loading path.
 test.skip(process.env.PLAYWRIGHT_PRODUCTION !== "1", "Requires production prefetching");
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
@@ -38,18 +38,20 @@ for (const view of ["Cards", "Compact"] as const) {
       await route.fulfill({ path: path.resolve("public/logo_icon.png"), contentType: "image/png" });
     });
 
-    // Let Next prefetch the popup shell, then hold its fresh server data so
-    // the test observes the feed handoff (whose flyer is already loaded).
+    await page.goto("/events");
+    const card = page.locator(`[data-event-id="${event.id}"]`);
+    await expect(card.locator("img")).toBeVisible();
+    if (view === "Compact") await page.getByRole("button", { name: "Compact", exact: true }).click();
+    // A touch prefetches the popup shell (cards never prefetch on sight).
+    // Then hold its fresh server data so the test observes the feed handoff
+    // (whose flyer is already loaded).
     const shellReady = page.waitForResponse((response) =>
       new URL(response.url()).pathname === `/events/${event.id}` &&
       response.request().headers()["next-router-prefetch"] === "1" &&
       !response.request().headers()["next-router-segment-prefetch"]
     );
-    await page.goto("/events");
+    await card.dispatchEvent("touchstart");
     await shellReady;
-    const card = page.locator(`[data-event-id="${event.id}"]`);
-    await expect(card.locator("img")).toBeVisible();
-    if (view === "Compact") await page.getByRole("button", { name: "Compact", exact: true }).click();
     const thumbnail = card.locator("img");
     await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     const thumbnailSrc = await thumbnail.evaluate((img: HTMLImageElement) => img.currentSrc);

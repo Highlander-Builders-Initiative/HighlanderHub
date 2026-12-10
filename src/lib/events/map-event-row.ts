@@ -12,8 +12,41 @@ export type StoredEventRow = EventRow & {
   sort_at: string;
 };
 
+/**
+ * The columns eventRowToCampusEvent reads, and so all a public read selects.
+ * Its parameter type is built from this list: reading a column that is not
+ * on it fails typecheck instead of arriving undefined.
+ */
+export const PUBLIC_EVENT_COLUMNS = [
+  "id",
+  "title",
+  "description",
+  "starts_at",
+  "ends_at",
+  "sort_at",
+  "location",
+  "host",
+  "host_handle",
+  "hosts",
+  "category",
+  "content_kind",
+  "tags",
+  "source",
+  "source_url",
+  "image_url",
+  "has_free_food",
+  "rsvp_required",
+  "rsvp_url",
+  "scraped_at",
+] as const;
+
+export type PublicEventRow = Pick<
+  StoredEventRow,
+  (typeof PUBLIC_EVENT_COLUMNS)[number]
+>;
+
 /** DB snake_case row → app `CampusEvent` (shared by feed and admin). */
-export function eventRowToCampusEvent(r: StoredEventRow): CampusEvent {
+export function eventRowToCampusEvent(r: PublicEventRow): CampusEvent {
   const hosts = publicEventHosts(r);
   return {
     id: r.id,

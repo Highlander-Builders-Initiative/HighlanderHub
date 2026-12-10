@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { categoryFilterButton, waitForEventsBrowserHydration } from "./events-browser-helpers";
 
-test("a newer filter selection cancels an in-flight replacement of the current URL", async ({ page }) => {
+test("a newer filter selection drops an in-flight first page for an older one", async ({ page }) => {
   await page.goto("/events");
   await waitForEventsBrowserHydration(page);
 
@@ -10,36 +10,60 @@ test("a newer filter selection cancels an in-flight replacement of the current U
     releaseHangoutResponse = resolve;
   });
   let hangoutRequests = 0;
-  let allRequests = 0;
-  await page.route(/\/events\?/, async (route) => {
+  let hangoutResponded = false;
+  let pageRenders = 0;
+  // Filter clicks fetch the list as JSON; the page is never re-rendered on
+  // the server for them.
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/events" && request.headers().rsc === "1") pageRenders += 1;
+  });
+  await page.route(/\/api\/events\?/, async (route) => {
     const url = new URL(route.request().url());
-    if (route.request().headers().rsc !== "1") {
-      await route.continue();
-      return;
-    }
     if (url.searchParams.get("cat") === "hangout") {
       hangoutRequests += 1;
       await hangoutResponse;
-    } else if (!url.searchParams.has("cat")) {
-      allRequests += 1;
+      await route.continue();
+      hangoutResponded = true;
+      return;
     }
     await route.continue();
   });
 
   try {
     await categoryFilterButton(page, "Hang out").click();
+    await expect(page).toHaveURL(/\/events\?cat=hangout$/);
     await expect.poll(() => hangoutRequests).toBeGreaterThan(0);
     await categoryFilterButton(page, "All").click();
     await expect(categoryFilterButton(page, "All")).toHaveAttribute("aria-pressed", "true");
-    // Even though the address bar still says /events, replace the pending
-    // Hang out navigation so its response cannot leave the feed filtered.
-    await expect.poll(() => allRequests).toBeGreaterThan(0);
+    await expect(page).toHaveURL(/\/events$/);
   } finally {
     releaseHangoutResponse();
   }
+  // The late Hang out page lands, and must not leave the feed filtered.
+  await expect.poll(() => hangoutResponded).toBe(true);
   await expect(page).toHaveURL(/\/events$/);
   await expect(page.locator("[data-event-id]")).toHaveCount(2);
   await expect(page.locator("#event-filter-summary")).toHaveText("2 events loaded");
+  expect(pageRenders).toBe(0);
+});
+
+test("a filter replaced into the URL survives leaving the feed and coming back", async ({ page }) => {
+  await page.goto("/events");
+  await waitForEventsBrowserHydration(page);
+  await categoryFilterButton(page, "Hang out").click();
+  await expect(page).toHaveURL(/\/events\?cat=hangout$/);
+  await expect(page.locator("#event-filter-summary")).toHaveText("1 matching event");
+  await page.getByRole("link", { name: "About" }).first().click();
+  await expect(page).toHaveURL(/\/about$/);
+  // The router brings back the feed as first rendered, before the filter:
+  // the address bar wins.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/events\?cat=hangout$/);
+  await expect(categoryFilterButton(page, "Hang out")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#event-filter-summary")).toHaveText("1 matching event");
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/\/events\?cat=hangout$/);
 });
 
 test("a filter clicked while search is debouncing stays in the URL", async ({ page }) => {

@@ -2,17 +2,10 @@
 
 import { cn } from "@/lib/utils";
 import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type Transition,
-} from "motion/react";
-import {
   Children,
   cloneElement,
   isValidElement,
   useEffect,
-  useId,
   useState,
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
@@ -34,30 +27,25 @@ export type AnimatedBackgroundProps = {
    * (e.g. a per-category color); it receives the currently-active `data-id`.
    */
   className?: string | ((activeId: string | null) => string);
-  transition?: Transition;
   enableHover?: boolean;
 };
 
 /**
- * Slides a single shared background between its children. With `enableHover`
+ * Shows one shared background behind the active child. With `enableHover`
  * the highlight follows the pointer (and clears on leave); otherwise it tracks
- * the clicked/selected child. From motion-primitives; imports adapted to this
- * repo's `cn`.
+ * the clicked/selected child. After motion-primitives' component, without its
+ * animation: the highlight sits in the active child and moves at once.
  */
 export function AnimatedBackground({
   children,
   defaultValue,
   onValueChange,
   className,
-  transition,
   enableHover = false,
 }: AnimatedBackgroundProps) {
   const [activeId, setActiveId] = useState<string | null>(
     defaultValue ?? null
   );
-  const uniqueId = useId();
-  // Under reduced motion the highlight moves to its new item at once.
-  const reduceMotion = useReducedMotion();
 
   const handleSetActiveId = (id: string | null) => {
     setActiveId(id);
@@ -111,25 +99,15 @@ export function AnimatedBackground({
         ...interactionProps,
       },
       <>
-        <AnimatePresence initial={false}>
-          {activeId === dataId && (
-            <motion.div
-              layoutId={`background-${uniqueId}`}
-              // One highlight slides; it never morphs between two. The default
-              // crossfade dims the incoming layer mid-slide, and on translucent
-              // washes that reads as a lighter shade that snaps in at the end.
-              layoutCrossfade={false}
-              className={cn(
-                "absolute inset-0",
-                typeof className === "function" ? className(activeId) : className
-              )}
-              transition={reduceMotion ? { duration: 0 } : transition}
-              initial={{ opacity: defaultValue ? 1 : 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            />
-          )}
-        </AnimatePresence>
+        {activeId === dataId && (
+          <div
+            aria-hidden
+            className={cn(
+              "absolute inset-0",
+              typeof className === "function" ? className(activeId) : className
+            )}
+          />
+        )}
         <span className="relative z-10 flex w-full items-center justify-center">
           {props.children}
         </span>

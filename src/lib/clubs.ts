@@ -34,12 +34,21 @@ export function getClubs(hosts: readonly ClubHost[] = []): Club[] {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-const ALL_CLUBS = getClubs();
+// Built on first use: the feed passes its own list (getClubs with its hosts),
+// so most pages that import this module never need the roster's.
+let rosterClubs: Club[] | null = null;
+function allClubs(): Club[] {
+  return (rosterClubs ??= getClubs());
+}
 
 /** Instagram accounts the pipeline scans for events. */
 export const TRACKED_ACCOUNT_COUNT = accountsData.accounts.length;
 
-export function searchClubs(query: string, limit = 8, clubs = ALL_CLUBS): Club[] {
+export function searchClubs(
+  query: string,
+  limit = 8,
+  clubs: readonly Club[] = allClubs()
+): Club[] {
   const q = query.trim().replace(/^@/, "").toLowerCase();
   if (!q) return clubs.slice(0, limit);
 
