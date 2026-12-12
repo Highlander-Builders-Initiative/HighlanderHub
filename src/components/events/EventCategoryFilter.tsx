@@ -1,5 +1,15 @@
 "use client";
 
+import {
+  PiBookOpenTextDuotone,
+  PiBriefcaseDuotone,
+  PiHandHeartDuotone,
+  PiMegaphoneDuotone,
+  PiPaletteDuotone,
+  PiSquaresFourDuotone,
+  PiUsersThreeDuotone,
+  PiVolleyballDuotone,
+} from "react-icons/pi";
 import { CATEGORY_PILL } from "@/lib/category-colors";
 import type { EventCategory } from "@/types/event";
 import { CATEGORIES, type CategoryValue } from "./events-filters";
@@ -9,19 +19,30 @@ import {
   type FilterLayout,
 } from "./EventFilterRow";
 
-/** The selected row's label keeps its category's ink; "All" has none. */
-function activeText(value: CategoryValue) {
-  return value === "all" ? "text-ink" : CATEGORY_PILL[value as EventCategory].text;
+const TOPIC_ICONS = {
+  all: PiSquaresFourDuotone,
+  hangout: PiUsersThreeDuotone,
+  get_involved: PiMegaphoneDuotone,
+  career: PiBriefcaseDuotone,
+  academic: PiBookOpenTextDuotone,
+  sports: PiVolleyballDuotone,
+  arts: PiPaletteDuotone,
+  volunteering: PiHandHeartDuotone,
+};
+
+function TopicIcon({ value }: { value: CategoryValue }) {
+  const Icon = TOPIC_ICONS[value];
+  return <Icon aria-hidden className="mr-2.5 h-5 w-5 shrink-0" />;
 }
 
-/**
- * The selected row's background: a
- * category's own wash (the same one its tag pill wears on a card), or the
- * neutral fill for "All", which has no hue.
- */
+function activeText(value: CategoryValue) {
+  return value === "all" ? "text-highlander" : CATEGORY_PILL[value as EventCategory].text;
+}
+
+/** Match the selected topic to its card tag. All uses the site blue. */
 function highlightClass(value: CategoryValue) {
   return value === "all"
-    ? "bg-ink/[0.06]"
+    ? "bg-highlander/10"
     : CATEGORY_PILL[value as EventCategory].highlight;
 }
 
@@ -52,6 +73,7 @@ export function EventCategoryFilter({
           key={c.value}
           id={c.value}
           layout={layout}
+          leading={layout === "rail" && <TopicIcon value={c.value} />}
           pressed={category === c.value}
           selectedClass={`${highlightClass(c.value)} ${activeText(c.value)}`}
           onClick={() => onCategoryChange(c.value)}

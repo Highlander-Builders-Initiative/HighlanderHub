@@ -433,7 +433,7 @@ export function EventsBrowser({
 
   return (
     <section id="events" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-      <div className="lg:grid lg:grid-cols-[208px_minmax(0,1fr)_312px] lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[208px_minmax(0,1fr)_312px] lg:gap-6 xl:gap-10">
         <aside
           aria-label="Browse events"
           className="hidden lg:sticky lg:top-0 lg:block lg:max-h-screen lg:self-start lg:overflow-y-auto lg:py-8"

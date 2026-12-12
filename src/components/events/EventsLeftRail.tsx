@@ -27,10 +27,8 @@ export function EventsLeftRail({
   countsPending = false,
 }: Props) {
   return (
-    // No panel: the rails sit on the page, so the event cards are the only
-    // boxes on it.
     <div>
-      <p className="px-3 pb-2 text-[0.75rem] font-medium text-muted">Topics</p>
+      <p className="px-3 pb-3 pt-1 text-[0.9375rem] font-semibold text-ink">Topics</p>
 
       <EventCategoryFilter
         layout="rail"
@@ -40,6 +38,7 @@ export function EventsLeftRail({
         countsPending={countsPending}
       />
 
+      <div className="mx-3 my-3 border-t border-ink/10" />
       <EventFeedSwitches
         layout="rail"
         facets={facets}
@@ -48,7 +47,7 @@ export function EventsLeftRail({
         countsPending={countsPending}
       />
 
-      <p className="mt-6 px-3 pb-2 text-[0.75rem] font-medium text-muted">Hosted by</p>
+      <p className="mt-4 border-t border-ink/10 px-3 pt-4 pb-3 text-[0.9375rem] font-semibold text-ink">Hosted by</p>
       <EventHostGroupFilter
         layout="rail"
         hostGroup={facets.hostGroup}

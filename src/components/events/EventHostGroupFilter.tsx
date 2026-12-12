@@ -41,7 +41,7 @@ export function EventHostGroupFilter({
             id={group.value}
             layout={layout}
             pressed={active}
-            selectedClass="bg-ink/[0.06] text-ink"
+            selectedClass="bg-highlander/10 text-highlander"
             onClick={() => onHostGroupChange(active ? "all" : group.value)}
             count={counts.get(group.value) ?? 0}
             countsPending={countsPending}
