@@ -87,7 +87,7 @@ export default async function HomePage() {
 
           <EventsFeedLink
             href="/events"
-            className="interactive-focus press group mt-6 inline-flex min-h-12 items-center gap-3 rounded-lg bg-highlander px-4 py-3 font-semibold text-canvas hover:opacity-90 sm:gap-5 md:mt-7 md:px-6 md:py-3.5"
+            className="interactive-focus press primary-action group mt-6 gap-3 px-4 sm:gap-5 md:mt-7 md:px-6 md:py-3.5"
           >
             Browse events
             <LuArrowRight aria-hidden className="h-5 w-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
