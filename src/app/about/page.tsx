@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { FallbackImage } from "@/components/ui/FallbackImage";
 import { AboutIntro } from "@/components/about/AboutIntro";
 import { Masthead } from "@/components/layout/Masthead";
 import { Footer } from "@/components/layout/Footer";
 import { HbiLink } from "@/components/analytics/HbiLink";
 import { FlyerTrace } from "@/components/about/FlyerTrace";
-import { HBI_INSTAGRAM_URL } from "@/lib/hbi";
+import { HBI_ABOUT_URL, HBI_INSTAGRAM_URL } from "@/lib/hbi";
 import { getEvents } from "@/lib/events";
 import { isDeadlineKind } from "@/lib/events/content-kind";
 import { campusRunTimes } from "@/lib/run-schedule";
@@ -19,6 +20,8 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
+
+const HBI_DISCORD = "https://discord.com/invite/QYCQwTTvfS";
 
 // Prefer upcoming timed events with a complete flyer. Never show the same
 // poster twice, even when a club announced several events on one slide.
@@ -53,6 +56,30 @@ export default async function AboutPage() {
         <AboutIntro>
           <FlyerTrace examples={pickExamples(events)} daypart={campusDaypart()} />
         </AboutIntro>
+
+        <section aria-labelledby="hbi-heading" className="mt-10 sm:mt-12">
+          <h2 id="hbi-heading" className="flex items-center gap-3">
+            <FallbackImage src="/logo_icon_80.png" alt="" width={32} height={32} unoptimized className="rounded-lg" />
+            Who we are
+          </h2>
+          <p className="mt-3">
+            We&rsquo;re members of the{" "}
+            <HbiLink href={HBI_ABOUT_URL} location="about_page" channel="website">
+              Highlander Builders Initiative
+            </HbiLink>{" "}
+            (HBI), a selective student organization at UC Riverside.
+            At HBI, engineers, designers and other creatives form small teams
+            around projects like Highlander Hub. Some projects span several
+            quarters.
+          </p>
+          <p className="mt-4">
+            Highlander Hub is an independent student project and isn&rsquo;t
+            affiliated with UC Riverside. You can reach our team on{" "}
+            <HbiLink href={HBI_DISCORD} location="about_page" channel="discord">
+              Discord
+            </HbiLink>.
+          </p>
+        </section>
 
         <section id="faq" aria-labelledby="faq-heading" className="mt-10 scroll-mt-6 sm:mt-12">
           <h2 id="faq-heading">Common questions</h2>

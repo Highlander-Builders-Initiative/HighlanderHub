@@ -15,6 +15,14 @@ test("About introduces the students before explaining the calendar", () => {
   assert.match(intro, /TRACKED_ACCOUNT_COUNT\.toLocaleString/);
 });
 
+test("About links to HBI and describes both technical and creative members", () => {
+  const section = read("src/app/about/page.tsx").match(/<section aria-labelledby="hbi-heading"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section, "Keep the HBI section on About");
+  assert.match(section, /href=\{HBI_ABOUT_URL\}[^>]*>\s*Highlander Builders Initiative/);
+  assert.match(section, /engineers|developers/i, "Describe HBI’s technical members");
+  assert.match(section, /creatives|designers/i, "Include HBI’s creative members");
+});
+
 test("About keeps shared typography and visible answers", () => {
   const source = read("src/app/about/page.tsx");
   const css = read("src/app/globals.css");
