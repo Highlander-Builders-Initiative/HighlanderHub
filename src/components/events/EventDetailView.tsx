@@ -91,7 +91,7 @@ const SOURCE_CTA: Record<CampusEvent["source"], string> = {
 };
 
 const PRIMARY_CTA_CLASS =
-  "interactive-focus press inline-flex min-h-12 items-center gap-2 rounded-lg bg-ink py-3 text-sm font-medium text-canvas hover:opacity-85";
+  "interactive-focus press inline-flex min-h-12 items-center gap-2 rounded-lg bg-highlander py-3 text-sm font-medium text-canvas hover:opacity-85";
 
 function CalendarIcon() {
   return (
@@ -241,7 +241,7 @@ export function EventDetailView({
               {eventTags(event).map((tag) => (
                 <span
                   key={tag.label}
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${tag.highlight} ${tag.text}`}
+                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[0.75rem] font-medium ${tag.highlight} ${tag.text}`}
                 >
                   {tag.label}
                 </span>
@@ -250,7 +250,7 @@ export function EventDetailView({
 
             <Title
               id={isModal ? EVENT_MODAL_TITLE_ID : undefined}
-              className={`mt-3 max-w-3xl font-semibold leading-[1.05] tracking-[-0.02em] text-ink md:mt-5 ${
+              className={`mt-3 max-w-3xl font-display font-semibold leading-[1.05] tracking-[-0.02em] text-ink md:mt-5 ${
                 isModal ? "text-[1.75rem] sm:text-[2.25rem]" : "text-[2.125rem] sm:text-[2.75rem]"
               }`}
             >
