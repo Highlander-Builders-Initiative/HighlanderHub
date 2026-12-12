@@ -5,12 +5,13 @@
 /* Two faces. UI text is the device's own face: SF on
    Apple, Segoe on Windows, Roboto on Android, the quiet face Luma's lists read
    in. Bricolage is the brand's display face: the wordmark, page titles and the
-   landing and About pages (.brand-type). */
+   public reading pages (.brand-type). */
 :root {
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-ui);
-  --masthead-h: 56px;
+  --masthead-size: clamp(3.75rem, 5.2vw, 4.5rem);
+  --masthead-h: calc(var(--masthead-size) + 1px);
 
   /* Motion tokens: decelerating only, never ease-in.
      --ease-out is the soft ease-out-expo state changes use; --ease-drawer is
@@ -185,8 +186,8 @@ body {
 .font-body {
   font-family: var(--font-body);
 }
-/* The landing and About pages keep Bricolage for their body copy too: they
-   are the brand's front door, where the product pages are UI. */
+/* Public navigation and reading pages use Bricolage. Feed controls and
+   event details keep the device font. */
 .brand-type {
   --font-body: var(--font-display);
   font-family: var(--font-body);
@@ -526,29 +527,6 @@ body {
     max-width: min(80rem, 90vw + 3rem);
   }
 }
-.home-page > header {
-  background: rgb(var(--color-canvas) / 0.9);
-  border-bottom: 1px solid rgb(var(--color-ink) / 0.12);
-}
-.home-page > header > div {
-  height: clamp(3.75rem, 5.2vw, 4.5rem);
-}
-.home-page > footer {
-  margin-top: 0;
-  border-top: none;
-}
-
-@media (max-width: 767px) {
-  .home-page > footer > .grid {
-    grid-template-columns: 1fr 2fr;
-    gap: 1.75rem 1rem;
-    padding-block: 2rem;
-  }
-  .home-page > footer > .grid > :first-child {
-    grid-column: 1 / -1;
-  }
-}
-
 /* The illustration is 4000:1484. Keep the tower in frame on phones and
    leave room below the button for the ridge on the left. */
 .skyline-hero {

@@ -107,7 +107,7 @@ export default async function HomePage() {
         </EventsFeedLink>
       </FlyerMarquee>
 
-      <section aria-labelledby="club-heading" className="border-y border-ink/10 bg-highlander/[0.04]">
+      <section aria-labelledby="club-heading" className="border-t border-ink/10 bg-highlander/[0.04]">
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-5 py-10 sm:px-6 md:flex-row md:items-center md:justify-between md:py-14">
           <div>
             <h2 id="club-heading" className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">

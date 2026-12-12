@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { SITE_NAV_LINKS, isNavLinkActive } from "@/lib/site-nav";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
 
-// Current page: ink with an underline.
+// Current page uses the same blue and gold as the landing page.
 // The rest sit a step quieter so the marker reads at a glance. Links sit inline
 // at every width (no menu button), each a 44px-tall touch target.
 const NAV_LINK_CLASS =
-  "interactive-focus inline-flex min-h-11 items-center px-1 underline-offset-[6px] decoration-2 transition-colors active:opacity-70";
-const NAV_LINK_ACTIVE_CLASS = "text-ink underline";
+  "interactive-focus inline-flex min-h-11 items-center px-1 underline-offset-[6px] transition-colors active:opacity-70";
+const NAV_LINK_ACTIVE_CLASS = "text-highlander underline decoration-[#f4b336] decoration-[3px]";
 const NAV_LINK_IDLE_CLASS = "text-ink/60 hover:text-ink";
 
 const HIDE_THRESHOLD = 80;
@@ -44,10 +44,7 @@ export function Masthead({
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);
   const canHide = position === "sticky" && hideOnScroll;
-  const surfaceClass =
-    variant === "solid"
-      ? "border-b border-ink/10 bg-canvas/95 backdrop-blur"
-      : "bg-canvas/40 backdrop-blur-xl";
+  const surfaceClass = variant === "solid" ? "bg-canvas" : "bg-canvas/90 backdrop-blur-xl";
   const positionClass = position === "sticky" ? "sticky top-0" : "relative";
 
   useEffect(() => {
@@ -90,11 +87,11 @@ export function Masthead({
 
   return (
     <header
-      className={`${positionClass} z-50 ${surfaceClass} duration-200 ease-out motion-safe:transition-transform ${
+      className={`brand-type ${positionClass} z-50 border-b border-ink/[0.12] ${surfaceClass} duration-200 ease-out motion-safe:transition-transform ${
         hidden ? "-translate-y-full" : "translate-y-0"
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-[var(--masthead-size)] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" aria-label="Highlander Hub home" className="interactive-focus flex min-h-11 items-center gap-2.5 active:opacity-70">
           <span className="font-display text-[1.125rem] font-semibold tracking-[-0.04em] leading-none text-ink sm:text-[1.375rem]">
             highlander<span className="text-muted">/</span>hub
