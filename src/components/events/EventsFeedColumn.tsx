@@ -317,13 +317,13 @@ export function EventsFeedColumn({
             {view === "compact" ? (
               // One surface per day, rows divided by hairlines (borders, so
               // dark mode's edge curve applies).
-              <div className="divide-y divide-ink/[0.06] rounded-[20px] border border-ink/[0.06] bg-canvas">
+              <div className="divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-canvas">
                 {dayEvents.map((ev) => (
                   <EventCompactRow key={ev.id} event={ev} loadedCount={loadedCount} />
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col gap-5 sm:gap-2.5">
+              <div className="flex flex-col gap-3">
                 {dayEvents.map((ev) => (
                   <EventCard key={ev.id} event={ev} loadedCount={loadedCount} />
                 ))}

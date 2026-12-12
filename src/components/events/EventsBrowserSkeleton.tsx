@@ -28,27 +28,27 @@ function Bar({ className }: { className: string }) {
   return <span aria-hidden className={`skeleton block rounded-full bg-ink/10 ${className}`} />;
 }
 
-/** One stubbed feed row, matched to EventCard's geometry (flat from lg). */
+/** One stubbed feed row, matched to EventCard's geometry. */
 function EventRowSkeleton({ width }: { width: string }) {
   return (
     <div
       aria-hidden
-      className="flex w-full min-w-0 gap-4 rounded-2xl border border-ink/10 bg-canvas p-4 shadow-card sm:gap-5 sm:p-5 lg:rounded-[20px] lg:border-ink/[0.06] lg:py-3.5 lg:pl-[18px] lg:pr-3.5 lg:shadow-none"
+      className="flex w-full min-w-0 gap-3 rounded-2xl border border-ink/10 bg-canvas p-4 sm:gap-5 sm:rounded-[20px] sm:py-3.5 sm:pl-[18px] sm:pr-3.5"
     >
       {/* Time, title, hosts, location, tags */}
       <div className="flex min-w-0 flex-1 flex-col">
         <Bar className="h-3.5 w-16" />
-        <Bar className={`mt-3.5 h-5 lg:mt-2.5 ${width}`} />
+        <Bar className={`mt-3.5 h-5 sm:mt-2.5 ${width}`} />
         <div className="mt-3.5 flex items-center gap-2">
           <Bar className="h-4 w-4 shrink-0" />
           <Bar className="h-3.5 w-1/3" />
         </div>
         <Bar className="ml-6 mt-3 h-3.5 w-1/2" />
-        <Bar className="mt-4 h-6 w-20 lg:mt-3 lg:h-5" />
+        <Bar className="mt-4 h-6 w-20 sm:mt-3 sm:h-5" />
       </div>
 
       {/* Flyer slot */}
-      <span className="skeleton block aspect-[4/5] w-[clamp(80px,100vw_-_263px,120px)] shrink-0 rounded-lg bg-ink/[0.05]" />
+      <span className="skeleton block aspect-[4/5] w-[clamp(80px,25vw,100px)] sm:w-[120px] shrink-0 rounded-lg bg-ink/[0.05]" />
     </div>
   );
 }
@@ -61,7 +61,7 @@ function DayGroupSkeleton({ rows }: { rows: number }) {
       <div className="mb-3 flex h-9 items-center pb-2 lg:h-7 lg:pb-0">
         <Bar className="h-5 w-28" />
       </div>
-      <div className="flex flex-col gap-5 sm:gap-2.5">
+      <div className="flex flex-col gap-3">
         {Array.from({ length: rows }).map((_, i) => (
           <EventRowSkeleton key={i} width={ROW_WIDTHS[i % ROW_WIDTHS.length]} />
         ))}
