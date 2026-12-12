@@ -73,7 +73,8 @@ test("home page leads from the flyer wall and topic shortcuts into the feed", ()
   assert.match(homePage, /See all \$\{weekCount\} this week/);
   assert.match(highlights, /href=\{item\.href\}/);
   assert.match(highlights, /eventsFeedHref\(\{ freeFood: true \}\)/);
-  assert.match(highlights, /eventsFeedHref\(\{ category: "sports" \}\)/);
+  assert.match(highlights, /topic\("sports",/);
+  assert.match(highlights, /label: categoryLabel\(category\), href: eventsFeedHref\(\{ category \}\)/);
   // The hero counts tracked accounts from the pipeline's list.
   assert.match(homePage, /TRACKED_ACCOUNT_COUNT/);
   assert.doesNotMatch(homePage, /instead of \d+/);
