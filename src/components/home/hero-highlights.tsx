@@ -1,37 +1,38 @@
-import { Fragment } from "react";
-import Link from "next/link";
-import { CATEGORY_PILL, FREE_FOOD_PILL } from "@/lib/category-colors";
+import {
+  PiBookOpenTextDuotone,
+  PiBriefcaseDuotone,
+  PiPaletteDuotone,
+  PiPizzaDuotone,
+  PiUsersThreeDuotone,
+  PiVolleyballDuotone,
+} from "react-icons/pi";
+import { EventsFeedLink } from "@/components/events/EventsFeedLink";
 import { eventsFeedHref } from "@/components/events/events-filters";
 
-/** Hero words, each in its topic's tag text color. */
-const HERO_HIGHLIGHTS: { label: string; href: string; text: string }[] = [
-  { label: "Free food", href: eventsFeedHref({ freeFood: true }), text: FREE_FOOD_PILL.text },
-  { label: "club nights", href: eventsFeedHref({ category: "hangout" }), text: CATEGORY_PILL.hangout.text },
-  { label: "intramurals", href: eventsFeedHref({ category: "sports" }), text: CATEGORY_PILL.sports.text },
-  { label: "art shows", href: eventsFeedHref({ category: "arts" }), text: CATEGORY_PILL.arts.text },
-  { label: "study groups", href: eventsFeedHref({ category: "academic" }), text: CATEGORY_PILL.academic.text },
-  { label: "career fairs", href: eventsFeedHref({ category: "career" }), text: CATEGORY_PILL.career.text },
+const TOPICS = [
+  { label: "Free food", href: eventsFeedHref({ freeFood: true }), Icon: PiPizzaDuotone },
+  { label: "Hangouts", href: eventsFeedHref({ category: "hangout" }), Icon: PiUsersThreeDuotone },
+  { label: "Sports", href: eventsFeedHref({ category: "sports" }), Icon: PiVolleyballDuotone },
+  { label: "Arts", href: eventsFeedHref({ category: "arts" }), Icon: PiPaletteDuotone },
+  { label: "Learning", href: eventsFeedHref({ category: "academic" }), Icon: PiBookOpenTextDuotone },
+  { label: "Career", href: eventsFeedHref({ category: "career" }), Icon: PiBriefcaseDuotone },
 ];
 
-/** Each word opens the feed filtered to its topic. The hairline underline
- *  marks them as links without leaning on color alone; it takes the word's
- *  color on hover. */
-export function HeroHighlightCopy() {
+export function EventTopics() {
   return (
-    <>
-      {HERO_HIGHLIGHTS.map((item, index) => (
-        <Fragment key={item.label}>
-          {index > 0 ? ", " : null}
-          <Link
+    <nav aria-label="Browse by topic" className="border-b border-ink/15">
+      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-y-1 px-2 py-3 md:grid-cols-6 md:px-6 md:py-4">
+        {TOPICS.map(({ Icon, ...item }) => (
+          <EventsFeedLink
+            key={item.label}
             href={item.href}
-            className={`interactive-focus font-medium underline decoration-ink/20 decoration-1 underline-offset-[5px] transition-colors hover:decoration-current ${item.text} active:opacity-70`}
+            className="interactive-focus flex min-h-11 flex-col items-center justify-center gap-1 rounded-md py-2 text-sm font-medium transition-colors hover:bg-highlander/[0.06] hover:text-highlander sm:text-base lg:flex-row lg:gap-2.5"
           >
+            <Icon aria-hidden className="h-6 w-6 text-highlander lg:h-7 lg:w-7" />
             {item.label}
-          </Link>
-        </Fragment>
-      ))}
-      . Everything happening on campus, pulled into one place you can actually
-      scan.
-    </>
+          </EventsFeedLink>
+        ))}
+      </div>
+    </nav>
   );
 }

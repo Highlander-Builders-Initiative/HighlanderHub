@@ -6,7 +6,8 @@ import {
   useMotionValue,
   useReducedMotion,
 } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { LuPause, LuPlay } from "react-icons/lu";
 import type { CampusEvent } from "@/types/event";
 import { FlyerTile } from "./FlyerTile";
 
@@ -25,9 +26,6 @@ const FOCAL_RADIUS_PX = 240;
 // snappier toward target.
 const FOCAL_LERP_PER_SEC = 9;
 const SPEED_LERP_PER_SEC = 5;
-// Repeat the source set until it is at least this wide-feeling, so the loop
-// never reveals an empty edge even when only a few events are scheduled.
-const MIN_TILES = 12;
 // Below this the spotlight is invisible, so the tiles are left flat.
 const MIN_INTENSITY = 0.001;
 // The first screenful of real tiles loads at once; the rest load lazily.
@@ -36,16 +34,16 @@ const EAGER_TILES = 5;
 // than a long tab sequence; the full set lives behind "Browse events".
 const MAX_DISTINCT = 14;
 
-/**
- * A continuously scrolling, full-bleed strip of upcoming event flyers: the
- * campus bulletin wall, alive. Tiles within a focal radius (viewport center
- * at rest, pointer-x while hovering) lift and gain a soft drop shadow, so
- * the eye is always quietly guided to the center of the strip. The track
- * can also be dragged horizontally for touch and tabbed for keyboard.
- * Auto-scroll slows on hover, fully pauses on focus / drag / wheel, and is
- * skipped entirely under `prefers-reduced-motion`.
- */
-export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
+/** A short lineup sits still. Longer ones loop, with drag and keyboard
+ * navigation available even when auto-scroll is paused. */
+export function FlyerMarquee({
+  events,
+  children,
+}: {
+  events: CampusEvent[];
+  children: ReactNode;
+}) {
+  const [paused, setPaused] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const setRef = useRef<HTMLDivElement>(null);
@@ -86,23 +84,25 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
     ...events.filter((e) => !e.imageUrl),
   ].slice(0, MAX_DISTINCT);
 
-  const base: CampusEvent[] = [];
-  if (pool.length > 0) {
-    while (base.length < MIN_TILES) base.push(...pool);
-  }
-  const baseCount = base.length;
+  // Only loop when a single set fills the viewport. A quiet week should
+  // show each event once, including in the keyboard tab order.
+  const baseCount = pool.length;
+  const looping = setWidth > 0;
 
   useEffect(() => {
     const el = setRef.current;
-    if (!el || baseCount === 0) return;
+    const viewport = viewportRef.current;
+    if (!el || !viewport || baseCount === 0) return;
 
     const measure = () => {
-      setSetWidth(el.getBoundingClientRect().width + TILE_GAP_PX);
+      const width = el.getBoundingClientRect().width;
+      setSetWidth(width > viewport.clientWidth ? width + TILE_GAP_PX : 0);
     };
     measure();
 
     const observer = new ResizeObserver(measure);
     observer.observe(el);
+    observer.observe(viewport);
 
     return () => {
       observer.disconnect();
@@ -120,6 +120,13 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
   useEffect(() => {
     setWidthRef.current = setWidth;
     x.set(wrapX(x.get(), setWidth));
+    if (!setWidth && !tilesFlatRef.current) {
+      for (const { el } of tileGeomRef.current) {
+        el.style.removeProperty("--focal");
+        el.style.removeProperty("z-index");
+      }
+      tilesFlatRef.current = true;
+    }
   }, [setWidth, x]);
 
   // Cache each tile's offset within the track. Re-run on resize and on
@@ -190,7 +197,7 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
     intensityRef.current +=
       (intensityTargetRef.current - intensityRef.current) * sT;
 
-    if (!pausedRef.current) {
+    if (!paused && !pausedRef.current) {
       x.set(wrapX(x.get() - SPEED_PX_PER_SEC * dt * speedRef.current, width));
     }
 
@@ -285,7 +292,7 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
 
     const tile = target.closest<HTMLElement>("[data-marquee-tile]");
     const viewport = viewportRef.current;
-    if (!tile || !viewport) return;
+    if (!tile || !viewport || !looping) return;
 
     const tileStart = tile.offsetLeft;
     const tileEnd = tileStart + tile.offsetWidth;
@@ -301,12 +308,7 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
     }
   };
 
-  // First set: real, focusable links. Second set: silent visual duplicates.
-  // The horizontal mask fades tiles at the edges; the spotlight (driven by
-  // per-tile --focal in CSS) lifts whichever tile sits closest to the focal
-  // point. Vertical overflow stays visible so the lift + shadow aren't
-  // clipped by the viewport box.
-  return (
+  const strip = (
     <div
       ref={viewportRef}
       onPointerEnter={(event) => {
@@ -337,19 +339,14 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
       }}
       onBlurCapture={() => setFocusPaused(false)}
       onWheel={handleWheel}
-      className="py-6 [overflow-x:clip] [overflow-y:visible]"
-      style={{
-        WebkitMaskImage:
-          "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
-        maskImage:
-          "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
-      }}
+      className="min-w-0 py-6 [overflow-x:clip] [overflow-y:visible]"
     >
       <motion.div
         ref={trackRef}
         data-marquee-track=""
         data-marquee-width={setWidth}
         drag="x"
+        dragListener={looping}
         dragMomentum={false}
         onDragStart={() => {
           dragDistanceRef.current = 0;
@@ -376,12 +373,49 @@ export function FlyerMarquee({ events }: { events: CampusEvent[] }) {
           }
         }}
         style={{ x, gap: TILE_GAP_PX }}
-        className="relative flex w-max cursor-grab active:cursor-grabbing [@media(hover:hover)]:[&:has(a:hover)_a:not(:hover)]:grayscale-[.5] [@media(hover:hover)]:[&:has(a:hover)_a:not(:hover)]:opacity-80 [&:has(a:focus-visible)_a:not(:focus-visible)]:grayscale-[.5] [&:has(a:focus-visible)_a:not(:focus-visible)]:opacity-80"
+        className={`relative mx-auto flex w-max ${looping ? "cursor-grab active:cursor-grabbing" : ""} [@media(hover:hover)]:[&:has(a:hover)_a:not(:hover)]:grayscale-[.5] [@media(hover:hover)]:[&:has(a:hover)_a:not(:hover)]:opacity-80 [&:has(a:focus-visible)_a:not(:focus-visible)]:grayscale-[.5] [&:has(a:focus-visible)_a:not(:focus-visible)]:opacity-80`}
       >
-        <FlyerTileSet events={base} setRef={setRef} />
-        <FlyerTileSet events={base} decorative />
+        <FlyerTileSet events={pool} setRef={setRef} />
+        {/* A second, silent copy keeps the seam out of view while dragging. */}
+        {looping && <FlyerTileSet events={pool} decorative />}
       </motion.div>
     </div>
+  );
+
+  // One or two posters can sit beside the heading on a wide screen.
+  const shortLineup = baseCount <= 2;
+  const ControlIcon = paused ? LuPlay : LuPause;
+  return (
+    <section
+      aria-labelledby="flyer-heading"
+      className={`overflow-clip pb-5 pt-6 md:py-10 ${
+        shortLineup ? "lg:flex lg:items-center lg:justify-center lg:gap-[8vw]" : ""
+      }`}
+    >
+      <div
+        className={`flex flex-wrap items-center justify-between gap-x-2 px-5 sm:px-6 ${
+          shortLineup ? "lg:flex-col lg:items-start lg:gap-3" : "mx-auto max-w-7xl"
+        }`}
+      >
+        <div className="flex items-center gap-2 sm:gap-4">
+          <h2 id="flyer-heading" className="text-xl font-semibold tracking-[-0.04em] min-[360px]:text-2xl sm:text-4xl">
+            Coming up
+          </h2>
+          {looping && !shouldReduceMotion && (
+            <button
+              type="button"
+              aria-label={paused ? "Resume scrolling flyers" : "Pause scrolling flyers"}
+              onClick={() => setPaused(!paused)}
+              className="interactive-focus hit-area press relative grid h-8 w-8 place-items-center rounded-full border border-ink/20 text-ink/75 hover:border-ink hover:text-ink"
+            >
+              <ControlIcon aria-hidden className="h-3.5 w-3.5 fill-current" />
+            </button>
+          )}
+        </div>
+        {children}
+      </div>
+      {strip}
+    </section>
   );
 }
 
@@ -400,13 +434,13 @@ function FlyerTileSet({
         <div
           key={`${event.id}-${decorative ? "duplicate" : "real"}-${i}`}
           data-marquee-tile=""
-          className="w-[clamp(160px,80px+21.4vw,244px)] shrink-0"
+          className="w-[clamp(192px,80px+21.4vw,244px)] shrink-0"
         >
           <FlyerTile
             event={event}
             size="medium"
             aspectClassName="aspect-[4/5]"
-            sizes="(min-width: 768px) 244px, calc(80px + 21.4vw)"
+            sizes="(min-width: 768px) 244px, (max-width: 523px) 192px, calc(80px + 21.4vw)"
             decorative={decorative}
             hoverCaption
             loading={!decorative && i < EAGER_TILES ? "eager" : "lazy"}

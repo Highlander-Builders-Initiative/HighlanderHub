@@ -23,3 +23,11 @@ Drop a rule once its mistake can no longer happen.
 | Do not add one-incident sentences to the assessment prompt in `pipeline/content_assessment.py`; measure prompt changes on labeled cases. | Nothing yet. |
 | Branch before committing; never commit to `main`. No attribution lines in commits or PRs. | Nothing in the repo. |
 | Read `node_modules/next/dist/docs/` before changing Next.js code. | Nothing: judgment. |
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

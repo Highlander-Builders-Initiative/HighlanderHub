@@ -1,18 +1,19 @@
+import { LuArrowRight, LuArrowUpRight, LuCalendarDays } from "react-icons/lu";
 import { FallbackImage } from "@/components/ui/FallbackImage";
-import Link from "next/link";
 import { Masthead } from "@/components/layout/Masthead";
 import { Footer } from "@/components/layout/Footer";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
 import { FlyerMarquee } from "@/components/home/FlyerMarquee";
 import { CampusSkyline } from "@/components/home/CampusSkyline";
-import { HeroHighlightCopy } from "@/components/home/hero-highlights";
+import { EventTopics } from "@/components/home/hero-highlights";
 import { HbiLink } from "@/components/analytics/HbiLink";
-import { HBI_ABOUT_URL, HBI_INSTAGRAM_URL } from "@/lib/hbi";
+import { HBI_INSTAGRAM_URL } from "@/lib/hbi";
 import { TRACKED_ACCOUNT_COUNT } from "@/lib/clubs";
 import { getEvents, getEventsUpcomingThisWeek } from "@/lib/events";
 import { campusDaypart } from "@/lib/daylight";
 import {
   formatPacificDayKey,
+  formatPacificDayKeyShort,
   formatUpcomingWeekLabel,
   pacificTodayKey,
 } from "@/lib/dates";
@@ -30,10 +31,10 @@ export default async function HomePage() {
     getEventsUpcomingThisWeek().catch(() => null),
   ]);
 
-  const dateLabel = formatPacificDayKey(pacificTodayKey());
+  const today = pacificTodayKey();
   // Which skyline the hero shows: day, golden hour or night over campus.
   const daypart = campusDaypart();
-  const weekLabel = formatUpcomingWeekLabel(upcomingThisWeek);
+  const weekLabel = upcomingThisWeek ? formatUpcomingWeekLabel(upcomingThisWeek) : null;
   // The wall is a preview; this is the way on to the full week. The count is
   // the Week filter's own, so the number matches the list it opens.
   const weekCount = upcomingThisWeek ?? 0;
@@ -43,131 +44,97 @@ export default async function HomePage() {
       : { href: "/events", label: "See all events" };
 
   return (
-    <main className="brand-type min-h-screen bg-canvas">
+    <main className="home-page brand-type min-h-screen bg-canvas text-ink">
       <Masthead />
 
-      {/* Hero: an editorial masthead over the living bulletin wall, with the
-          campus skyline standing on the hairline that separates the two. */}
-      <section className="relative overflow-clip border-b border-ink/10">
-        <div className="skyline-hero relative" data-daypart={daypart}>
-          <CampusSkyline daypart={daypart} />
-          <div className="skyline-copy relative mx-auto max-w-7xl px-4 pt-11 sm:px-6 md:pt-16">
-            {/* Dateline: a campus-paper colophon. */}
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <p className="text-[0.75rem] text-muted">
-                {dateLabel}
-                {weekLabel ? ` · ${weekLabel}` : ""}
-              </p>
-
-              <HbiLink
-                href={HBI_ABOUT_URL}
-                location="hero"
-                channel="website"
-                className="interactive-focus group inline-flex items-center gap-2 md:mr-8 lg:mr-16 active:opacity-70"
-              >
-                <FallbackImage
-                  src="/logo_icon_80.png"
-                  alt=""
-                  width={20}
-                  height={20}
-                  // Already sized for 2x screens (80px), so the optimizer would add nothing.
-                  unoptimized
-                  aria-hidden
-                  className="h-5 w-5 shrink-0 transition-transform"
-                />
-                <span className="text-[0.8125rem] text-muted transition-colors group-hover:text-ink">
-                  Built by{" "}
-                  <span className="font-medium text-ink">
-                    Highlander Builders Initiative
-                  </span>
-                </span>
-              </HbiLink>
-            </div>
-
-            <h1
-              className="mt-8 max-w-[15ch] font-display text-[2.75rem] font-semibold leading-[1.03] tracking-[-0.035em] text-ink sm:text-[3.5rem] md:mt-10 md:text-[4rem] lg:text-[4.5rem]"
-            >
-              Every UCR event,
-              <span className="block text-ink">one page.</span>
-            </h1>
-
-            <p
-              className="mt-7 max-w-md text-base leading-relaxed text-ink/75 md:mt-9 md:text-lg"
-            >
-              <HeroHighlightCopy />
-            </p>
-
-            <div className="mt-6 md:mt-8">
+      <section className="skyline-hero relative overflow-clip" data-daypart={daypart}>
+        <CampusSkyline daypart={daypart} />
+        <div className="skyline-copy relative mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] font-medium text-ink/75 sm:gap-x-3 sm:text-sm">
+            <time dateTime={today} className="inline-flex items-center gap-2">
+              <LuCalendarDays aria-hidden className="h-4 w-4" />
+              <span className="hidden sm:inline">{formatPacificDayKey(today)}</span>
+              <span className="sm:hidden">{formatPacificDayKeyShort(today)}</span>
+            </time>
+            {weekLabel && (
               <EventsFeedLink
-                href="/events"
-                className="interactive-focus press group inline-flex min-h-12 items-center gap-2 rounded-lg bg-ink px-6 py-3 text-sm font-medium text-canvas hover:opacity-85"
+                href="/events?when=week"
+                className="interactive-focus hit-area relative border-l border-ink/25 pl-3 text-highlander underline-offset-4 hover:underline"
               >
-                Browse events
-                <svg
-                  aria-hidden
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4 duration-200 group-hover:translate-x-0.5 motion-safe:transition-transform"
-                >
-                  <path d="M3 8h10M9 4l4 4-4 4" />
-                </svg>
+                {weekLabel}
               </EventsFeedLink>
+            )}
           </div>
-          </div>
-        </div>
 
-        <div className="hairline" />
+          <h1 className="skyline-heading mt-5 font-bold sm:mt-6">
+            Every UCR event,
+            <span className="relative block w-fit">
+              one page.
+              <svg
+                aria-hidden
+                className="absolute -bottom-[0.27em] -left-[1%] -z-10 w-[105%] fill-[#f4b336]"
+                viewBox="0 0 320 18"
+              >
+                <path d="M2 13C49 2 210-6 308 7l10 4-18-1 12 3C208 5 96 9 6 18Z" />
+              </svg>
+            </span>
+          </h1>
 
-        {/* The wall: a full-bleed, self-scrolling strip of real flyers. */}
-        <div className="pt-4 pb-12 md:pt-6 md:pb-16">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-            <p className="text-[0.8125rem] text-muted">Now on the wall</p>
-            <EventsFeedLink
-              href={seeAll.href}
-              className="interactive-focus inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-ink underline decoration-ink/25 underline-offset-4 transition-colors hover:decoration-ink active:opacity-70"
-            >
-              {seeAll.label}
-            </EventsFeedLink>
-          </div>
-          <FlyerMarquee events={events} />
+          <p className="mt-8 max-w-[25em] text-pretty text-[1.0625rem] leading-[1.5] text-ink/80 md:mt-10 md:text-lg lg:text-xl">
+            See what&rsquo;s happening at UC Riverside without following{" "}
+            {TRACKED_ACCOUNT_COUNT.toLocaleString("en-US")} Instagram accounts.
+          </p>
+
+          <EventsFeedLink
+            href="/events"
+            className="interactive-focus press group mt-6 inline-flex min-h-12 items-center gap-3 rounded-lg bg-highlander px-4 py-3 font-semibold text-canvas hover:opacity-90 sm:gap-5 md:mt-7 md:px-6 md:py-3.5"
+          >
+            Browse events
+            <LuArrowRight aria-hidden className="h-5 w-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+          </EventsFeedLink>
         </div>
       </section>
 
-      {/* Note from the editors: a short, honest colophon that says where the
-          listings come from. Sits between the bulletin wall and the footer so
-          the page has one more edited beat before it closes. */}
-      <section aria-labelledby="editors-note">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-16 sm:px-6 md:grid-cols-12 md:gap-10 md:py-24">
-          <p
-            id="editors-note"
-            className="text-[0.8125rem] text-muted md:col-span-3"
-          >
-            Note from the editors
-          </p>
-          <div className="md:col-span-8 md:col-start-5">
-            <p className="text-[1.125rem] leading-[1.5] text-ink sm:text-[1.25rem] md:text-[1.375rem]">
-              We pull listings from club Instagram posts. One page instead of{" "}
-              {TRACKED_ACCOUNT_COUNT.toLocaleString("en-US")} accounts to
-              follow.
-            </p>
-            <p className="mt-5 text-[0.9375rem] leading-relaxed text-muted sm:text-base">
-              Run a club? Keep posting on Instagram like you already do. If
-              we&rsquo;re missing you, DM{" "}
-              <HbiLink
-                href={HBI_INSTAGRAM_URL}
-                location="editors_note"
-                channel="instagram"
-                className="interactive-focus font-medium text-ink underline decoration-ink/25 underline-offset-4 transition-colors hover:decoration-ink active:opacity-70"
-              >
-                @hbi.ucr
-              </HbiLink>
-              .
+      <EventTopics />
+
+      <FlyerMarquee events={events}>
+        <EventsFeedLink
+          href={seeAll.href}
+          className="interactive-focus inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-semibold text-highlander underline-offset-4 hover:underline min-[360px]:text-sm sm:text-base"
+        >
+          {seeAll.label}
+          <LuArrowRight aria-hidden className="h-4 w-4" />
+        </EventsFeedLink>
+      </FlyerMarquee>
+
+      <section aria-labelledby="club-heading" className="border-y border-ink/10 bg-highlander/[0.04]">
+        <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-5 py-10 sm:px-6 md:flex-row md:items-center md:justify-between md:py-14">
+          <div>
+            <h2 id="club-heading" className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
+              Run a club?
+            </h2>
+            <p className="mt-2 max-w-xl text-pretty leading-relaxed text-ink/75 sm:text-lg">
+              We pick up events from public Instagram posts. If your club is
+              missing, send us your handle.
             </p>
           </div>
+          <HbiLink
+            href={HBI_INSTAGRAM_URL}
+            location="editors_note"
+            channel="instagram"
+            className="interactive-focus press inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg border border-ink/25 px-4 font-semibold hover:border-ink"
+          >
+            <FallbackImage
+              src="/logo_icon_80.png"
+              width={24}
+              height={24}
+              alt=""
+              unoptimized
+              className="rounded-md"
+            />
+            DM @hbi.ucr
+            <LuArrowUpRight aria-hidden className="ml-2 h-4 w-4" />
+          </HbiLink>
         </div>
       </section>
 

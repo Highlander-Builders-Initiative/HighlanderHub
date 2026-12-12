@@ -508,88 +508,130 @@ body {
   }
 }
 
-/* ----- Campus skyline (hero illustration) -----
-   The Bell Tower scene that stands on the hero's bottom hairline.
+/* The landing page uses a warmer paper and the blues of the Bell Tower. */
+.home-page {
+  --color-canvas: 253 251 245;
+  --color-ink: 20 37 61;
+  --color-muted: 85 97 113;
+  --color-highlander: 29 70 145;
+}
+@media (min-width: 768px) {
+  .home-page .max-w-7xl {
+    max-width: min(80rem, 90vw + 3rem);
+  }
+}
+.home-page > header {
+  background: rgb(var(--color-canvas) / 0.9);
+  border-bottom: 1px solid rgb(var(--color-ink) / 0.12);
+}
+.home-page > header > div {
+  height: clamp(3.75rem, 5.2vw, 4.5rem);
+}
+.home-page > footer {
+  margin-top: 0;
+  border-top: none;
+}
 
-   --skyline-h is the illustration band's height. It tracks the art's 4000:1484
-   ratio (37.1vw), so the whole scene shows at laptop widths. The floor keeps
-   the tower legible on phones, where the sides crop instead. The ceiling
-   stops ultra-wide screens from pushing the wall below the fold, where the
-   tree line crops instead.
+@media (max-width: 767px) {
+  .home-page > footer > .grid {
+    grid-template-columns: 1fr 2fr;
+    gap: 1.75rem 1rem;
+    padding-block: 2rem;
+  }
+  .home-page > footer > .grid > :first-child {
+    grid-column: 1 / -1;
+  }
+}
 
-   The day and night art have their sky cut out, so the page itself is the
-   sky. The golden-hour art keeps its painted sky (the sun's glow is part of
-   it):
-   the hero fades from the page's white into that sky's colour (#fff9f2,
-   sampled from its top edge), arriving exactly where the image begins, so
-   the picture has no visible top edge. */
+/* The illustration is 4000:1484. Keep the tower in frame on phones and
+   leave room below the button for the ridge on the left. */
 .skyline-hero {
-  --skyline-h: clamp(240px, 37.1vw, 720px);
+  --skyline-h: clamp(240px, 37.1vw, 740px);
+  --sky: #d9ebf8;
+  background: linear-gradient(120deg, rgb(var(--color-canvas)) 20%, transparent 75%),
+    linear-gradient(var(--sky), #fff4da 85%);
+}
+.skyline-hero[data-daypart="night"] {
+  --sky: #d6deef;
 }
 .skyline-hero[data-daypart="golden"] {
-  background: linear-gradient(
-    to bottom,
-    #ffffff 0,
-    #fff9f2 calc(100% - var(--skyline-h))
-  );
+  --sky: #ffe5ce;
 }
-
-/* Phones: the copy sits above the art. Only the button, at the left, overlaps
-   its sky, which clears both the tower and the ridge there. */
-.skyline-copy {
-  padding-block-end: calc(var(--skyline-h) - 64px);
-}
-
-/* md+: the copy overlaps the art's open sky at left, clearing the ridge. The
-   min-height keeps the tower's top below the dateline on wide screens. */
-@media (min-width: 768px) {
-  .skyline-hero {
-    min-height: calc(var(--skyline-h) + 100px);
-  }
-  .skyline-copy {
-    padding-block-end: calc(var(--skyline-h) * 0.36);
-  }
-}
-
-/* Its own paint layer, so it can never force work on the FlyerMarquee
-   scrolling directly beneath it. */
 .skyline-root {
   height: var(--skyline-h);
+}
+.skyline-root > img {
+  filter: saturate(1.18) contrast(1.06);
+}
+.skyline-hero[data-daypart="golden"] .skyline-root > img {
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(transparent, black 6%);
+}
+.skyline-copy {
   isolation: isolate;
+  padding-block: 2.25rem calc(var(--skyline-h) - 64px);
+}
+.skyline-heading {
+  font-size: clamp(2rem, 10.8vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+@media (min-width: 768px) {
+  .skyline-hero {
+    min-height: calc(var(--skyline-h) + 40px);
+  }
+  .skyline-copy {
+    padding-block: clamp(2.75rem, 3.65vw, 3.5rem) calc(var(--skyline-h) * 0.36 + 1rem);
+  }
+  .skyline-heading {
+    font-size: clamp(3.5rem, 6vw, 5.5rem);
+  }
+}
+@media (min-width: 2000px) {
+  .skyline-root > img {
+    object-position: center top;
+  }
 }
 
-/* Dark mode: dusk, whatever the time of day. The art multiplies into a night
-   gradient painted on the band itself. It meets the canvas at the top edge
-   (through the day and night art's cut-out sky, or as the golden-hour art's
-   cream sky x canvas ~= canvas, so there is still no visible seam) and lifts
-   toward the horizon, where the mountains and the tower keep their shape.
-   The night art too: it is graded to sit quietly on white, and on the dark
-   canvas its moonlit greys would be the brightest thing on the page.
-   Golden hour only: the band's top edge usually lands on a fractional pixel. In
-   that partly covered row the blend's backdrop is partly transparent, and
-   multiply over transparency falls back to plain compositing, so the raw
-   cream sky leaked through as a hairline. The mask keeps the art 2px clear
-   of that edge (it is sky there, which multiplies to canvas anyway). The
-   hero's own fade flattens to canvas. */
 @media (prefers-color-scheme: dark) {
-  .skyline-hero[data-daypart="golden"] {
-    background: rgb(var(--color-canvas));
+  .home-page {
+    --color-canvas: 21 29 45;
+    --color-ink: 245 244 238;
+    --color-muted: 185 197 218;
+    --color-highlander: 176 204 255;
   }
-  .skyline-root {
-    background: linear-gradient(
-      to bottom,
-      rgb(var(--color-canvas)) 0%,
-      rgb(30 34 50) 35%,
-      rgb(70 78 110) 70%,
-      rgb(92 100 132) 100%
-    );
+  .skyline-hero {
+    --sky: #253b5a;
+    background: linear-gradient(120deg, rgb(var(--color-canvas)) 25%, transparent 75%),
+      linear-gradient(var(--sky), #576789 90%);
+  }
+  .skyline-hero[data-daypart="night"] {
+    --sky: #18233f;
+  }
+  .skyline-hero[data-daypart="golden"] {
+    --sky: #332e40;
+    background: linear-gradient(110deg, rgb(var(--color-canvas)) 28%, transparent 72%),
+      linear-gradient(var(--sky) 30%, #a46c70);
+  }
+  /* Anchor the warm light to the illustration so it stays below the copy
+     when the text wraps above the tower on narrow screens. */
+  .skyline-hero[data-daypart="golden"] .skyline-root {
+    background: radial-gradient(ellipse 42% 68% at 75% 52%, #ffc783, transparent);
+  }
+  @media (max-width: 767px) {
+    .skyline-hero[data-daypart="golden"] {
+      background: linear-gradient(to top, #a46c70, var(--sky) var(--skyline-h));
+    }
+    .skyline-hero[data-daypart="golden"] .skyline-root {
+      background: radial-gradient(ellipse 53% 50% at 75% 52%, #ffc783, transparent);
+    }
   }
   .skyline-root > img {
-    mix-blend-mode: multiply;
+    filter: brightness(0.75) saturate(1.25);
   }
   .skyline-hero[data-daypart="golden"] .skyline-root > img {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 2px, #000 2px);
-    mask-image: linear-gradient(to bottom, transparent 2px, #000 2px);
+    filter: saturate(1.3);
+    mask-image: linear-gradient(transparent, black 12%);
   }
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import type { CampusEvent } from "@/types/event";
+import { type CampusEvent, categoryShortLabel } from "@/types/event";
 import { EventFlyerImage } from "@/components/events/EventFlyerImage";
-import { relativeDay } from "@/lib/dates";
+import { eventTimeLabel, relativeDay } from "@/lib/dates";
 import { eventFlyerAlt, eventTileLinkLabel } from "@/lib/events/a11y";
+import { CATEGORY_PILL } from "@/lib/category-colors";
+import { isDeadlineKind } from "@/lib/events/content-kind";
 import { track } from "@/lib/analytics";
 import { saveEventFeedReturn } from "@/lib/events/feed-session";
 import { stashEventForDetail } from "@/lib/events/detail-handoff";
@@ -131,10 +133,23 @@ export function FlyerTile({
           onError={() => setImageBroken(true)}
         />
       ) : (
-        <div className="absolute inset-0 bg-highlander/[0.07]" aria-hidden />
+        <div className={`absolute inset-0 flex flex-col justify-between p-4 md:p-5 ${CATEGORY_PILL[event.category].highlight}`}>
+          <p className={`border-b border-ink/20 pb-3 text-[0.8125rem] font-semibold ${CATEGORY_PILL[event.category].text}`}>
+            {isDeadlineKind(event.contentKind) ? "Deadline" : categoryShortLabel(event.category)}
+          </p>
+          <p className="line-clamp-4 text-xl font-bold leading-[1.08] tracking-tight md:text-2xl">
+            {event.title}
+          </p>
+          <div className="text-sm">
+            <p className="font-semibold">
+              {relativeDay(event.startsAt)} · {eventTimeLabel(event, "start")}
+            </p>
+            <p className="truncate text-ink/75">{event.host}</p>
+          </div>
+        </div>
       )}
 
-      {hoverCaption ? (
+      {showImage && (hoverCaption ? (
         <>
           {/* Soft scrim so the white caption stays legible over any flyer.
              No backdrop-blur here: Chrome never painted it inside the
@@ -157,7 +172,7 @@ export function FlyerTile({
           />
           <div className="absolute inset-x-0 bottom-0 p-3 md:p-4">{caption}</div>
         </>
-      )}
+      ))}
     </Link>
   );
 }
