@@ -1,0 +1,136 @@
+.figure {
+  margin: 1.5rem min(0px, max(-5rem, 24rem - 50vw)) 0;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(var(--color-ink) / .1);
+  padding: 1.25rem 1rem .5rem;
+}
+
+.example {
+  display: grid;
+  align-items: center;
+  gap: .75rem;
+}
+
+.stack {
+  position: relative;
+  isolation: isolate;
+  width: min(95%, 19rem);
+  aspect-ratio: 1.38;
+  margin: .5rem auto;
+}
+
+.poster {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 7%;
+  left: 26%;
+  width: 48%;
+  aspect-ratio: 4/5;
+  padding: 1.5%;
+  background: rgb(var(--color-canvas));
+  border-radius: .75rem;
+  box-shadow: 0 0 0 1px rgb(var(--color-ink) / .1),
+    0 4px 8px rgb(var(--color-shadow) / .06),
+    0 10px 24px rgb(var(--color-shadow) / .08);
+  transform-origin: 50% 85%;
+}
+
+.poster[data-position="front"] {
+  z-index: 2;
+  transform: translateY(-4%) rotate(-2deg);
+}
+
+.poster[data-position="left"] {
+  transform: translateX(-38%) rotate(-15deg) scale(.94);
+}
+
+.poster[data-position="right"] {
+  transform: translateX(38%) rotate(15deg) scale(.94);
+}
+
+.listings {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.listing {
+  min-width: 0;
+  grid-area: 1/1;
+}
+
+.listing[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .poster { transition: transform .8s var(--ease-out); }
+
+  @starting-style {
+    .poster[data-position] { transform: translateY(5%) rotate(0); }
+  }
+
+  .poster[data-position="front"] { animation: lift .8s var(--ease-out); }
+
+  @keyframes lift {
+    35% { translate: 0 -6%; }
+  }
+
+  .listing[aria-hidden="false"] { animation: reveal .4s var(--ease-out); }
+
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+}
+
+.caption, .controls {
+  display: flex;
+  align-items: center;
+  color: rgb(var(--color-ink) / .8);
+  font-size: .875rem;
+}
+
+.caption {
+  margin-top: 1.25rem;
+  padding-top: .375rem;
+  border-top: 1px solid rgb(var(--color-ink) / .12);
+  gap: .25rem;
+  justify-content: space-between;
+}
+
+.caption:empty {
+  display: none;
+}
+
+.controls {
+  flex: none;
+  margin-inline: auto -.5rem;
+}
+
+.controls button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.controls svg {
+  width: 18px;
+  height: 18px;
+  margin: auto;
+}
+
+.controls button:last-child svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+@media (hover: hover) {
+  .controls button:hover { background: rgb(var(--color-ink) / .06); }
+}
+
+@media (min-width: 768px) {
+  .figure { padding: 1.75rem 1.75rem .5rem; }
+  .example:has(.stack) { grid-template-columns: 36% auto 1fr; gap: 1.25rem; }
+}
