@@ -93,18 +93,18 @@ export function EventsBrowserSkeleton() {
           </div>
         </aside>
 
-        <div className="min-w-0 pt-6 sm:pt-8 lg:py-8" aria-busy="true">
-          <header className="mb-7">
-            <h1 className="font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.125rem]">
+        <div className="min-w-0 pt-4 sm:pt-7 lg:py-8" aria-busy="true">
+          <header className="mb-3 lg:mb-5">
+            <h1 className="font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[2.5rem]">
               Events
             </h1>
-            <p className="mt-2 flex h-[21px] items-center">
+            <p className="mt-1 flex h-[21px] items-center">
               <Bar className="h-3 w-52" />
             </p>
           </header>
 
           {/* Filter bar: same sticky shell as the live feed, controls inert. */}
-          <div className="sticky top-0 z-20 -mx-4 mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <div className="sticky top-0 z-20 -mx-4 mb-2 lg:mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <div className="event-search-bar pointer-events-none relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
               <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-highlander/[0.09] px-3.5 text-[0.8125rem] font-semibold text-highlander/50 lg:hidden">
                 <svg

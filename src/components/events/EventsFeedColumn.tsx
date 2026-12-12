@@ -117,21 +117,17 @@ export function EventsFeedColumn({
   );
 
   return (
-    <div className="min-w-0 pt-6 sm:pt-8 lg:py-8">
-      {/* The page title is the one brand moment in the feed (Bricolage);
-          the day headings below carry the date, so the title doesn't. */}
-      {/* Phones set the view toggle beside the title, so the counts keep a
-          full line; from lg it drops to the counts' baseline. */}
-      <header className="mb-7 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4">
-        <h1 className="font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.125rem]">
+    <div className="min-w-0 pt-4 sm:pt-7 lg:py-8">
+      <header className="mb-3 lg:mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4">
+        <h1 className="font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[2.5rem]">
           Events
         </h1>
         <EventFeedViewToggle
           view={view}
           onViewChange={onViewChange}
-          className="col-start-2 row-start-1 lg:row-span-2 lg:self-end"
+          className="col-start-2 row-start-1 min-[360px]:row-span-2"
         />
-        <p className="col-span-2 mt-2 max-w-[58ch] text-[0.875rem] tabular-nums text-muted lg:col-span-1">
+        <p className="col-span-2 mt-1 text-sm tabular-nums text-muted min-[360px]:col-span-1">
           {summary.upcomingThisWeek} this week · {upcomingTotal} upcoming
         </p>
       </header>
