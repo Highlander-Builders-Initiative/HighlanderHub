@@ -270,7 +270,7 @@ export function EventsFeedColumn({
 
       {showEmptyState && (
         <div className="py-14 sm:py-20">
-          <p className="max-w-[42ch] text-2xl font-semibold leading-[1.2] tracking-[-0.015em] text-ink sm:text-[1.75rem]">
+          <p className="max-w-[42ch] font-display text-2xl font-semibold leading-[1.2] tracking-[-0.015em] text-ink sm:text-[1.75rem]">
             {emptyCopy.headline}
           </p>
           <p className="mt-3 max-w-[52ch] text-[0.9375rem] leading-[1.55] text-ink/70">
@@ -281,7 +281,7 @@ export function EventsFeedColumn({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="interactive-focus press inline-flex min-h-11 items-center rounded-lg bg-ink px-5 py-2 font-medium text-canvas hover:opacity-85"
+                className="interactive-focus press inline-flex min-h-11 items-center rounded-lg bg-highlander px-5 py-2 font-medium text-canvas hover:opacity-85"
               >
                 Clear filters
               </button>
