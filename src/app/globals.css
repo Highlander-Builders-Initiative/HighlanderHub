@@ -533,6 +533,50 @@ body {
     max-width: min(80rem, 90vw + 3rem);
   }
 }
+.reading-column {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 5vw, 4.5rem) 1.25rem;
+}
+.page-title {
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.about-story {
+  font-size: clamp(1.0625rem, 2vw, 1.1875rem);
+  line-height: 1.6;
+}
+.document {
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+.reading-column h2, .about-story dt {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.reading-column h2 {
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  letter-spacing: -0.035em;
+}
+.about-story dt {
+  font-size: 1.125rem;
+}
+.about-story dd {
+  margin-top: .5rem;
+  font-size: 1.0625rem;
+}
+.about-story section > p, .about-story dd, .about-story header p + p {
+  color: rgb(var(--color-ink) / .82);
+}
+.reading-column :is(p, dd, li) > a {
+  color: rgb(var(--color-highlander));
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
 /* The illustration is 4000:1484. Keep the tower in frame on phones and
    leave room below the button for the ridge on the left. */
 .skyline-hero {

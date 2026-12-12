@@ -14,18 +14,18 @@ export function LegalDocumentLayout({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-canvas">
+    <main className="brand-type min-h-screen bg-canvas text-ink">
       <Masthead />
 
-      <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16 md:py-20">
+      <article className="reading-column document">
         <header className="border-b border-ink/10 pb-6">
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {kicker}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          <h1 className="page-title mt-2">
             {title}
           </h1>
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-3 text-sm text-muted">
             Last revised: {revisedDate}
           </p>
         </header>

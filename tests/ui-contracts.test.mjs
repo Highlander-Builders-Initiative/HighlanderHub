@@ -412,6 +412,9 @@ test("app routes expose 500-level error boundaries", () => {
   assert.match(sharedError, /console\.error/);
   assert.match(sharedError, /reset/);
   assert.match(sharedError, /Try again/);
+  for (const file of ["src/components/ui/RouteErrorPage.tsx", "src/components/events/EventDetailError.tsx"]) {
+    assert.match(read(file), /press primary-action/, "Retry buttons should share the Home primary action style");
+  }
 
   for (const route of routeErrors) {
     assert.equal(existsSync(sourceFile(route)), true, `${route} is missing`);

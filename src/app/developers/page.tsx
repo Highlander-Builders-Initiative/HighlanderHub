@@ -278,9 +278,9 @@ const FIELDS: Entry[] = [
 ];
 
 const SECTION_HEADING =
-  "font-display text-xl font-bold tracking-tight text-ink border-b border-ink/10 pb-2";
+  "border-b border-ink/10 pb-2 text-ink";
 const LINK =
-  "font-medium text-ink underline decoration-ink/20 underline-offset-4 hover:decoration-ink active:opacity-70";
+  "interactive-focus font-medium active:opacity-70";
 
 function Code({ children }: { children: ReactNode }) {
   return (
@@ -324,9 +324,9 @@ export default function DevelopersPage() {
     <LegalDocumentLayout
       kicker="For developers"
       title="Highlander Hub Events API"
-      revisedDate="DECEMBER 8, 2026"
+      revisedDate="December 8, 2026"
     >
-      <section className="mt-8 space-y-4 text-base leading-relaxed text-ink/80">
+      <section className="mt-8 space-y-4 leading-relaxed text-ink/80">
         <p>
           Every upcoming event on Highlander Hub, as JSON. It is free to read
           and needs no key or sign-up. Requests work from a server or straight
@@ -335,7 +335,7 @@ export default function DevelopersPage() {
         <CodeBlock label="Example request">{`curl "${API_BASE}/events?limit=5"`}</CodeBlock>
       </section>
 
-      <div className="mt-12 space-y-10 text-base leading-relaxed text-ink/80">
+      <div className="mt-12 space-y-10 leading-relaxed text-ink/80">
         <section className="scroll-mt-10">
           <h2 className={SECTION_HEADING}>List upcoming events</h2>
           <div className="mt-4 space-y-4">
