@@ -11,12 +11,12 @@ const tailwind = read("tailwind.config.ts");
 // Strip comments so prose about a banned pattern doesn't trip the check.
 const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("CSS keeps gradient text out and glass to the filter capsule", () => {
+test("CSS keeps gradient text out and backdrop blur to the search bar", () => {
   assert.doesNotMatch(cssCode, /background-clip:\s*text/);
   const glassRules = [...cssCode.matchAll(/([^{}]+)\{[^{}]*backdrop-filter/g)].map((match) =>
     match[1].trim()
   );
-  assert.deepEqual([...new Set(glassRules)], [".liquid-glass"]);
+  assert.deepEqual([...new Set(glassRules)], [".event-search-bar"]);
 });
 
 test("CSS transitions animate paint and transform, not layout", () => {

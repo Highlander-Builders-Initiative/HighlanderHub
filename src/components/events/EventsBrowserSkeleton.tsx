@@ -106,8 +106,8 @@ export function EventsBrowserSkeleton() {
 
           {/* Filter bar: same sticky shell as the live feed, controls inert. */}
           <div className="sticky top-0 z-20 -mx-4 mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <div className="liquid-glass pointer-events-none relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
-              <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink/[0.06] px-3.5 text-[0.8125rem] font-medium text-ink/50 lg:hidden">
+            <div className="event-search-bar pointer-events-none relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
+              <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-highlander/[0.09] px-3.5 text-[0.8125rem] font-semibold text-highlander/50 lg:hidden">
                 <svg
                   aria-hidden
                   viewBox="0 0 24 24"

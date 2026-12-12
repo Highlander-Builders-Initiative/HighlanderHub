@@ -136,18 +136,15 @@ export function EventsFeedColumn({
         </p>
       </header>
 
-      {/* Filter bar: a liquid-glass capsule. From lg it floats free over the
-          feed and names the day in view at its left once that day's heading
-          has scrolled up under it. On phones it sits in a frosted strip that
-          runs on into the sticky day heading below (top: 56 = the strip's
-          pt-2 + h-12), so the feed never shows between the two. */}
+      {/* On phones the sticky heading begins at the bottom of this 64px strip.
+          Keep their backdrops flush so the translucent surfaces never overlap. */}
       <div className="sticky top-0 z-20 -mx-4 mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         {/* Top-edge softener (desktop): the page's bottom fade, mirrored, so
-            cards passing above the floating capsule dissolve into the page
+            cards passing above the floating bar dissolve into the page
             instead of running crisp into the viewport's edge. -top-3 reaches
             the edge once the bar is stuck; at rest it only covers the
             header's margin. Column-wide, so the rails' headings stay sharp,
-            and behind the capsule. Phones don't need it: their strip is
+            and behind the bar. Phones don't need it: their strip is
             already frosted to the edge. */}
         <div
           aria-hidden
@@ -159,11 +156,11 @@ export function EventsFeedColumn({
             WebkitMaskImage: "linear-gradient(to bottom, black 40%, transparent 100%)",
           }}
         />
-        <div className="liquid-glass relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
+        <div className="event-search-bar relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
           <button
             type="button"
             onClick={onOpenMobileFilters}
-            className="interactive-focus press hit-area relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink/[0.06] px-3.5 text-[0.8125rem] font-medium text-ink hover:bg-ink/10 lg:hidden"
+            className="interactive-focus press hit-area relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-highlander/[0.09] px-3.5 text-[0.8125rem] font-semibold text-highlander hover:bg-highlander/15 lg:hidden"
             aria-haspopup="dialog"
           >
             <svg
@@ -189,17 +186,17 @@ export function EventsFeedColumn({
             )}
           </button>
 
-          {/* Desktop's pinned day heading, at the capsule's left, where each
+          {/* Desktop's pinned day heading, at the bar's left, where each
               row's reading starts. Phones pin the heading itself under the
               bar; desktop has no height to spare for a second sticky row, so
               the bar names the day in view instead, the same day the rail
               calendar marks. It grows in once the first day's heading
               reaches the bar (above that, "Today" is in plain view).
               Laid out as the bar always was: the date at its own width, 20px
-              in (the capsule's 16 plus ml-1), then the divider and the field
+              in (the bar's 16 plus ml-1), then the divider and the field
               12px apart, so the field moves over with the date's length. The
               0fr/1fr column animates it open to that width. -mr-3 cancels the
-              capsule's gap while it is closed. The headings already carry the
+              bar's gap while it is closed. The headings already carry the
               day for screen readers, so this echo stays out of their way. */}
           {dayKeys.length > 0 && (
             <span
@@ -221,7 +218,7 @@ export function EventsFeedColumn({
 
           <EventSearchBox query={query} clubs={clubs} onQueryChange={onQueryChange} />
 
-          {/* Back to top: grows in at the capsule's end once past the fold.
+          {/* Back to top: grows in at the bar's end once past the fold.
               A bare arrow at rest; its circle fills in on hover or press. */}
           <button
             type="button"
