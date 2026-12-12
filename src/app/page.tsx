@@ -47,7 +47,7 @@ export default async function HomePage() {
     <main className="brand-type min-h-screen bg-canvas text-ink">
       <Masthead />
 
-      <section className="skyline-hero relative overflow-clip" data-daypart={daypart}>
+      <section className="campus-sky skyline-hero relative overflow-clip" data-daypart={daypart}>
         <CampusSkyline daypart={daypart} />
         <div className="skyline-copy relative mx-auto max-w-7xl px-5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] font-medium text-ink/75 sm:gap-x-3 sm:text-sm">

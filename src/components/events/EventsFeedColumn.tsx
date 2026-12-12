@@ -310,21 +310,21 @@ export function EventsFeedColumn({
             {heading.label}{" "}
             <span className="font-medium text-faint">{heading.weekday}</span>
           </h2>
-            {view === "compact" ? (
-              // One surface per day, rows divided by hairlines (borders, so
-              // dark mode's edge curve applies).
-              <div className="divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-canvas">
-                {dayEvents.map((ev) => (
-                  <EventCompactRow key={ev.id} event={ev} loadedCount={loadedCount} />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {dayEvents.map((ev) => (
-                  <EventCard key={ev.id} event={ev} loadedCount={loadedCount} />
-                ))}
-              </div>
-            )}
+          {view === "compact" ? (
+            // One surface per day, rows divided by hairlines (borders, so
+            // dark mode's edge curve applies).
+            <div className="divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-canvas">
+              {dayEvents.map((ev) => (
+                <EventCompactRow key={ev.id} event={ev} loadedCount={loadedCount} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {dayEvents.map((ev) => (
+                <EventCard key={ev.id} event={ev} loadedCount={loadedCount} />
+              ))}
+            </div>
+          )}
         </div>
       ))}
 

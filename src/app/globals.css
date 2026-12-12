@@ -497,6 +497,7 @@ body {
     max-width: min(80rem, 90vw + 3rem);
   }
 }
+
 .reading-column {
   max-width: 48rem;
   margin-inline: auto;
@@ -545,14 +546,16 @@ body {
    leave room below the button for the ridge on the left. */
 .skyline-hero {
   --skyline-h: clamp(240px, 37.1vw, 740px);
+}
+.campus-sky {
   --sky: #d9ebf8;
   background: linear-gradient(120deg, rgb(var(--color-canvas)) 20%, transparent 75%),
     linear-gradient(var(--sky), #fff4da 85%);
 }
-.skyline-hero[data-daypart="night"] {
+.campus-sky[data-daypart="night"] {
   --sky: #d6deef;
 }
-.skyline-hero[data-daypart="golden"] {
+.campus-sky[data-daypart="golden"] {
   --sky: #ffe5ce;
 }
 .skyline-root {
@@ -603,15 +606,15 @@ body {
     --color-canvas: 28 33 44;
     --color-faint: 169 182 203;
   }
-  .skyline-hero {
+  .campus-sky {
     --sky: #253b5a;
     background: linear-gradient(120deg, rgb(var(--color-canvas)) 25%, transparent 75%),
       linear-gradient(var(--sky), #576789 90%);
   }
-  .skyline-hero[data-daypart="night"] {
+  .campus-sky[data-daypart="night"] {
     --sky: #18233f;
   }
-  .skyline-hero[data-daypart="golden"] {
+  .campus-sky[data-daypart="golden"] {
     --sky: #332e40;
     background: linear-gradient(110deg, rgb(var(--color-canvas)) 28%, transparent 72%),
       linear-gradient(var(--sky) 30%, #a46c70);
