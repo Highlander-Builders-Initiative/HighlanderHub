@@ -722,8 +722,11 @@ test("global error page keeps Highlander Hub fallback styling", () => {
   assert.match(source, /Highlander Hub/);
   assert.match(source, /Campus events hit a snag/);
   assert.match(source, /--font-display/);
-  assert.match(source, /#0f1115/);
-  assert.match(source, /#ffffff/);
+  assert.match(source, /#14253d/);
+  assert.match(source, /#fdfbf5/);
+  assert.match(source, /#151d2d/);
+  assert.match(source, /#1d4691/);
+  assert.match(source, /#b0ccff/);
   assert.match(source, /aria-live="polite"/);
   assert.match(source, /Try again/);
   assert.doesNotMatch(source, /Fatal error/);

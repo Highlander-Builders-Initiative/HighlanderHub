@@ -44,7 +44,7 @@ export default async function HomePage() {
       : { href: "/events", label: "See all events" };
 
   return (
-    <main className="home-page brand-type min-h-screen bg-canvas text-ink">
+    <main className="brand-type min-h-screen bg-canvas text-ink">
       <Masthead />
 
       <section className="skyline-hero relative overflow-clip" data-daypart={daypart}>

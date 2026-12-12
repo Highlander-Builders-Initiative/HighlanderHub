@@ -98,14 +98,12 @@ function EventModalDialog({ children, standalone }: { children: ReactNode; stand
         aria-labelledby={EVENT_MODAL_TITLE_ID}
         aria-label="Event details"
         tabIndex={-1}
-        className="event-modal-panel relative flex max-h-[92dvh] w-full flex-col overflow-clip rounded-t-[20px] bg-canvas shadow-sheet outline-none md:max-h-[calc(100dvh-4rem)] md:max-w-4xl md:rounded-[20px] md:shadow-dialog"
+        className="events-page event-modal-panel relative flex max-h-[92dvh] w-full flex-col overflow-clip rounded-t-[20px] bg-canvas shadow-sheet outline-none md:max-h-[calc(100dvh-4rem)] md:max-w-4xl md:rounded-[20px] md:shadow-dialog"
       >
         <button
           type="button"
           onClick={close}
           aria-label="Close event"
-          // The feed's secondary control: a neutral fill, no edge, like the
-          // capsule's Filter pill.
           className="interactive-focus press hit-area absolute right-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-ink/[0.06] text-ink/70 hover:bg-ink/10 hover:text-ink sm:right-4 sm:top-4"
         >
           <svg

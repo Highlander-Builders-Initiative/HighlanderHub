@@ -508,15 +508,21 @@ body {
   }
 }
 
-/* The landing page uses a warmer paper and the blues of the Bell Tower. */
-.home-page {
+/* Campus colors for the public pages. */
+:is(.brand-type, .events-page) {
   --color-canvas: 253 251 245;
+  --color-surface: 248 247 242;
   --color-ink: 20 37 61;
   --color-muted: 85 97 113;
   --color-highlander: 29 70 145;
 }
+.events-page {
+  --color-canvas: 255 255 255;
+  --color-faint: 100 111 129;
+  color: rgb(var(--color-ink));
+}
 @media (min-width: 768px) {
-  .home-page .max-w-7xl {
+  .brand-type .max-w-7xl {
     max-width: min(80rem, 90vw + 3rem);
   }
 }
@@ -594,11 +600,16 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
-  .home-page {
+  :is(.brand-type, .events-page) {
     --color-canvas: 21 29 45;
+    --color-surface: 19 23 31;
     --color-ink: 245 244 238;
     --color-muted: 185 197 218;
     --color-highlander: 176 204 255;
+  }
+  .events-page {
+    --color-canvas: 28 33 44;
+    --color-faint: 169 182 203;
   }
   .skyline-hero {
     --sky: #253b5a;
