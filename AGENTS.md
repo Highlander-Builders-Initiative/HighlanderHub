@@ -23,6 +23,7 @@ Drop a rule once its mistake can no longer happen.
 | Do not add one-incident sentences to the assessment prompt in `pipeline/content_assessment.py`; measure prompt changes on labeled cases. | Nothing yet. |
 | Branch before committing; never commit to `main`. No attribution lines in commits or PRs. | Nothing in the repo. |
 | Read `node_modules/next/dist/docs/` before changing Next.js code. | Nothing: judgment. |
+| Show a clock beside event times and an hourglass beside deadlines in the card view. | `tests/feed-view.test.mjs` checks the card icons. |
 | Event day headings show a relative label or date followed by the weekday. Keep Today and Tomorrow free of extra dates and divider lines. | `tests/feed-view.test.mjs` checks the day heading. |
 
 <!-- BEGIN:nextjs-agent-upgrade -->

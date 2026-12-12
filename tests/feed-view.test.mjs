@@ -79,6 +79,12 @@ test("the event detail reads in the feed's language", () => {
   assert.match(modal, /rounded-full bg-ink\/\[0\.06\]/);
 });
 
+test("event cards distinguish deadlines from event times with decorative icons", () => {
+  const card = read("src/components/events/EventCard.tsx");
+  assert.match(card, /isDeadline \? PiHourglassDuotone : PiClockDuotone/);
+  assert.match(card, /<TimeIcon aria-hidden/);
+});
+
 test("day headings pair the feed label with just the weekday", () => {
   const feed = read("src/components/events/EventsFeedColumn.tsx");
   const heading = feed.match(/<h2\b[^]*?data-day-key=\{day\}[^]*?<\/h2>/)?.[0];

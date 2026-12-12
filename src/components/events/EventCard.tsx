@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PiClockDuotone, PiHourglassDuotone } from "react-icons/pi";
 import { memo, type MouseEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CampusEvent } from "@/types/event";
@@ -117,6 +118,7 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
   const [imageBroken, setImageBroken] = useState(false);
   const showImage = !!event.imageUrl && !imageBroken;
   const isDeadline = isDeadlineKind(event.contentKind);
+  const TimeIcon = isDeadline ? PiHourglassDuotone : PiClockDuotone;
   const hosts = eventHosts(event);
   const location = event.location?.trim();
 
@@ -142,9 +144,13 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
       className="interactive-focus card-hover group flex w-full min-w-0 gap-4 rounded-2xl border border-ink/10 bg-canvas p-4 shadow-card [contain-intrinsic-height:auto_207px] [content-visibility:auto] hover:border-ink/30 hover:shadow-cardHover sm:gap-5 sm:p-5 sm:[contain-intrinsic-height:auto_202px] lg:rounded-[20px] lg:border-ink/[0.06] lg:py-3.5 lg:pl-[18px] lg:pr-3.5 lg:shadow-none lg:[contain-intrinsic-height:auto_178px] lg:hover:shadow-none"
     >
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-[0.875rem] leading-5 tabular-nums text-faint sm:text-[0.9375rem]">
-          {isDeadline && <span className={`font-medium ${DEADLINE_PILL.text}`}>Due </span>}
-          {eventTimeLabel(event, "start")}
+        {/* Only a deadline's time carries colour and weight; an ordinary
+            time stays grey so the title leads the card. */}
+        <p className={`flex items-center gap-1.5 text-sm tabular-nums sm:text-[0.9375rem] sm:leading-5 ${
+          isDeadline ? `font-semibold ${DEADLINE_PILL.text}` : "text-muted"
+        }`}>
+          <TimeIcon aria-hidden className="h-4 w-4 shrink-0" />
+          <span>{isDeadline && "Due "}{eventTimeLabel(event, "start")}</span>
         </p>
 
         <h3 className="mt-2 text-[1.125rem] font-semibold leading-[1.25] tracking-[-0.01em] text-ink text-pretty line-clamp-2 break-words sm:text-[1.25rem] lg:mt-1 lg:font-medium">
