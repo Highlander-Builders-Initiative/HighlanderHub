@@ -45,39 +45,39 @@ const EMPTY_COPY_BY_MASK: Record<number, EmptyFeedCopyFactory> = {
   }) => ({
     headline: `No ${what} ${win} match ${quoted}.`,
     nudge:
-      "Clearing the search opens this up faster than loosening the filters or the window.",
+      "Try a shorter search or remove a filter.",
   }),
   [EMPTY_HAS_QUERY | EMPTY_HAS_FILTERS]: ({ what, quoted }) => ({
     headline: `No ${what} match ${quoted}.`,
-    nudge: "Clear the search first; the filters are usually the smaller change.",
+    nudge: "Clear the search to see all events with these filters.",
   }),
   [EMPTY_HAS_QUERY | EMPTY_HAS_WINDOW]: ({ win, quoted }) => ({
     headline: `Nothing ${win} matches ${quoted}.`,
-    nudge: "Widen the window past " + win + ", or shorten the search.",
+    nudge: "Try a different date range or a shorter search.",
   }),
   [EMPTY_HAS_FILTERS | EMPTY_HAS_WINDOW]: ({ what, win }) => ({
     headline: `No ${what} ${win}.`,
-    nudge: `Try opening the window past ${win}; the filters are a smaller pool than the date.`,
+    nudge: "Choose All under When to see more dates.",
   }),
   [EMPTY_HAS_QUERY]: ({ quoted }) => ({
-    headline: `Nothing on the bulletin matches ${quoted}.`,
+    headline: `No events match ${quoted}.`,
     nudge:
-      "Shorter or different words usually do it; titles, hosts, and tags are all searched.",
+      "Try a shorter search or a club name.",
   }),
   [EMPTY_HAS_FILTERS]: ({ what }) => ({
-    headline: `No ${what} queued right now.`,
-    nudge: "Clear a filter to see more of what's up.",
+    headline: `No ${what} coming up.`,
+    nudge: "Remove a filter to see more events.",
   }),
   [EMPTY_HAS_WINDOW]: ({ win, dayWindow }) => ({
     headline: `Nothing on the calendar ${win}.`,
     nudge:
       dayWindow === "today"
-        ? "Try This week or Weekend instead."
-        : "Open the window to Anytime to see what's queued.",
+        ? "Try Week or Weekend."
+        : "Choose All under When to see more dates.",
   }),
   0: () => ({
-    headline: "The bulletin's quiet right now.",
-    nudge: "Check back after the next refresh.",
+    headline: "No upcoming events yet.",
+    nudge: "Check back soon for new listings.",
   }),
 };
 

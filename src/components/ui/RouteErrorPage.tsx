@@ -50,26 +50,24 @@ export function RouteErrorPage({ error, reset, variant }: RouteErrorPageProps) {
   }, [error]);
 
   return (
-    <main className="min-h-screen bg-canvas">
+    <main className="brand-type min-h-screen bg-canvas text-ink">
       <Masthead />
 
-      <section className="border-b border-ink/10">
-        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-[0.8125rem] text-muted">{content.label}</p>
-          <h1 className="mt-4 font-display text-[2.125rem] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-5xl">
-            {content.title}
-          </h1>
-          <p aria-live="polite" className="mt-3 max-w-xl text-base text-ink/70">
-            {content.body}
-          </p>
-          <button
-            type="button"
-            onClick={reset}
-            className="interactive-focus press mt-8 inline-flex min-h-12 items-center rounded-lg bg-ink px-5 py-3 text-sm font-medium text-canvas hover:opacity-85"
-          >
-            Try again
-          </button>
-        </div>
+      <section className="reading-column flex min-h-[62vh] flex-col items-start justify-center">
+        <p className="text-[0.8125rem] text-muted">{content.label}</p>
+        <h1 className="page-title mt-3">
+          {content.title}
+        </h1>
+        <p aria-live="polite" className="mt-4 max-w-xl text-lg leading-relaxed text-ink/80">
+          {content.body}
+        </p>
+        <button
+          type="button"
+          onClick={reset}
+          className="interactive-focus press primary-action mt-8"
+        >
+          Try again
+        </button>
       </section>
 
       <Footer />

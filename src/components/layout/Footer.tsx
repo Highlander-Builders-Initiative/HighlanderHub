@@ -33,10 +33,10 @@ const siteLinks = [
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-ink/10">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-12 md:gap-8 md:py-14">
+    <footer className="brand-type border-t border-ink/10 bg-canvas text-ink">
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_2fr] gap-x-4 gap-y-7 px-4 py-8 sm:px-6 md:grid-cols-12 md:gap-8 md:py-14">
         {/* Brand */}
-        <div className="md:col-span-5">
+        <div className="col-span-full md:col-span-5">
           <p aria-label="Highlander Hub" className="font-display text-xl font-semibold tracking-[-0.04em] text-ink">
             highlander<span className="text-muted">/</span>hub
           </p>

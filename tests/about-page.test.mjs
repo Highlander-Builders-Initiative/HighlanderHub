@@ -6,28 +6,35 @@ import { importTsModule } from "./helpers/import-ts-module.mjs";
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("about page leads with what Highlander Hub does", () => {
+test("About introduces the students before explaining the calendar", () => {
   const source = read("src/app/about/page.tsx");
-
-  assert.match(source, /We read club Instagram so you don&rsquo;t have to\./);
-  assert.doesNotMatch(source, /Nobody posts&nbsp;on HighlanderLink\./);
+  const intro = read("src/components/about/AboutIntro.tsx");
+  assert.match(source, /<AboutIntro>\s*<FlyerTrace/);
+  assert.match(intro, /<h1[^>]*>\s*About Highlander Hub\s*<\/h1>/);
+  assert.match(intro, /UC Riverside students[\s\S]+How the calendar works/);
+  assert.match(intro, /TRACKED_ACCOUNT_COUNT\.toLocaleString/);
 });
 
-test("about page stays quiet: one heading style, nothing moving, no inverted band", () => {
+test("About links to HBI and describes both technical and creative members", () => {
+  const section = read("src/app/about/page.tsx").match(/<section aria-labelledby="hbi-heading"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section, "Keep the HBI section on About");
+  assert.match(section, /href=\{HBI_ABOUT_URL\}[^>]*>\s*Highlander Builders Initiative/);
+  assert.match(section, /engineers|developers/i, "Describe HBI’s technical members");
+  assert.match(section, /creatives|designers/i, "Include HBI’s creative members");
+});
+
+test("About keeps shared typography and visible answers", () => {
   const source = read("src/app/about/page.tsx");
   const css = read("src/app/globals.css");
-
-  // The landing page's type: Bricolage body copy on a brand surface.
   assert.match(source, /<main className="brand-type/);
-  // Every section heading shares one style.
-  assert.match(source, /const SECTION_HEADING =/);
-  assert.equal(source.match(/className=\{SECTION_HEADING\}/g)?.length, 3);
-  // No flyer wall, no scroll-triggered entrances, no tracked-out caps.
-  assert.doesNotMatch(source, /FlyerWall|Reveal|uppercase/);
+  assert.match(source, /className="reading-column about-story"/);
+  assert.match(css, /\.reading-column h2\s*\{/);
+  assert.doesNotMatch(source, /FlyerWall|Reveal|uppercase|bg-ink text-canvas/);
   assert.doesNotMatch(css, /flyer-wall/);
-  assert.doesNotMatch(source, /bg-ink text-canvas/);
-  // The answers are on the page, not behind an accordion.
-  assert.doesNotMatch(source, /Accordion|AboutFaq/);
+  assert.match(source, /<dl[\s\S]*<dt>[\s\S]*<dd>/);
+  assert.match(source, /campusRunTimes\(\)/);
+  assert.match(source, /@hbi\.ucr/);
+  assert.doesNotMatch(source, /Accordion|AboutFaq|<details/);
 });
 
 test("the flyer trace keeps product data in the feed's UI face, flat", () => {

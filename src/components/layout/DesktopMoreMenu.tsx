@@ -68,7 +68,7 @@ export function DesktopMoreMenu() {
 
   return (
     // Full-width and pointer-transparent, so the button lines up with the
-    // page's max-w-7xl edge (the masthead's links, the right rail) rather
+    // feed's max-w-7xl edge (the right rail) rather
     // than the viewport's corner.
     <div
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden transition-[opacity,visibility] duration-200 ease-out lg:block ${

@@ -20,7 +20,7 @@ export function EventsNavSkeleton() {
     // sticky rails stick to, as the real page's would to the viewport.
     <div
       data-events-nav-skeleton
-      className="nav-skeleton fixed inset-0 z-[60] overflow-hidden bg-surface"
+      className="events-page nav-skeleton fixed inset-0 z-[60] overflow-hidden bg-surface"
     >
       <Masthead position="static" variant="solid" activePath="/events" />
       <EventsBrowserSkeleton />

@@ -22,7 +22,7 @@ export async function EventsFeedPage({
   const initialPage = await getEventsPage(initialFilters);
 
   return (
-    <main className="min-h-screen bg-surface">
+    <main className="events-page min-h-screen bg-surface">
       <Masthead position="static" variant="solid" />
 
       <EventsBrowser

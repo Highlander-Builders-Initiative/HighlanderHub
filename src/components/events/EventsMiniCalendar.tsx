@@ -1,5 +1,6 @@
 "use client";
 
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { useMemo } from "react";
 import {
   addPacificDays,
@@ -10,15 +11,15 @@ import {
   startOfPacificMonthKey,
 } from "@/lib/dates";
 
-const DAY_INITIALS = ["s", "m", "t", "w", "t", "f", "s"];
+const DAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
 
 // Heat map: event count buckets to a single iris wash that deepens with the
 // day's load. No category hue here, so a busy day reads as one calm signal
 // instead of a row of competing dots. Empty days get no wash and fade to
 // faint, so "nothing on" reads at a glance too.
 function heatClass(count: number): string {
-  if (count >= 6) return "bg-highlander/[0.24]";
-  if (count >= 3) return "bg-highlander/[0.15]";
+  if (count >= 6) return "bg-highlander/[0.2]";
+  if (count >= 3) return "bg-highlander/[0.13]";
   if (count >= 1) return "bg-highlander/[0.07]";
   return "";
 }
@@ -67,7 +68,7 @@ export function EventsMiniCalendar({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="min-w-0 text-base font-semibold tracking-[-0.01em] text-ink">
+        <h2 className="min-w-0 text-base font-semibold leading-tight text-ink">
           {monthLabel}
         </h2>
         <div className="flex items-center gap-0.5">
@@ -76,7 +77,7 @@ export function EventsMiniCalendar({
           <button
             type="button"
             onClick={() => onCursorChange(startOfPacificMonthKey(todayKey))}
-            className="interactive-focus press inline-flex h-7 items-center rounded-md px-2.5 text-[0.75rem] font-medium text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11"
+            className="interactive-focus press inline-flex h-8 items-center rounded-md px-2 text-[0.8125rem] font-medium text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11"
           >
             Today
           </button>
@@ -84,17 +85,17 @@ export function EventsMiniCalendar({
             type="button"
             onClick={() => onCursorChange(addPacificMonths(cursor, -1))}
             aria-label="Previous month"
-            className="interactive-focus press inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11 coarse:w-11"
+            className="interactive-focus press inline-flex h-8 w-8 items-center justify-center rounded-md text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11 coarse:w-11"
           >
-            ‹
+            <LuChevronLeft aria-hidden className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => onCursorChange(addPacificMonths(cursor, 1))}
             aria-label="Next month"
-            className="interactive-focus press inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11 coarse:w-11"
+            className="interactive-focus press inline-flex h-8 w-8 items-center justify-center rounded-md text-muted hover:bg-ink/[0.06] hover:text-ink coarse:h-11 coarse:w-11"
           >
-            ›
+            <LuChevronRight aria-hidden className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -118,7 +119,7 @@ export function EventsMiniCalendar({
             <span
               key={i}
               aria-hidden
-              className="pb-1.5 text-[0.625rem] font-medium text-muted/80"
+              className="pb-2 text-xs font-medium text-muted"
             >
               {d}
             </span>
@@ -147,9 +148,9 @@ export function EventsMiniCalendar({
                 }`}
                 aria-pressed={isSelected}
                 className={[
-                  "interactive-focus press relative mx-auto flex h-9 w-9 items-center justify-center rounded-md text-[0.8125rem] coarse:h-11 coarse:w-full coarse:max-w-11",
+                  "interactive-focus press relative mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-[0.8125rem] coarse:h-11 coarse:w-full coarse:max-w-11",
                   isSelected
-                    ? "bg-ink text-canvas"
+                    ? "bg-highlander font-semibold text-canvas"
                     : inMonth
                       ? `${dayText} ${heat ? `${heat} hover:bg-highlander/[0.28]` : "hover:bg-ink/[0.04]"}`
                       : "text-muted/45 hover:bg-ink/[0.04]",

@@ -32,7 +32,7 @@ export default function Error({
       <button
         type="button"
         onClick={reset}
-        className="interactive-focus press mt-6 inline-flex min-h-11 items-center rounded-lg bg-ink px-5 py-2 text-sm font-medium text-canvas hover:opacity-85"
+        className="interactive-focus press primary-action mt-6 text-sm"
       >
         Try again
       </button>

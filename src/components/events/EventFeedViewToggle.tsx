@@ -31,9 +31,7 @@ type EventFeedViewToggleProps = {
 };
 
 /**
- * Cards / Compact switch for the feed, in the feed header: two icons, named
- * for screen readers and on hover. The same trackless shape and neutral
- * selected fill as the When control.
+ * Cards / Compact switch, named for screen readers and on hover.
  */
 export function EventFeedViewToggle({
   view,
@@ -41,13 +39,13 @@ export function EventFeedViewToggle({
   className = "",
 }: EventFeedViewToggleProps) {
   return (
-    <div className={`flex ${className}`} role="group" aria-label="Feed view">
+    <div className={`flex rounded-xl border border-ink/10 bg-canvas p-1 ${className}`} role="group" aria-label="Feed view">
       <AnimatedBackground
         defaultValue={view}
         onValueChange={(id) => {
           if (id) onViewChange(id as FeedView);
         }}
-        className="rounded-full bg-ink/[0.06]"
+        className="rounded-lg bg-ink/10"
       >
         {VIEWS.map((v) => {
           const active = view === v.value;
@@ -59,7 +57,7 @@ export function EventFeedViewToggle({
               aria-pressed={active}
               aria-label={v.label}
               title={v.label}
-              className={`interactive-focus press inline-flex h-8 w-10 items-center justify-center rounded-full ${
+              className={`interactive-focus press inline-flex h-8 w-10 items-center justify-center rounded-lg coarse:h-11 coarse:w-11 ${
                 active ? "text-ink" : "text-muted hover:text-ink"
               }`}
             >
@@ -71,7 +69,7 @@ export function EventFeedViewToggle({
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="h-4 w-4"
+                className="h-[18px] w-[18px]"
               >
                 {v.icon}
               </svg>

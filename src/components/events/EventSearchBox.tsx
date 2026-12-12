@@ -108,8 +108,7 @@ export function EventSearchBox({ query, clubs: allClubs, onQueryChange }: Props)
   const activeOptionId =
     activeClub ? `${listboxId}-opt-${activeClub.handle}` : undefined;
 
-  // No `relative` on the container: the dropdown anchors to the filter bar's
-  // capsule (the nearest positioned ancestor) so it spans the whole bar.
+  // Keep the filter bar as the positioned ancestor so suggestions span it.
   return (
     <div ref={containerRef} className="min-w-0 flex-1">
       <label htmlFor={inputId} className="sr-only">
@@ -148,16 +147,16 @@ export function EventSearchBox({ query, clubs: allClubs, onQueryChange }: Props)
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={activeOptionId}
-          // The capsule draws the focus ring (.liquid-glass in globals.css).
+          // The bar draws the focus ring (.event-search-bar in globals.css).
           className="h-9 w-full text-ellipsis bg-transparent pl-7 pr-2 text-base text-ink outline-none placeholder:text-muted"
         />
       </div>
 
       {showDropdown && (
         <div
-          // Solid, not glass: the capsule's backdrop-filter walls off the
+          // Solid, not glass: the bar's backdrop-filter walls off the
           // feed, so a blur here would only ghost the cards through.
-          className="absolute inset-x-0 top-full z-30 mt-2 overflow-clip rounded-3xl bg-canvas p-1.5 shadow-menu ring-1 ring-ink/[0.07]"
+          className="absolute inset-x-0 top-full z-30 mt-2 overflow-clip rounded-2xl bg-canvas p-1.5 shadow-menu ring-1 ring-ink/[0.07]"
           // Block the input's blur from firing before the row's onClick can
           // run — pointer-down on the dropdown container would otherwise
           // collapse the list mid-click.
@@ -182,7 +181,7 @@ export function EventSearchBox({ query, clubs: allClubs, onQueryChange }: Props)
                   aria-selected={isActive}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => selectClub(club)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-[18px] px-3 py-2 active:bg-ink/[0.08] ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 active:bg-ink/[0.08] ${
                     isActive ? "bg-ink/[0.05]" : ""
                   }`}
                 >

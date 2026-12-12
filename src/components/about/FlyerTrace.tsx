@@ -1,191 +1,138 @@
-import type { ReactNode } from "react";
-import type { CampusEvent } from "@/types/event";
-import { EVENT_CATEGORY_LABELS } from "@/types/event";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { LuArrowRight, LuArrowUpRight, LuChevronLeft, LuChevronRight, LuPause, LuPlay } from "react-icons/lu";
 import { EventCard } from "@/components/events/EventCard";
-import { EventsFeedLink } from "@/components/events/EventsFeedLink";
-import { eventHosts } from "@/components/events/HostAvatars";
-import { PostedFlyer } from "@/components/about/PostedFlyer";
-import { eventFlyerAlt } from "@/lib/events/a11y";
-import { hostNamesByline } from "@/lib/events/host-byline";
-import { CATEGORY_PILL, FREE_FOOD_PILL } from "@/lib/category-colors";
-import { formatDay, formatTimeRange } from "@/lib/dates";
+import { ClubAvatar } from "@/components/ui/ClubAvatar";
+import type { CampusDaypart } from "@/lib/daylight";
+import type { CampusEvent } from "@/types/event";
+import { PostedFlyer } from "./PostedFlyer";
+import styles from "./FlyerTrace.module.css";
 
-const PILL = "inline-flex rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium";
-const INLINE_LINK =
-  "interactive-focus font-medium text-ink underline decoration-ink/25 underline-offset-4 transition-colors hover:decoration-ink active:opacity-70";
-/** Product data (the read-out, the card) reads in the feed's UI face, not
- *  the page's Bricolage. */
-const UI_FACE = "font-body [--font-body:var(--font-ui)]";
-
-type Step = {
-  title: string;
-  body: string;
-  visual: ReactNode;
+type Example = {
+  event: CampusEvent;
+  day: { label: string; weekday: string };
 };
 
-/**
- * How a listing gets made, told with one real flyer from this week: the post
- * as the club shared it, what was read off it, and the card it became. With
- * no example the steps still read, just without their pictures.
- */
-export function FlyerTrace({
-  event,
-  dayHeading,
-  headingClassName,
-}: {
-  event: CampusEvent | null;
-  /** The feed's heading for the example's day, worked out on the server. */
-  dayHeading: { label: string; weekday: string } | null;
-  /** The page's section heading style, so every h2 on it matches. */
-  headingClassName: string;
-}) {
-  const host = event ? eventHosts(event)[0] : undefined;
-  const handle = host?.hostHandle?.replace(/^@/, "") || undefined;
+export function FlyerTrace({ examples, daypart }: { examples: Example[]; daypart: CampusDaypart }) {
+  const [front, setFront] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const container = useRef<HTMLElement>(null);
+  const count = examples.length;
+  const pathname = usePathname();
 
-  const steps: Step[] = [
-    {
-      title: "Posted",
-      body: "A club shares a flyer on its own Instagram, the way it already does.",
-      visual:
-        event?.imageUrl && host ? (
-          <PostedFlyer
-            src={event.imageUrl}
-            alt={eventFlyerAlt(event)}
-            host={host.host || `@${handle}`}
-            handle={handle}
-            sourceUrl={event.sourceUrl ?? undefined}
-          />
-        ) : null,
-    },
-    {
-      title: "Read",
-      body: "Hub reads the caption and every slide, fine print included. Posts that aren’t events are skipped.",
-      visual: event ? <Readout event={event} /> : null,
-    },
-    {
-      title: "Listed",
-      body: "It goes on the feed under its day, merged with any repeats and tagged by what you’d be doing.",
-      visual:
-        event && dayHeading ? (
-          <div className={`max-w-xl ${UI_FACE}`}>
-            <p className="mb-3 flex items-baseline gap-1.5 text-lg font-semibold tracking-[-0.01em] text-ink">
-              {dayHeading.label}
-              <span className="font-medium text-faint">{dayHeading.weekday}</span>
-            </p>
-            <EventCard event={event} />
-            <EventsFeedLink
-              href="/events"
-              className={`${INLINE_LINK} mt-2 inline-flex min-h-11 items-center text-[0.875rem]`}
-            >
-              See the rest of this week
-            </EventsFeedLink>
-          </div>
-        ) : null,
-    },
-  ];
+  useEffect(() => {
+    if (count < 2 || paused || hovering || pathname !== "/about") return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = window.setInterval(() => {
+      if (document.hidden || reduced.matches || !container.current) return;
+      const bounds = container.current.getBoundingClientRect();
+      if (bounds.bottom > 0 && bounds.top < window.innerHeight) {
+        setFront((current) => (current + 1) % count);
+      }
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [count, paused, hovering, pathname]);
+
+  if (!count) return null;
+  const index = front % count;
+  const active = examples[index].event;
+  const handle = active.hostHandle?.replace(/^@/, "");
+  const hasPosters = Boolean(active.imageUrl);
+
+  function select(next: number) {
+    setPaused(true);
+    setFront((next + count) % count);
+  }
 
   return (
-    <section
-      id="how"
-      aria-labelledby="how-heading"
-      className="border-y border-ink/10 bg-surface"
+    <figure
+      ref={container}
+      aria-label="Examples from the calendar"
+      className={`campus-sky ${styles.figure}`}
+      data-daypart={daypart}
+      onFocus={(e) => {
+        if (e.target.matches("a")) setPaused(true);
+      }}
     >
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20">
-        <h2 id="how-heading" className={headingClassName}>
-          How a flyer becomes a listing
-        </h2>
-        <p className="mt-3 max-w-xl text-[1rem] leading-relaxed text-muted sm:text-[1.0625rem]">
-          {event
-            ? "One from this week, start to finish. Nobody typed any of it in."
-            : "Every listing gets here the same way. Nobody types any of it in."}
-        </p>
-
-        {/* From lg the three steps sit side by side; subgrid lines their
-            pictures up under captions of different lengths. */}
-        <ol className="mt-10 grid gap-12 md:mt-12 lg:grid-cols-[16rem_minmax(0,4fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto] lg:gap-x-12 lg:gap-y-6">
-          {steps.map((step, i) => (
-            <li
-              key={step.title}
-              className="grid content-start gap-5 lg:row-span-2 lg:grid-rows-subgrid"
-            >
-              <div>
-                <h3 className="flex items-baseline gap-2.5 font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
-                  <span className="text-[0.9375rem] font-medium tabular-nums text-muted">
-                    {i + 1}
-                  </span>
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 max-w-sm text-[0.9375rem] leading-relaxed text-muted">
-                  {step.body}
-                </p>
-              </div>
-              {step.visual ? <div className="min-w-0">{step.visual}</div> : null}
-            </li>
+      <div
+        className={`events-page font-body [--font-body:var(--font-ui)] ${styles.example}`}
+        onPointerEnter={(e) => setHovering(e.pointerType === "mouse")}
+        onPointerLeave={() => setHovering(false)}
+      >
+        {hasPosters && (
+          <>
+            <div className={styles.stack}>
+              {examples.map(({ event }, i) => {
+                const offset = (i + count - index) % count;
+                if (count === 1) {
+                  return (
+                    <div key={event.id} className={styles.poster} data-position="front">
+                      <PostedFlyer event={event} />
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    key={event.id}
+                    type="button"
+                    className={`interactive-focus ${styles.poster}`}
+                    aria-label={offset === 0 ? "Show next flyer" : `Show listing for ${event.title}`}
+                    data-position={offset === 0 ? "front" : offset === 1 ? "right" : "left"}
+                    onFocus={() => setPaused(true)}
+                    onClick={() => select(offset === 0 ? index + 1 : i)}
+                  >
+                    <PostedFlyer event={event} />
+                  </button>
+                );
+              })}
+            </div>
+            <LuArrowRight aria-hidden className="mx-auto h-6 w-6 rotate-90 text-highlander md:rotate-0" />
+          </>
+        )}
+        {/* Let the longest listing set the height so the article stays put. */}
+        <div className={styles.listings} aria-live={paused ? "polite" : "off"}>
+          {examples.map(({ event, day }, i) => (
+            <div key={event.id} className={styles.listing} aria-hidden={i !== index} inert={i !== index}>
+              <p className="mb-2 flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-[-0.01em]">
+                {day.label}
+                <span className="font-medium text-muted">{day.weekday}</span>
+              </p>
+              <EventCard event={event} />
+            </div>
           ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-/** What was read off the flyer, one field per line. */
-function Readout({ event }: { event: CampusEvent }) {
-  const location = event.location?.trim();
-  const rows: { label: string; value: ReactNode }[] = [
-    { label: "What", value: <span className="font-medium">{event.title}</span> },
-    {
-      label: "When",
-      value: (
-        <>
-          {formatDay(event.startsAt)}
-          <span className="block text-muted">
-            {formatTimeRange(event.startsAt, event.endsAt)}
-          </span>
-        </>
-      ),
-    },
-    ...(location ? [{ label: "Where", value: location }] : []),
-    { label: "Hosted by", value: hostNamesByline(eventHosts(event)) },
-    ...(event.category !== "other"
-      ? [
-          {
-            label: "Topic",
-            value: (
-              <span
-                className={`${PILL} ${CATEGORY_PILL[event.category].highlight} ${CATEGORY_PILL[event.category].text}`}
-              >
-                {EVENT_CATEGORY_LABELS[event.category]}
-              </span>
-            ),
-          },
-        ]
-      : []),
-    {
-      label: "Free food",
-      value: event.hasFreeFood ? (
-        <span className={`${PILL} ${FREE_FOOD_PILL.highlight} ${FREE_FOOD_PILL.text}`}>
-          Yes
-        </span>
-      ) : (
-        <span className="text-muted">Not mentioned</span>
-      ),
-    },
-    {
-      label: "RSVP",
-      value: event.rsvpRequired ? "Required" : <span className="text-muted">Not mentioned</span>,
-    },
-  ];
-
-  return (
-    <dl
-      className={`max-w-md divide-y divide-ink/[0.07] rounded-[20px] bg-canvas text-[0.9375rem] leading-snug ring-1 ring-ink/10 ${UI_FACE}`}
-    >
-      {rows.map((row) => (
-        <div key={row.label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 px-4 py-2.5">
-          <dt className="pt-px text-[0.8125rem] text-muted">{row.label}</dt>
-          <dd className="min-w-0 break-words text-ink">{row.value}</dd>
         </div>
-      ))}
-    </dl>
+      </div>
+      <figcaption className={styles.caption}>
+        {active.sourceUrl && hasPosters && (
+          <a
+            href={active.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="interactive-focus inline-flex min-h-11 min-w-0 items-center gap-2 font-medium hover:underline"
+          >
+            <ClubAvatar handle={handle} name={active.host} size={22} />
+            <span className="truncate">{handle ? `@${handle}` : active.host || "Original post"}</span>
+            <LuArrowUpRight aria-hidden className="h-4 w-4 shrink-0" />
+          </a>
+        )}
+        {count > 1 && (
+          <div className={styles.controls}>
+            <button type="button" aria-label="Previous example" className="interactive-focus press" onClick={() => select(index - 1)}>
+              <LuChevronLeft aria-hidden />
+            </button>
+            <span className="tabular-nums">{index + 1} / {count}</span>
+            <button type="button" aria-label="Next example" className="interactive-focus press" onClick={() => select(index + 1)}>
+              <LuChevronRight aria-hidden />
+            </button>
+            <button type="button" aria-label={paused ? "Play examples" : "Pause examples"} className="interactive-focus press motion-reduce:hidden" onClick={() => setPaused(!paused)}>
+              {paused ? <LuPlay aria-hidden /> : <LuPause aria-hidden />}
+            </button>
+          </div>
+        )}
+      </figcaption>
+    </figure>
   );
 }

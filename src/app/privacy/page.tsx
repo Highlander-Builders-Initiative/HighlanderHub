@@ -12,18 +12,18 @@ export default function PrivacyPage() {
     <LegalDocumentLayout
       kicker="Legal & Privacy Documentation"
       title="Highlander Hub Privacy Policy"
-      revisedDate="SEPTEMBER 17, 2026"
+      revisedDate="September 17, 2026"
     >
 
       {/* Introduction */}
-      <section className="mt-8 space-y-4 text-base text-ink/80 leading-relaxed">
+      <section className="mt-8 space-y-4 leading-relaxed text-ink/80">
         <p>
           Highlander Hub (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) is an independent student-led directory developed by the{" "}
           <a
             href={HBI_ABOUT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-ink underline decoration-ink/20 underline-offset-4 hover:decoration-ink active:opacity-70"
+            className="interactive-focus font-medium active:opacity-70"
           >
             Highlander Builders Initiative (HBI)
           </a>
@@ -35,11 +35,11 @@ export default function PrivacyPage() {
       </section>
 
       {/* Policy Body */}
-      <div className="mt-12 space-y-10 text-base text-ink/80 leading-relaxed">
+      <div className="mt-12 space-y-10 leading-relaxed text-ink/80">
         
         {/* Section 1 */}
         <section className="scroll-mt-10">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink border-b border-ink/10 pb-2">
+          <h2 className="border-b border-ink/10 pb-2 text-ink">
             1. Information Aggregation & Crawling
           </h2>
           <div className="mt-4 space-y-4">
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
 
         {/* Section 2 */}
         <section className="scroll-mt-10">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink border-b border-ink/10 pb-2">
+          <h2 className="border-b border-ink/10 pb-2 text-ink">
             2. Data Storage & Security
           </h2>
           <div className="mt-4 space-y-4">
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
 
         {/* Section 3 */}
         <section className="scroll-mt-10">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink border-b border-ink/10 pb-2">
+          <h2 className="border-b border-ink/10 pb-2 text-ink">
             3. Cookies & Web Analytics
           </h2>
           <div className="mt-4 space-y-4">
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
 
         {/* Section 4 */}
         <section className="scroll-mt-10">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink border-b border-ink/10 pb-2">
+          <h2 className="border-b border-ink/10 pb-2 text-ink">
             4. Corrections, Takedowns, & Opt-Out Rights
           </h2>
           <div className="mt-4 space-y-4">
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
                   href="https://www.instagram.com/hbi.ucr"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-ink/30 hover:decoration-ink transition-colors active:opacity-70"
+                  className="interactive-focus font-medium active:opacity-70"
                 >
                   Instagram @hbi.ucr
                 </a>
@@ -127,7 +127,7 @@ export default function PrivacyPage() {
                   href="https://discord.com/invite/QYCQwTTvfS"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-ink/30 hover:decoration-ink transition-colors active:opacity-70"
+                  className="interactive-focus font-medium active:opacity-70"
                 >
                   HBI Discord Server
                 </a>
@@ -138,7 +138,7 @@ export default function PrivacyPage() {
 
         {/* Section 5 */}
         <section className="scroll-mt-10">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink border-b border-ink/10 pb-2">
+          <h2 className="border-b border-ink/10 pb-2 text-ink">
             5. External Services & Affiliations
           </h2>
           <div className="mt-4 space-y-4">

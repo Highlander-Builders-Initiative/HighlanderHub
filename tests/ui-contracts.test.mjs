@@ -65,7 +65,7 @@ test("events page header uses full upcoming event totals", () => {
   assert.doesNotMatch(data, /inSevenDays/);
 });
 
-test("home page leads from the wall and hero words into the feed", () => {
+test("home page leads from the flyer wall and topic shortcuts into the feed", () => {
   const homePage = read("src/app/page.tsx");
   const highlights = read("src/components/home/hero-highlights.tsx");
 
@@ -73,8 +73,9 @@ test("home page leads from the wall and hero words into the feed", () => {
   assert.match(homePage, /See all \$\{weekCount\} this week/);
   assert.match(highlights, /href=\{item\.href\}/);
   assert.match(highlights, /eventsFeedHref\(\{ freeFood: true \}\)/);
-  assert.match(highlights, /eventsFeedHref\(\{ category: "sports" \}\)/);
-  // The editors' note counts tracked accounts from the pipeline's list.
+  assert.match(highlights, /topic\("sports",/);
+  assert.match(highlights, /label: categoryLabel\(category\), href: eventsFeedHref\(\{ category \}\)/);
+  // The hero counts tracked accounts from the pipeline's list.
   assert.match(homePage, /TRACKED_ACCOUNT_COUNT/);
   assert.doesNotMatch(homePage, /instead of \d+/);
 });
@@ -302,7 +303,11 @@ test("in-app links to /events open it the way Luma does: prefetched on intent, e
   // Every in-app way onto the feed uses it.
   assert.match(read("src/components/layout/Masthead.tsx"), /link\.href === "\/events" \? EventsFeedLink : Link/);
   assert.match(read("src/components/layout/Footer.tsx"), /l\.href === "\/events" \? EventsFeedLink : Link/);
-  assert.equal((read("src/app/page.tsx").match(/<EventsFeedLink/g) ?? []).length, 2);
+  const home = read("src/app/page.tsx");
+  assert.match(home, /<EventsFeedLink\s+href="\/events"/);
+  assert.match(home, /<EventsFeedLink\s+href="\/events\?when=week"/);
+  assert.match(home, /<EventsFeedLink\s+href=\{seeAll.href\}/);
+  assert.match(read("src/components/home/hero-highlights.tsx"), /<EventsFeedLink\s+key=\{item.label\}\s+href=\{item.href\}/);
   assert.match(read("src/app/not-found.tsx"), /<EventsFeedLink\s+href="\/events"/);
 
   // Same shell as the real page, so when it lands only the rows change.
@@ -408,6 +413,9 @@ test("app routes expose 500-level error boundaries", () => {
   assert.match(sharedError, /console\.error/);
   assert.match(sharedError, /reset/);
   assert.match(sharedError, /Try again/);
+  for (const file of ["src/components/ui/RouteErrorPage.tsx", "src/components/events/EventDetailError.tsx"]) {
+    assert.match(read(file), /press primary-action/, "Retry buttons should share the Home primary action style");
+  }
 
   for (const route of routeErrors) {
     assert.equal(existsSync(sourceFile(route)), true, `${route} is missing`);
@@ -536,7 +544,7 @@ test("masthead keeps navigation reachable on mobile", () => {
   assert.match(source, /variant = "glass"/);
   assert.match(eventsPage, /<Masthead position="static" variant="solid" \/>/);
   assert.doesNotMatch(eventsPage, /hideOnScroll/);
-  assert.match(feedColumn, /liquid-glass/);
+  assert.match(feedColumn, /event-search-bar/);
   assert.match(feedColumn, /sticky top-0/);
   assert.match(feedColumn, /backdrop-blur-xl/);
   assert.match(homePage, /<Masthead \/>/);
@@ -718,8 +726,11 @@ test("global error page keeps Highlander Hub fallback styling", () => {
   assert.match(source, /Highlander Hub/);
   assert.match(source, /Campus events hit a snag/);
   assert.match(source, /--font-display/);
-  assert.match(source, /#0f1115/);
-  assert.match(source, /#ffffff/);
+  assert.match(source, /#14253d/);
+  assert.match(source, /#fdfbf5/);
+  assert.match(source, /#151d2d/);
+  assert.match(source, /#1d4691/);
+  assert.match(source, /#b0ccff/);
   assert.match(source, /aria-live="polite"/);
   assert.match(source, /Try again/);
   assert.doesNotMatch(source, /Fatal error/);

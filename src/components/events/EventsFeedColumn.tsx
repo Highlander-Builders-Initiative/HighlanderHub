@@ -117,37 +117,30 @@ export function EventsFeedColumn({
   );
 
   return (
-    <div className="min-w-0 pt-6 sm:pt-8 lg:py-8">
-      {/* The page title is the one brand moment in the feed (Bricolage);
-          the day headings below carry the date, so the title doesn't. */}
-      {/* Phones set the view toggle beside the title, so the counts keep a
-          full line; from lg it drops to the counts' baseline. */}
-      <header className="mb-7 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4">
-        <h1 className="font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.125rem]">
+    <div className="min-w-0 pt-4 sm:pt-7 lg:py-8">
+      <header className="mb-3 lg:mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4">
+        <h1 className="font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[2.5rem]">
           Events
         </h1>
         <EventFeedViewToggle
           view={view}
           onViewChange={onViewChange}
-          className="col-start-2 row-start-1 lg:row-span-2 lg:self-end"
+          className="col-start-2 row-start-1 min-[360px]:row-span-2"
         />
-        <p className="col-span-2 mt-2 max-w-[58ch] text-[0.875rem] tabular-nums text-muted lg:col-span-1">
+        <p className="col-span-2 mt-1 text-sm tabular-nums text-muted min-[360px]:col-span-1">
           {summary.upcomingThisWeek} this week · {upcomingTotal} upcoming
         </p>
       </header>
 
-      {/* Filter bar: a liquid-glass capsule. From lg it floats free over the
-          feed and names the day in view at its left once that day's heading
-          has scrolled up under it. On phones it sits in a frosted strip that
-          runs on into the sticky day heading below (top: 56 = the strip's
-          pt-2 + h-12), so the feed never shows between the two. */}
-      <div className="sticky top-0 z-20 -mx-4 mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      {/* On phones the sticky heading begins at the bottom of this 64px strip.
+          Keep their backdrops flush so the translucent surfaces never overlap. */}
+      <div className="sticky top-0 z-20 -mx-4 mb-2 lg:mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         {/* Top-edge softener (desktop): the page's bottom fade, mirrored, so
-            cards passing above the floating capsule dissolve into the page
+            cards passing above the floating bar dissolve into the page
             instead of running crisp into the viewport's edge. -top-3 reaches
             the edge once the bar is stuck; at rest it only covers the
             header's margin. Column-wide, so the rails' headings stay sharp,
-            and behind the capsule. Phones don't need it: their strip is
+            and behind the bar. Phones don't need it: their strip is
             already frosted to the edge. */}
         <div
           aria-hidden
@@ -159,11 +152,11 @@ export function EventsFeedColumn({
             WebkitMaskImage: "linear-gradient(to bottom, black 40%, transparent 100%)",
           }}
         />
-        <div className="liquid-glass relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
+        <div className="event-search-bar relative flex h-12 items-center gap-2 rounded-full p-1.5 lg:gap-3 lg:pl-4">
           <button
             type="button"
             onClick={onOpenMobileFilters}
-            className="interactive-focus press hit-area relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink/[0.06] px-3.5 text-[0.8125rem] font-medium text-ink hover:bg-ink/10 lg:hidden"
+            className="interactive-focus press hit-area relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-highlander/[0.09] px-3.5 text-[0.8125rem] font-semibold text-highlander hover:bg-highlander/15 lg:hidden"
             aria-haspopup="dialog"
           >
             <svg
@@ -189,17 +182,17 @@ export function EventsFeedColumn({
             )}
           </button>
 
-          {/* Desktop's pinned day heading, at the capsule's left, where each
+          {/* Desktop's pinned day heading, at the bar's left, where each
               row's reading starts. Phones pin the heading itself under the
               bar; desktop has no height to spare for a second sticky row, so
               the bar names the day in view instead, the same day the rail
               calendar marks. It grows in once the first day's heading
               reaches the bar (above that, "Today" is in plain view).
               Laid out as the bar always was: the date at its own width, 20px
-              in (the capsule's 16 plus ml-1), then the divider and the field
+              in (the bar's 16 plus ml-1), then the divider and the field
               12px apart, so the field moves over with the date's length. The
               0fr/1fr column animates it open to that width. -mr-3 cancels the
-              capsule's gap while it is closed. The headings already carry the
+              bar's gap while it is closed. The headings already carry the
               day for screen readers, so this echo stays out of their way. */}
           {dayKeys.length > 0 && (
             <span
@@ -212,7 +205,7 @@ export function EventsFeedColumn({
               <span className="flex min-w-0 items-center gap-3 overflow-clip">
                 <span className="ml-1 shrink-0 whitespace-nowrap text-[0.875rem] font-semibold tracking-[-0.01em] text-ink">
                   {observedHeading.label}{" "}
-                  <span className="font-medium text-faint">{observedHeading.weekday}</span>
+                  <span className="hidden font-medium text-muted xl:inline">{observedHeading.weekday}</span>
                 </span>
                 <span className="mr-3 h-5 shrink-0 border-l border-ink/10" />
               </span>
@@ -221,7 +214,7 @@ export function EventsFeedColumn({
 
           <EventSearchBox query={query} clubs={clubs} onQueryChange={onQueryChange} />
 
-          {/* Back to top: grows in at the capsule's end once past the fold.
+          {/* Back to top: grows in at the bar's end once past the fold.
               A bare arrow at rest; its circle fills in on hover or press. */}
           <button
             type="button"
@@ -277,7 +270,7 @@ export function EventsFeedColumn({
 
       {showEmptyState && (
         <div className="py-14 sm:py-20">
-          <p className="max-w-[42ch] text-2xl font-semibold leading-[1.2] tracking-[-0.015em] text-ink sm:text-[1.75rem]">
+          <p className="max-w-[42ch] font-display text-2xl font-semibold leading-[1.2] tracking-[-0.015em] text-ink sm:text-[1.75rem]">
             {emptyCopy.headline}
           </p>
           <p className="mt-3 max-w-[52ch] text-[0.9375rem] leading-[1.55] text-ink/70">
@@ -288,7 +281,7 @@ export function EventsFeedColumn({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="interactive-focus press inline-flex min-h-11 items-center rounded-lg bg-ink px-5 py-2 font-medium text-canvas hover:opacity-85"
+                className="interactive-focus press inline-flex min-h-11 items-center rounded-lg bg-highlander px-5 py-2 font-medium text-canvas hover:opacity-85"
               >
                 Clear filters
               </button>
@@ -297,50 +290,43 @@ export function EventsFeedColumn({
         </div>
       )}
 
-      {/* Day sections get their own wrapper so `first:` matches the first
-          day. As siblings of the header, bar and chips it never did, and the
-          first day kept a top rule under the search bar. */}
-      <div>
-        {daySections.map(({ day, dayEvents, heading }) => (
-          <div
-            key={day}
+      {daySections.map(({ day, dayEvents, heading }) => (
+        <div
+          key={day}
+          ref={(el) => {
+            if (el) daySectionRefs.current.set(day, el);
+            else daySectionRefs.current.delete(day);
+          }}
+          className="mb-10 lg:mb-14"
+        >
+          <h2
             ref={(el) => {
-              if (el) daySectionRefs.current.set(day, el);
-              else daySectionRefs.current.delete(day);
+              if (el) dayHeaderRefs.current.set(day, el);
+              else dayHeaderRefs.current.delete(day);
             }}
-            className="mb-10 lg:border-t lg:border-ink/15 lg:pt-7 lg:first:border-t-0 lg:first:pt-0"
+            data-day-key={day}
+            className="sticky top-16 z-10 -mx-4 mb-3 flex scroll-mt-24 items-baseline gap-2 bg-surface/80 px-4 pb-2 text-lg font-semibold tracking-[-0.01em] text-ink backdrop-blur-xl sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none"
           >
-            <h3
-              ref={(el) => {
-                if (el) dayHeaderRefs.current.set(day, el);
-                else dayHeaderRefs.current.delete(day);
-              }}
-              data-day-key={day}
-              className="sticky z-10 -mx-4 mb-3 flex scroll-mt-24 items-baseline gap-1.5 bg-surface/80 px-4 py-2 text-xl font-semibold tracking-[-0.01em] text-ink backdrop-blur-xl after:absolute after:inset-x-4 after:bottom-0 after:border-t after:border-ink/10 sm:-mx-6 sm:px-6 sm:after:inset-x-6 lg:static lg:mx-0 lg:mb-4 lg:bg-transparent lg:px-0 lg:py-0 lg:text-lg lg:backdrop-blur-none lg:after:hidden"
-              style={{ top: 56 }}
-            >
-              {heading.label}{" "}
-              <span className="font-medium text-faint">{heading.weekday}</span>
-            </h3>
-            {view === "compact" ? (
-              // One surface per day, rows divided by hairlines (borders, so
-              // dark mode's edge curve applies).
-              <div className="divide-y divide-ink/[0.06] rounded-[20px] border border-ink/[0.06] bg-canvas">
-                {dayEvents.map((ev) => (
-                  <EventCompactRow key={ev.id} event={ev} loadedCount={loadedCount} />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-5 sm:gap-2.5">
-                {dayEvents.map((ev) => (
-                  <EventCard key={ev.id} event={ev} loadedCount={loadedCount} />
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
-
-      </div>
+            {heading.label}{" "}
+            <span className="font-medium text-faint">{heading.weekday}</span>
+          </h2>
+          {view === "compact" ? (
+            // One surface per day, rows divided by hairlines (borders, so
+            // dark mode's edge curve applies).
+            <div className="divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-canvas">
+              {dayEvents.map((ev) => (
+                <EventCompactRow key={ev.id} event={ev} loadedCount={loadedCount} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {dayEvents.map((ev) => (
+                <EventCard key={ev.id} event={ev} loadedCount={loadedCount} />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
 
       {(hasMore || loadError || isLoadingMore) && (
         <div ref={loadMoreRef} className="mt-2 flex min-h-14 flex-col items-center gap-3">

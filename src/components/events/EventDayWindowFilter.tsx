@@ -14,11 +14,6 @@ const TEXT_SIZE_CLASS = {
   sheet: "text-[0.8125rem]",
 } as const;
 
-/**
- * Segmented control for the time window: no track, and the selected window
- * sits on the same neutral ink fill as the Topics rail's selected row, drawn
- * by the shared AnimatedBackground.
- */
 export function EventDayWindowFilter({
   layout,
   dayWindow,
@@ -26,7 +21,7 @@ export function EventDayWindowFilter({
 }: EventDayWindowFilterProps) {
   return (
     <div
-      className="flex w-full"
+      className="flex w-full rounded-xl border border-ink/10 bg-canvas p-1"
       role="group"
       aria-label="Filter events by time window"
     >
@@ -36,7 +31,7 @@ export function EventDayWindowFilter({
           if (id) onDayWindowChange(id as DayWindow);
         }}
         // Selection only (no hover-follow): the thumb sits on the chosen window.
-        className="rounded-full bg-ink/[0.06]"
+        className="rounded-lg bg-ink/10"
       >
         {DAY_WINDOWS.map((w) => {
           const active = dayWindow === w.value;
@@ -46,7 +41,7 @@ export function EventDayWindowFilter({
               data-id={w.value}
               type="button"
               aria-pressed={active}
-              className={`interactive-focus press flex-1 rounded-full py-1.5 font-medium coarse:min-h-11 ${
+              className={`interactive-focus press flex-1 rounded-lg py-2 font-medium coarse:min-h-11 ${
                 TEXT_SIZE_CLASS[layout]
               } ${active ? "text-ink" : "text-muted hover:text-ink"}`}
             >

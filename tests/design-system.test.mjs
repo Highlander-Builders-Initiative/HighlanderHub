@@ -11,12 +11,27 @@ const tailwind = read("tailwind.config.ts");
 // Strip comments so prose about a banned pattern doesn't trip the check.
 const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("CSS keeps gradient text out and glass to the filter capsule", () => {
+test("Home and Events share the skyline and About keeps live flyers below the introduction", () => {
+  assert.match(read("src/app/page.tsx"), /<CampusSkyline/);
+  const rail = read("src/components/events/EventsRightRail.tsx");
+  assert.match(rail, /campus-skyline-day\.webp/);
+  assert.match(rail, /campus-skyline-night\.webp/);
+  const intro = read("src/components/about/AboutIntro.tsx");
+  const trace = read("src/components/about/FlyerTrace.tsx");
+  assert.doesNotMatch(intro, /campus-sky|FlyerStack|EventsFeedLink|HowItWorksLink/,
+    "Keep the About introduction a single column without hero artwork or calls to action");
+  assert.match(trace, /campus-sky/);
+  assert.match(trace, /<PostedFlyer event=\{event\}/, "Show the club's own flyer in the calendar example");
+  assert.doesNotMatch(intro + trace + read("src/app/about/page.tsx"),
+    /CampusSkyline|campus-skyline-|club-flyers\.webp|ribbon|<canvas/i);
+});
+
+test("CSS keeps gradient text out and backdrop blur to the search bar", () => {
   assert.doesNotMatch(cssCode, /background-clip:\s*text/);
   const glassRules = [...cssCode.matchAll(/([^{}]+)\{[^{}]*backdrop-filter/g)].map((match) =>
     match[1].trim()
   );
-  assert.deepEqual([...new Set(glassRules)], [".liquid-glass"]);
+  assert.deepEqual([...new Set(glassRules)], [".event-search-bar"]);
 });
 
 test("CSS transitions animate paint and transform, not layout", () => {
