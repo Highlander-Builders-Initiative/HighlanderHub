@@ -138,7 +138,7 @@ export function EventsFeedColumn({
 
       {/* On phones the sticky heading begins at the bottom of this 64px strip.
           Keep their backdrops flush so the translucent surfaces never overlap. */}
-      <div className="sticky top-0 z-20 -mx-4 mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="sticky top-0 z-20 -mx-4 mb-2 lg:mb-5 bg-surface/80 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         {/* Top-edge softener (desktop): the page's bottom fade, mirrored, so
             cards passing above the floating bar dissolve into the page
             instead of running crisp into the viewport's edge. -top-3 reaches
@@ -209,7 +209,7 @@ export function EventsFeedColumn({
               <span className="flex min-w-0 items-center gap-3 overflow-clip">
                 <span className="ml-1 shrink-0 whitespace-nowrap text-[0.875rem] font-semibold tracking-[-0.01em] text-ink">
                   {observedHeading.label}{" "}
-                  <span className="font-medium text-faint">{observedHeading.weekday}</span>
+                  <span className="hidden font-medium text-muted xl:inline">{observedHeading.weekday}</span>
                 </span>
                 <span className="mr-3 h-5 shrink-0 border-l border-ink/10" />
               </span>
@@ -294,31 +294,26 @@ export function EventsFeedColumn({
         </div>
       )}
 
-      {/* Day sections get their own wrapper so `first:` matches the first
-          day. As siblings of the header, bar and chips it never did, and the
-          first day kept a top rule under the search bar. */}
-      <div>
-        {daySections.map(({ day, dayEvents, heading }) => (
-          <div
-            key={day}
+      {daySections.map(({ day, dayEvents, heading }) => (
+        <div
+          key={day}
+          ref={(el) => {
+            if (el) daySectionRefs.current.set(day, el);
+            else daySectionRefs.current.delete(day);
+          }}
+          className="mb-10 lg:mb-14"
+        >
+          <h2
             ref={(el) => {
-              if (el) daySectionRefs.current.set(day, el);
-              else daySectionRefs.current.delete(day);
+              if (el) dayHeaderRefs.current.set(day, el);
+              else dayHeaderRefs.current.delete(day);
             }}
-            className="mb-10 lg:border-t lg:border-ink/15 lg:pt-7 lg:first:border-t-0 lg:first:pt-0"
+            data-day-key={day}
+            className="sticky top-16 z-10 -mx-4 mb-3 flex scroll-mt-24 items-baseline gap-2 bg-surface/80 px-4 pb-2 text-lg font-semibold tracking-[-0.01em] text-ink backdrop-blur-xl sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none"
           >
-            <h3
-              ref={(el) => {
-                if (el) dayHeaderRefs.current.set(day, el);
-                else dayHeaderRefs.current.delete(day);
-              }}
-              data-day-key={day}
-              className="sticky z-10 -mx-4 mb-3 flex scroll-mt-24 items-baseline gap-1.5 bg-surface/80 px-4 py-2 text-xl font-semibold tracking-[-0.01em] text-ink backdrop-blur-xl after:absolute after:inset-x-4 after:bottom-0 after:border-t after:border-ink/10 sm:-mx-6 sm:px-6 sm:after:inset-x-6 lg:static lg:mx-0 lg:mb-4 lg:bg-transparent lg:px-0 lg:py-0 lg:text-lg lg:backdrop-blur-none lg:after:hidden"
-              style={{ top: 56 }}
-            >
-              {heading.label}{" "}
-              <span className="font-medium text-faint">{heading.weekday}</span>
-            </h3>
+            {heading.label}{" "}
+            <span className="font-medium text-faint">{heading.weekday}</span>
+          </h2>
             {view === "compact" ? (
               // One surface per day, rows divided by hairlines (borders, so
               // dark mode's edge curve applies).
@@ -334,10 +329,8 @@ export function EventsFeedColumn({
                 ))}
               </div>
             )}
-          </div>
-        ))}
-
-      </div>
+        </div>
+      ))}
 
       {(hasMore || loadError || isLoadingMore) && (
         <div ref={loadMoreRef} className="mt-2 flex min-h-14 flex-col items-center gap-3">

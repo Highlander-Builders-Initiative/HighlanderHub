@@ -79,6 +79,15 @@ test("the event detail reads in the feed's language", () => {
   assert.match(modal, /rounded-full bg-ink\/\[0\.06\]/);
 });
 
+test("day headings pair the feed label with just the weekday", () => {
+  const feed = read("src/components/events/EventsFeedColumn.tsx");
+  const heading = feed.match(/<h2\b[^]*?data-day-key=\{day\}[^]*?<\/h2>/)?.[0];
+  assert.ok(heading, "Keep day headings one level above the h3 event titles.");
+  assert.match(heading, /\{heading\.label\}[^]*?\{heading\.weekday\}/);
+  assert.doesNotMatch(heading, /font-display|h-px|<hr\b|border-[tb]|\{date\}/);
+  assert.doesNotMatch(feed, /formatPacificMonthDay/, "Use the weekday alone after Today and Tomorrow.");
+});
+
 test("the desktop bar names the day in view at its left, past the first heading", () => {
   const hook = read("src/components/events/useObservedDayKey.ts");
   const feed = read("src/components/events/EventsFeedColumn.tsx");

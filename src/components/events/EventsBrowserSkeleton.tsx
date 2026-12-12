@@ -56,11 +56,10 @@ function EventRowSkeleton({ width }: { width: string }) {
 const ROW_WIDTHS = ["w-3/4", "w-2/3", "w-5/6", "w-1/2"];
 
 function DayGroupSkeleton({ rows }: { rows: number }) {
-  // Rendered inside one wrapper (below), so `first:` drops the first day's rule.
   return (
-    <div className="mb-10 lg:border-t lg:border-ink/15 lg:pt-7 lg:first:border-t-0 lg:first:pt-0">
-      <div className="mb-3 px-4 py-2 sm:px-6 lg:mb-4 lg:px-0 lg:py-0">
-        <Bar className="h-5 w-40" />
+    <div className="mb-10 lg:mb-14">
+      <div className="mb-3 flex h-9 items-center pb-2 lg:h-7 lg:pb-0">
+        <Bar className="h-5 w-28" />
       </div>
       <div className="flex flex-col gap-5 sm:gap-2.5">
         {Array.from({ length: rows }).map((_, i) => (
