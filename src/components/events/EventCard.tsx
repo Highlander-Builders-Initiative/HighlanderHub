@@ -152,7 +152,7 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
       onTouchStart={prefetch}
       aria-label={eventListLinkLabel(event)}
       data-event-id={event.id}
-      className="interactive-focus card-hover group ev-card"
+      className="interactive-focus card-hover group ev-card hover:border-highlander/35 hover:shadow-card"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Only a deadline's time carries colour and weight; an ordinary

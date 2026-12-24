@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { FaApple } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { calendarHref, icsHref } from "@/lib/events/actions";
@@ -81,6 +81,8 @@ function CalendarIcon() {
   );
 }
 
+const subscribe = () => () => {};
+
 export function EventCalendarMenu({
   event,
   calendarLabel,
@@ -94,7 +96,10 @@ export function EventCalendarMenu({
   // and the anchor name carry the surface as well as the event.
   const key = `${surface}-${event.id.replace(/[^\w-]/g, "_")}`;
   const popoverId = `calendar-menu-${key}`;
-  const [opened, setOpened] = useState(false);
+  // The links fill in once the page hydrates, not on open: a menu opened
+  // before then must not stay empty. The server leaves them out because they
+  // carry the event's full description twice per page.
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
 
   return (
     <div
@@ -104,22 +109,13 @@ export function EventCalendarMenu({
       <button
         type="button"
         popoverTarget={popoverId}
-        onClick={() => setOpened(true)}
         aria-label={`${calendarLabel}: choose calendar app`}
         className={TRIGGER_CLASS[surface]}
       >
         {surface === "mobile" ? <CalendarIcon /> : calendarLabel}
       </button>
-      <div
-        id={popoverId}
-        popover="auto"
-        data-surface={surface}
-        className={POPOVER_CLASS}
-        onToggle={(e) => {
-          if (e.newState === "open") setOpened(true);
-        }}
-      >
-        {opened && <CalendarChoiceLinks event={event} surface={surface} />}
+      <div id={popoverId} popover="auto" data-surface={surface} className={POPOVER_CLASS}>
+        {hydrated && <CalendarChoiceLinks event={event} surface={surface} />}
       </div>
     </div>
   );

@@ -260,6 +260,8 @@ def _load_registry_for_posts(processed: list[tuple[dict, dict]], now: str) -> di
             continue
         mark_needed(key, summary)
 
+    log.info("Assessment registry: %d indexed, %d read in full",
+             len(summaries), len(need_without_last_complete) + len(need_full))
     for keys_to_fetch, columns in (
         (sorted(need_without_last_complete), REGISTRY_WITHOUT_LAST_COMPLETE_SELECT),
         (sorted(need_full), "*"),

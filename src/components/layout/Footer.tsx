@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FaDiscord, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { HbiLink } from "@/components/analytics/HbiLink";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
 import { pacificTodayKey } from "@/lib/dates";
@@ -11,19 +12,19 @@ const socialLinks = [
     label: "Instagram",
     channel: "instagram",
     href: HBI_INSTAGRAM_URL,
-    iconId: "social-instagram",
+    Icon: FaInstagram,
   },
   {
     label: "Discord",
     channel: "discord",
     href: "https://discord.com/invite/QYCQwTTvfS",
-    iconId: "social-discord",
+    Icon: FaDiscord,
   },
   {
     label: "LinkedIn",
     channel: "linkedin",
     href: "https://www.linkedin.com/company/hbi/",
-    iconId: "social-linkedin",
+    Icon: FaLinkedin,
   },
 ];
 
@@ -79,7 +80,7 @@ export function Footer() {
             aria-labelledby="footer-connect"
             className="mt-3 flex items-center gap-2 text-ink"
           >
-            {socialLinks.map(({ iconId, href, label, channel }) => (
+            {socialLinks.map(({ Icon, href, label, channel }) => (
               <HbiLink
                 key={label}
                 href={href}
@@ -88,9 +89,7 @@ export function Footer() {
                 channel={channel}
                 className="interactive-focus press flex h-11 w-11 items-center justify-center rounded-lg border border-ink/15 text-ink hover:border-ink hover:bg-ink hover:text-canvas"
               >
-                <svg aria-hidden="true" className="h-5 w-5" fill="currentColor">
-                  <use href={`/icons/ui-v1.svg#${iconId}`} />
-                </svg>
+                <Icon aria-hidden="true" className="h-5 w-5" />
               </HbiLink>
             ))}
           </div>

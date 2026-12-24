@@ -197,8 +197,10 @@ body {
   .primary-action {
     @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-highlander px-6 py-3 font-semibold text-canvas hover:opacity-90;
   }
+  /* The card's hover edge stays in its class list: .card-hover below would
+     override it from this layer. */
   .ev-card {
-    @apply flex w-full min-w-0 gap-3 rounded-2xl border border-ink/10 bg-canvas p-4 [contain-intrinsic-height:auto_131px] [content-visibility:auto] hover:border-highlander/35 hover:shadow-card sm:gap-5 sm:[contain-intrinsic-height:auto_150px] sm:rounded-[20px] sm:py-3.5 sm:pl-[18px] sm:pr-3.5;
+    @apply flex w-full min-w-0 gap-3 rounded-2xl border border-ink/10 bg-canvas p-4 [contain-intrinsic-height:auto_131px] [content-visibility:auto] sm:gap-5 sm:[contain-intrinsic-height:auto_150px] sm:rounded-[20px] sm:py-3.5 sm:pl-[18px] sm:pr-3.5;
   }
   .ev-card-time {
     @apply flex items-center gap-1.5 text-sm tabular-nums sm:text-[0.9375rem] sm:leading-5;
