@@ -116,7 +116,7 @@ class ReassessmentScopeTests(unittest.TestCase):
         events = [row for row in events if int(row["id"].rsplit("_", 1)[1]) not in failed]
         report = self.root / "report.json"
         with patch.object(publication, "datetime", FixedDatetime), \
-             patch.object(publication, "load_registry", return_value={}), \
+             patch.object(publication, "load_registry", return_value={}) as load_reg, \
              patch("db.get_imported_events", return_value=events), \
              patch.object(publication, "load_account_meta", return_value={}), \
              patch("post_archive.hydrate_local_posts"), \
@@ -126,6 +126,10 @@ class ReassessmentScopeTests(unittest.TestCase):
              patch.object(publication, "_complete") as complete, \
              patch.object(sys, "argv", ["assessed_events.py", "--report", str(report), *flags]):
             publication.main()
+        # Backfills must never issue an unfiltered full-table registry read.
+        load_reg.assert_called_once()
+        self.assertTrue(load_reg.call_args.kwargs.get("keys") is not None
+                        or load_reg.call_args.kwargs.get("event_ids") is not None)
         return json.loads(report.read_text()), model, complete
 
     def test_backfill_defaults_to_today_ongoing_and_future_without_active_flag(self):

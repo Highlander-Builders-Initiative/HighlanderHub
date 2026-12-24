@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { FaDiscord, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { HbiLink } from "@/components/analytics/HbiLink";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
+import { pacificTodayKey } from "@/lib/dates";
 import { HBI_ABOUT_URL, HBI_INSTAGRAM_URL } from "@/lib/hbi";
 
 const socialLinks = [
@@ -32,6 +35,7 @@ const siteLinks = [
 ];
 
 export function Footer() {
+  const year = pacificTodayKey().slice(0, 4);
   return (
     <footer className="brand-type border-t border-ink/10 bg-canvas text-ink">
       <div className="mx-auto grid max-w-7xl grid-cols-[1fr_2fr] gap-x-4 gap-y-7 px-4 py-8 sm:px-6 md:grid-cols-12 md:gap-8 md:py-14">
@@ -107,7 +111,7 @@ export function Footer() {
       <div className="border-t border-ink/10">
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-2 px-4 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p>© {new Date().getFullYear()} Highlander Hub</p>
+            <p>© {year} Highlander Hub</p>
             <span className="hidden sm:inline text-ink/20" aria-hidden="true">·</span>
             <Link
               href="/privacy"

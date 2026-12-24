@@ -1,8 +1,8 @@
 import {
   EVENT_MODAL_CONTAINER_CLASS,
   EVENT_MODAL_TITLE_ID,
-  EventDetailView,
-} from "@/components/events/EventDetailView";
+} from "@/components/events/event-detail-classes";
+import { EventDetailView } from "@/components/events/EventDetailView";
 import { getEventById } from "@/lib/events";
 
 // Same per-request rendering as the canonical route (see events/[id]/page.tsx).

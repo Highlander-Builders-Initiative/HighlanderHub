@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { FaApple } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { calendarHref, icsHref } from "@/lib/events/actions";
@@ -79,6 +81,8 @@ function CalendarIcon() {
   );
 }
 
+const subscribe = () => () => {};
+
 export function EventCalendarMenu({
   event,
   calendarLabel,
@@ -92,6 +96,10 @@ export function EventCalendarMenu({
   // and the anchor name carry the surface as well as the event.
   const key = `${surface}-${event.id.replace(/[^\w-]/g, "_")}`;
   const popoverId = `calendar-menu-${key}`;
+  // The links fill in once the page hydrates, not on open: a menu opened
+  // before then must not stay empty. The server leaves them out because they
+  // carry the event's full description twice per page.
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
 
   return (
     <div
@@ -107,7 +115,7 @@ export function EventCalendarMenu({
         {surface === "mobile" ? <CalendarIcon /> : calendarLabel}
       </button>
       <div id={popoverId} popover="auto" data-surface={surface} className={POPOVER_CLASS}>
-        <CalendarChoiceLinks event={event} surface={surface} />
+        {hydrated && <CalendarChoiceLinks event={event} surface={surface} />}
       </div>
     </div>
   );

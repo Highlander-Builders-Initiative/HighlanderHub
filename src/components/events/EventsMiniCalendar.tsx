@@ -148,7 +148,7 @@ export function EventsMiniCalendar({
                 }`}
                 aria-pressed={isSelected}
                 className={[
-                  "interactive-focus press relative mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-[0.8125rem] coarse:h-11 coarse:w-full coarse:max-w-11",
+                  "interactive-focus press cal-day",
                   isSelected
                     ? "bg-highlander font-semibold text-canvas"
                     : inMonth
@@ -156,14 +156,11 @@ export function EventsMiniCalendar({
                       : "text-muted/45 hover:bg-ink/[0.04]",
                 ].join(" ")}
               >
-                <span
-                  className={[
-                    "leading-none tabular-nums",
-                    isToday && !isSelected ? "font-semibold underline underline-offset-[3px] decoration-1" : "",
-                  ].join(" ")}
-                >
-                  {pacificDayOfMonth(key)}
-                </span>
+                {isToday && !isSelected ? (
+                  <span className="cal-day-today">{pacificDayOfMonth(key)}</span>
+                ) : (
+                  pacificDayOfMonth(key)
+                )}
               </button>
             );
           })}

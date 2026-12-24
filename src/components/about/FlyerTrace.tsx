@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LuArrowRight, LuArrowUpRight, LuChevronLeft, LuChevronRight, LuPause, LuPlay } from "react-icons/lu";
-import { EventCard } from "@/components/events/EventCard";
+import { EventCard, EventCardIconDefs } from "@/components/events/EventCard";
 import { ClubAvatar } from "@/components/ui/ClubAvatar";
 import type { CampusDaypart } from "@/lib/daylight";
 import type { CampusEvent } from "@/types/event";
@@ -94,6 +94,7 @@ export function FlyerTrace({ examples, daypart }: { examples: Example[]; daypart
         )}
         {/* Let the longest listing set the height so the article stays put. */}
         <div className={styles.listings} aria-live={paused ? "polite" : "off"}>
+          <EventCardIconDefs />
           {examples.map(({ event, day }, i) => (
             <div key={event.id} className={styles.listing} aria-hidden={i !== index} inert={i !== index}>
               <p className="mb-2 flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-[-0.01em]">

@@ -81,8 +81,10 @@ test("the event detail reads in the feed's language", () => {
 
 test("event cards distinguish deadlines from event times with decorative icons", () => {
   const card = read("src/components/events/EventCard.tsx");
-  assert.match(card, /isDeadline \? PiHourglassDuotone : PiClockDuotone/);
-  assert.match(card, /<TimeIcon aria-hidden/);
+  assert.match(card, /id="hh-clock"/);
+  assert.match(card, /id="hh-hourglass"/);
+  assert.match(card, /isDeadline \? "#hh-hourglass" : "#hh-clock"/);
+  assert.match(card, /<TimeIcon isDeadline=\{isDeadline\} \/>/);
 });
 
 test("day headings pair the feed label with just the weekday", () => {

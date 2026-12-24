@@ -99,19 +99,211 @@ def record_review(source: dict, result: dict, *, reviewer: str,
 
 # Filter values per request: about 50 characters each keeps the URL small.
 REGISTRY_FILTER_CHUNK = 100
+# Slim index of every Instagram assessment (~350 B/row vs ~6.5 KB/row full):
+# lets publication read full JSONB payloads only for rows that are not already
+# settled by the local cache or status flags, instead of downloading ~65 MB of
+# full archive assessments every run.
+REGISTRY_SUMMARY_SELECT = (
+    "source_key,event_ids,known_event_ids,"
+    "status:assessment->>status,"
+    "source_hash:assessment->>source_hash,"
+    "assessed_at:assessment->>assessed_at,"
+    "deleted:assessment->>deleted,"
+    "retryable:assessment->>retryable,"
+    "method:assessment->>method,"
+    "last_complete_at:last_complete_assessment->>assessed_at"
+)
+# When status == 'complete' (or last_complete_assessment is null), omitting
+# last_complete_assessment avoids downloading a second copy of the same JSONB.
+REGISTRY_WITHOUT_LAST_COMPLETE_SELECT = (
+    "source_key,origin,assessment,event_ids,known_event_ids,updated_at"
+)
+
+
+def _read_local_assessment(source_key: str) -> dict | None:
+    path = _cache_path(source_key)
+    if not path.exists():
+        return None
+    try:
+        loaded = json.loads(path.read_text())
+    except (ValueError, OSError):
+        return None
+    return loaded if isinstance(loaded, dict) else None
+
+
+def _bool_text(value: object) -> str | None:
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    return None
+
+
+def _local_assessment_is_past(local: dict, now: str) -> bool:
+    result = local.get("result") or {}
+    dates = result.get("occurrences") or []
+    if result.get("schedule"):
+        dates = [{"starts_at": result["schedule"].get("last_day")}]
+    return bool(dates) and all(_event_relevance(row, now) is False for row in dates)
+
+
+def _local_matches_unchanged_decision(local: dict, source: dict, summary: dict) -> bool:
+    """Whether `local` proves an unchanged negative/refused decision in the DB."""
+    if summary.get("event_ids") or summary.get("known_event_ids"):
+        return False
+    local_at = local.get("assessed_at")
+    db_at = summary.get("assessed_at")
+    if not isinstance(local_at, str) or not local_at or local_at != db_at:
+        return False
+    db_complete_at = summary.get("last_complete_at")
+    if db_complete_at not in (None, "", db_at):
+        return False
+    if (local.get("status") != summary.get("status")
+            or local.get("method") != summary.get("method")
+            or _bool_text(local.get("retryable")) != summary.get("retryable")):
+        return False
+    digest = semantic.fingerprint(source)
+    if local.get("source_hash") != digest or summary.get("source_hash") != digest:
+        return False
+    if local.get("status") == "complete":
+        result = local.get("result")
+        return isinstance(result, dict) and not result.get("occurrences") and not result.get("schedule")
+    return local.get("status") == "error" and local.get("retryable") is False
+
+
+def _load_registry_summary() -> dict[str, dict]:
+    from db import client
+    summaries: dict[str, dict] = {}
+    for offset in range(0, 1_000_000, 1000):
+        rows = (
+            client()
+            .table("source_assessments")
+            .select(REGISTRY_SUMMARY_SELECT)
+            .eq("origin", "instagram")
+            .order("source_key")
+            .range(offset, offset + 999)
+            .execute()
+            .data
+            or []
+        )
+        summaries.update((row["source_key"], row) for row in rows)
+        if len(rows) < 1000:
+            return summaries
+    raise RuntimeError("Source assessment pagination exceeded its safety limit")
+
+
+def _load_registry_for_posts(processed: list[tuple[dict, dict]], now: str) -> dict[str, dict]:
+    """Load only the full assessment rows that `processed` actually needs.
+
+    Stage 1 fetches a small metadata index for every Instagram assessment so
+    `supporters` and withdrawn-source checks stay exact across the whole table.
+    Stage 2 fetches full payloads only for rows that cannot be resolved
+    identically from Stage 1 metadata and the local assessment cache.
+    """
+    if not processed:
+        return {}
+    from db import client
+
+    summaries = _load_registry_summary()
+    records: dict[str, dict] = {}
+    for key, summary in summaries.items():
+        row: dict = {
+            "source_key": key,
+            "event_ids": summary.get("event_ids") or [],
+            "known_event_ids": summary.get("known_event_ids") or [],
+        }
+        if summary.get("deleted") == "true":
+            row["assessment"] = {"deleted": True}
+        records[key] = row
+
+    need_without_last_complete: set[str] = set()
+    need_full: set[str] = set()
+
+    def mark_needed(key: str, summary: dict) -> None:
+        db_at = summary.get("assessed_at")
+        db_complete_at = summary.get("last_complete_at")
+        if db_complete_at is None or (summary.get("status") == "complete" and db_at and db_complete_at == db_at):
+            need_without_last_complete.add(key)
+        else:
+            need_full.add(key)
+
+    for record, cached in processed:
+        media_id = record.get("media_id")
+        key = f"instagram:post:{media_id}"
+        summary = summaries.get(key)
+        if summary is None:
+            continue
+        event_ids = summary.get("event_ids") or []
+        known_ids = summary.get("known_event_ids") or []
+        if any(not _own_listing(eid, media_id) for eid in (*event_ids, *known_ids)):
+            mark_needed(key, summary)
+            continue
+        if summary.get("deleted") == "true":
+            continue
+        if cached.get("status") != "ok":
+            continue
+        source = post_source(record, cached)
+        if not any(source["texts"].values()):
+            continue
+        local = _read_local_assessment(key)
+        if local is None:
+            mark_needed(key, summary)
+            continue
+        local_at = local.get("assessed_at") or ""
+        latest_db_at = max(summary.get("assessed_at") or "", summary.get("last_complete_at") or "")
+        if local_at and local_at >= latest_db_at and _local_assessment_is_past(local, now):
+            continue
+        if _local_matches_unchanged_decision(local, source, summary):
+            records[key]["assessment"] = local
+            if local.get("status") == "complete":
+                records[key]["last_complete_assessment"] = local
+            continue
+        mark_needed(key, summary)
+
+    log.info("Assessment registry: %d indexed, %d read in full",
+             len(summaries), len(need_without_last_complete) + len(need_full))
+    for keys_to_fetch, columns in (
+        (sorted(need_without_last_complete), REGISTRY_WITHOUT_LAST_COMPLETE_SELECT),
+        (sorted(need_full), "*"),
+    ):
+        for start in range(0, len(keys_to_fetch), REGISTRY_FILTER_CHUNK):
+            chunk = keys_to_fetch[start:start + REGISTRY_FILTER_CHUNK]
+            rows = (
+                client()
+                .table("source_assessments")
+                .select(columns)
+                .eq("origin", "instagram")
+                .in_("source_key", chunk)
+                .execute()
+                .data
+                or []
+            )
+            for row in rows:
+                if columns == REGISTRY_WITHOUT_LAST_COMPLETE_SELECT:
+                    summary = summaries.get(row["source_key"]) or {}
+                    row["last_complete_assessment"] = (
+                        None if summary.get("last_complete_at") is None else row.get("assessment")
+                    )
+                records[row["source_key"]] = row
+    return records
 
 
 def load_registry(*, keys: Iterable[str] | None = None,
                   event_ids: Iterable[str] | None = None,
-                  known_event_ids: Iterable[str] | None = None) -> dict[str, dict]:
+                  known_event_ids: Iterable[str] | None = None,
+                  processed: list[tuple[dict, dict]] | None = None,
+                  now: str | None = None) -> dict[str, dict]:
     """Instagram source assessments: all of them, or only those a filter names.
 
-    A full read is about 5 MB compressed and grows with every post, so callers
-    that need a few sources pass the source keys or event IDs they care about
-    (egress is metered on the Free plan). A filtered read returns every source
+    A full read is about 65 MB raw (~7.5 MB gzipped) and grows with every post,
+    so callers that need a few sources pass the source keys or event IDs they
+    care about, and publication passes `(processed, now)` to run a slim index
+    scan plus targeted full-row reads. A filtered read returns every source
     named by key or owning one of the event IDs, in `event_ids` or in
     `known_event_ids` respectively.
     """
+    if processed is not None:
+        return _load_registry_for_posts(processed, now or datetime.now(timezone.utc).isoformat())
     from db import client
     records = {}
     if keys is not None or event_ids is not None or known_event_ids is not None:
@@ -564,7 +756,7 @@ def post_updates(processed: list[tuple[dict, dict]], meta: dict, now: str,
     always has at least one slide — and `expired_media` a saved image URL that
     expired before it was read, so none says anything about the event.
     """
-    registry = load_registry() if registry is None else registry
+    registry = load_registry(processed=processed, now=now) if registry is None else registry
     updates = []
     streak = 0
     for record, cached in processed:
@@ -861,7 +1053,7 @@ def store_event_flyers(updates: list[dict], processed: list[tuple[dict, dict]]) 
 def publish_posts(processed: list[tuple[dict, dict]], now: str, *, notify: bool,
                   meta: dict | None = None) -> None:
     stats: dict[str, int] = {}
-    registry = load_registry()
+    registry = load_registry(processed=processed, now=now)
     canonical = _canonical_listings(processed, registry)
     # Source corrections also need admin decisions before choosing between
     # independently collected posts that have not yet been reconciled.
@@ -894,7 +1086,6 @@ def main() -> None:
     if args.retry_failed and not args.source:
         parser.error("--retry-failed requires at least one --source; archive-wide retries are not allowed")
     logging.basicConfig(level=logging.INFO)
-    registry = load_registry()
     now = datetime.now(timezone.utc)
     meta = load_account_meta()
     existing = get_imported_events()
@@ -913,6 +1104,15 @@ def main() -> None:
             cached = igposts._read_json(path)
             if cached.get("status") == "ok":
                 sources.append((post_source(record, cached), record, cached))
+    if selected:
+        registry = load_registry(keys=selected)
+    else:
+        url_match_keys = [
+            source["source_key"]
+            for source, raw, _ in sources
+            if any(f"/p/{raw.get('shortcode')}/" in (row.get("source_url") or "") for row in active)
+        ]
+        registry = load_registry(keys=url_match_keys, event_ids=active_ids)
     updates = []
     usable = set()
     skipped = 0

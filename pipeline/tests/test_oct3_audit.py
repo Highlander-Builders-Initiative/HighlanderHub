@@ -309,6 +309,186 @@ class RegistryReadTests(unittest.TestCase):
                          [len(c.args[1]) for c in query.overlaps.call_args_list])
         query.in_.assert_not_called()
 
+    @staticmethod
+    def _fake_db(rows: list[dict]):
+        """In-memory PostgREST stub supporting summary, partial and full selects."""
+        fetches: list[tuple[str, list[str] | None]] = []
+
+        def project(row: dict, columns: str) -> dict:
+            if columns == '*':
+                return copy.deepcopy(row)
+            if columns == publication.REGISTRY_WITHOUT_LAST_COMPLETE_SELECT:
+                return {k: copy.deepcopy(row.get(k))
+                        for k in ('source_key', 'origin', 'assessment', 'event_ids', 'known_event_ids', 'updated_at')}
+            if columns == publication.REGISTRY_SUMMARY_SELECT:
+                a = row.get('assessment') or {}
+                lca = row.get('last_complete_assessment') or {}
+                return {
+                    'source_key': row['source_key'],
+                    'event_ids': list(row.get('event_ids') or []),
+                    'known_event_ids': list(row.get('known_event_ids') or []),
+                    'status': a.get('status'),
+                    'source_hash': a.get('source_hash'),
+                    'assessed_at': a.get('assessed_at'),
+                    'deleted': 'true' if a.get('deleted') is True else ('false' if a.get('deleted') is False else None),
+                    'retryable': 'true' if a.get('retryable') is True else ('false' if a.get('retryable') is False else None),
+                    'method': a.get('method'),
+                    'last_complete_at': lca.get('assessed_at'),
+                }
+            raise AssertionError(f'Unexpected select columns: {columns}')
+
+        class Query:
+            def __init__(self, columns: str):
+                self.columns = columns
+                self.origin = None
+                self.key_filter = None
+                self.bounds = None
+
+            def eq(self, col, val):
+                assert col == 'origin'
+                self.origin = val
+                return self
+
+            def order(self, col):
+                assert col == 'source_key'
+                return self
+
+            def range(self, start, end):
+                self.bounds = (start, end)
+                return self
+
+            def in_(self, col, vals):
+                assert col == 'source_key'
+                self.key_filter = list(vals)
+                return self
+
+            def execute(self):
+                matched = [r for r in rows if r.get('origin', 'instagram') == self.origin]
+                if self.key_filter is not None:
+                    allowed = set(self.key_filter)
+                    matched = [r for r in matched if r['source_key'] in allowed]
+                matched.sort(key=lambda r: r['source_key'])
+                if self.bounds is not None:
+                    start, end = self.bounds
+                    matched = matched[start:end + 1]
+                fetches.append((self.columns, self.key_filter))
+                return MagicMock(data=[project(r, self.columns) for r in matched])
+
+        client = MagicMock()
+        client.table.return_value.select.side_effect = Query
+        return client, fetches
+
+    def test_two_stage_publication_read_matches_full_read_and_skips_settled_rows(self):
+        now = '2026-10-10T12:00:00Z'
+
+        def make_post(media_id: str, caption: str, status: str = 'ok'):
+            raw = {'media_id': media_id, 'handle': 'club', 'owner_username': 'club',
+                   'shortcode': f'code{media_id}', 'permalink': f'https://instagram.com/p/code{media_id}/',
+                   'posted_at': '2026-10-01T12:00:00Z', 'caption': caption}
+            cached = {'status': status, 'images': []}
+            return raw, cached, publication.post_source(raw, cached)
+
+        def occ(title: str, starts_at: str, quote: str):
+            return {'title': title, 'starts_at': starts_at, 'ends_at': None, 'all_day': False,
+                    'location': 'HUB 302', 'activity_evidence': [{'field': 'caption', 'quote': quote}],
+                    'date_evidence': [{'field': 'caption', 'quote': quote}], 'location_evidence': []}
+
+        # 1. Past event cached locally -> settled without Stage 2 fetch.
+        p_past = make_post('1', 'Old workshop Oct 1')
+        a_past = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_past[2]),
+                  'source': p_past[2], 'assessed_at': '2026-10-01T13:00:00+00:00',
+                  'result': {'kind': 'activity', 'occurrences': [occ('Old', '2026-10-01T18:00:00-07:00', 'Old workshop Oct 1')], 'schedule': None}}
+        # 2. Unchanged negative announcement cached locally -> settled without Stage 2 fetch.
+        p_neg = make_post('2', 'Congrats to our new board!')
+        a_neg = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_neg[2]),
+                 'source': p_neg[2], 'assessed_at': '2026-10-02T13:00:00+00:00',
+                 'result': {'kind': 'announcement', 'occurrences': [], 'schedule': None}}
+        # 3. Unchanged refused post cached locally -> settled without Stage 2 fetch.
+        p_ref = make_post('3', 'Vague teaser')
+        a_ref = {'version': semantic.VERSION, 'status': 'error', 'retryable': False,
+                 'error': 'GroundingRejected: vague', 'source_hash': semantic.fingerprint(p_ref[2]),
+                 'source': p_ref[2], 'assessed_at': '2026-10-03T13:00:00+00:00'}
+        # 4. Deleted post -> settled without Stage 2 fetch (also visible for adoption).
+        p_del = make_post('4', 'Deleted event Oct 15')
+        # 5. Active upcoming event -> Stage 2 fetches without duplicate last_complete_assessment.
+        p_live = make_post('5', 'Study Jam Oct 15 at 6 PM HUB 302')
+        a_live = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_live[2]),
+                  'source': p_live[2], 'assessed_at': '2026-10-05T13:00:00+00:00',
+                  'result': {'kind': 'activity', 'occurrences': [occ('Study Jam', '2026-10-15T18:00:00-07:00', 'Study Jam Oct 15 at 6 PM HUB 302')], 'schedule': None}}
+        # 6. Past local cache, but DB has a NEWER admin review moving it to the future -> Stage 2 MUST fetch.
+        p_rev = make_post('6', 'Moved meeting')
+        a_rev_old = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_rev[2]),
+                     'source': p_rev[2], 'assessed_at': '2026-10-01T13:00:00+00:00',
+                     'result': {'kind': 'activity', 'occurrences': [occ('Moved', '2026-10-02T18:00:00-07:00', 'Moved meeting')], 'schedule': None}}
+        a_rev_new = {'version': semantic.VERSION, 'status': 'complete', 'method': 'reviewed', 'reviewer': 'ops',
+                     'source_hash': semantic.fingerprint(p_rev[2]), 'source': p_rev[2],
+                     'assessed_at': '2026-10-09T13:00:00+00:00',
+                     'result': {'kind': 'activity', 'occurrences': [occ('Moved', '2026-10-20T18:00:00-07:00', 'Moved meeting')], 'schedule': None}}
+        # 7. Error row with an earlier last_complete_assessment (past) -> Stage 2 MUST fetch `*`.
+        p_err_past = make_post('7', 'Retried old post')
+        a_err_prev = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': 'oldhash',
+                      'source': p_err_past[2], 'assessed_at': '2026-10-01T10:00:00+00:00',
+                      'result': {'kind': 'activity', 'occurrences': [occ('Old', '2026-10-01T18:00:00-07:00', 'Retried old post')], 'schedule': None}}
+        a_err_now = {'version': semantic.VERSION, 'status': 'error', 'retryable': True,
+                     'error': '503', 'source_hash': semantic.fingerprint(p_err_past[2]),
+                     'source': p_err_past[2], 'assessed_at': '2026-10-08T10:00:00+00:00'}
+        # 8. Cold cache (not on disk, only in DB) -> Stage 2 MUST fetch so Gemini is NOT called.
+        p_cold = make_post('8', 'Club general meeting info only')
+        a_cold = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_cold[2]),
+                  'source': p_cold[2], 'assessed_at': '2026-10-04T13:00:00+00:00',
+                  'result': {'kind': 'announcement', 'occurrences': [], 'schedule': None}}
+        # 9. Locally cached negative decision never written to DB -> must still publish!
+        p_unpub = make_post('9', 'Fresh announcement')
+        a_unpub = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_unpub[2]),
+                   'source': p_unpub[2], 'assessed_at': '2026-10-10T10:00:00+00:00',
+                   'result': {'kind': 'announcement', 'occurrences': [], 'schedule': None}}
+        # 10. Merged post (non-own event_id) -> Stage 2 MUST fetch even if local cache is past/negative.
+        p_merged = make_post('10', 'Repost announcement')
+        a_merged = {'version': semantic.VERSION, 'status': 'complete', 'source_hash': semantic.fingerprint(p_merged[2]),
+                    'source': p_merged[2], 'assessed_at': '2026-10-06T13:00:00+00:00',
+                    'result': {'kind': 'activity', 'occurrences': [occ('Study Jam', '2026-10-15T18:00:00-07:00', 'Repost announcement')], 'schedule': None}}
+
+        db_rows = [
+            {'source_key': 'instagram:post:1', 'origin': 'instagram', 'assessment': a_past, 'last_complete_assessment': a_past, 'event_ids': [], 'known_event_ids': ['ig_club_p1'], 'updated_at': now},
+            {'source_key': 'instagram:post:2', 'origin': 'instagram', 'assessment': a_neg, 'last_complete_assessment': a_neg, 'event_ids': [], 'known_event_ids': [], 'updated_at': now},
+            {'source_key': 'instagram:post:3', 'origin': 'instagram', 'assessment': a_ref, 'last_complete_assessment': None, 'event_ids': [], 'known_event_ids': [], 'updated_at': now},
+            {'source_key': 'instagram:post:4', 'origin': 'instagram', 'assessment': {'status': 'complete', 'deleted': True}, 'last_complete_assessment': {'status': 'complete', 'deleted': True}, 'event_ids': [], 'known_event_ids': ['ig_club_p4'], 'updated_at': now},
+            {'source_key': 'instagram:post:5', 'origin': 'instagram', 'assessment': a_live, 'last_complete_assessment': a_live, 'event_ids': ['ig_club_p5'], 'known_event_ids': ['ig_club_p5'], 'updated_at': now},
+            {'source_key': 'instagram:post:6', 'origin': 'instagram', 'assessment': a_rev_new, 'last_complete_assessment': a_rev_new, 'event_ids': ['ig_club_p6'], 'known_event_ids': ['ig_club_p6'], 'updated_at': now},
+            {'source_key': 'instagram:post:7', 'origin': 'instagram', 'assessment': a_err_now, 'last_complete_assessment': a_err_prev, 'event_ids': [], 'known_event_ids': [], 'updated_at': now},
+            {'source_key': 'instagram:post:8', 'origin': 'instagram', 'assessment': a_cold, 'last_complete_assessment': a_cold, 'event_ids': [], 'known_event_ids': [], 'updated_at': now},
+            {'source_key': 'instagram:post:10', 'origin': 'instagram', 'assessment': a_merged, 'last_complete_assessment': a_merged, 'event_ids': ['ig_club_p5'], 'known_event_ids': ['ig_club_p10', 'ig_club_p5'], 'updated_at': now},
+            # External deleted source not in `processed`, still preserved for adoption checks.
+            {'source_key': 'instagram:post:99', 'origin': 'instagram', 'assessment': {'status': 'complete', 'deleted': True}, 'last_complete_assessment': None, 'event_ids': [], 'known_event_ids': ['ig_club_p99'], 'updated_at': now},
+        ]
+        processed = [(p[0], p[1]) for p in (p_past, p_neg, p_ref, p_del, p_live, p_rev, p_err_past, p_cold, p_unpub, p_merged)]
+
+        with tempfile.TemporaryDirectory() as cache, patch.object(publication, 'CACHE_DIR', Path(cache)), \
+             patch.object(semantic, 'assess', side_effect=AssertionError('Unexpected paid model call')):
+            for payload in (a_past, a_neg, a_ref, a_live, a_rev_old, a_unpub, a_merged):
+                publication._save_assessment(payload)
+
+            client, fetches = self._fake_db(db_rows)
+            with patch('db.client', return_value=client):
+                slim_registry = publication.load_registry(processed=processed, now=now)
+                full_registry = publication.load_registry()
+
+            # Stage 1 scanned summary; Stage 2 skipped settled rows (1, 2, 3, 4, 99) and only fetched active/uncertain rows.
+            stage2_without_lca = [keys for cols, keys in fetches if cols == publication.REGISTRY_WITHOUT_LAST_COMPLETE_SELECT]
+            stage2_full = [keys for cols, keys in fetches if cols == '*' and keys is not None]
+            self.assertEqual([['instagram:post:10', 'instagram:post:5', 'instagram:post:6', 'instagram:post:8']], stage2_without_lca)
+            self.assertEqual([['instagram:post:7']], stage2_full)
+            self.assertTrue(slim_registry['instagram:post:99']['assessment']['deleted'])
+
+            # Equivalence check: post_updates and stats must be identical to the full unfiltered read.
+            stats_slim, stats_full = {}, {}
+            updates_slim = publication.post_updates(processed, {}, now, registry=slim_registry, stats=stats_slim)
+            updates_full = publication.post_updates(processed, {}, now, registry=full_registry, stats=stats_full)
+            self.assertEqual(updates_full, updates_slim)
+            self.assertEqual(stats_full, stats_slim)
+            self.assertEqual(['instagram:post:5', 'instagram:post:6', 'instagram:post:9', 'instagram:post:10'],
+                             [u['source_key'] for u in updates_slim])
+
 
 class ReviewedSourceTests(unittest.TestCase):
     def test_reviewed_flyers_validate_and_replay_without_model_calls(self):

@@ -131,9 +131,17 @@ for (const mode of ["", " after refresh", " after viewport resize"]) {
 test("a fresh event link shows the real feed behind it without carrying it in the page", async ({ page, request }) => {
   const html = await (await request.get("/events/e2e-highlander-hub-showcase")).text();
   expect(html).toContain(EVENT_NAME);
-  // Another event's row would mean the server renders the feed under every
-  // event again, which is what passed Vercel's limits.
+  // Another event's row or the inert backdrop rails/calendar would mean the
+  // server renders the feed shell under every event again, which is what
+  // passed Vercel's limits.
   expect(html).not.toContain("E2E Deadline");
+  const htmlWithoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+  expect(htmlWithoutScripts).not.toContain("Calendar and time filter");
+  expect(htmlWithoutScripts).not.toContain("Browse events");
+  expect(Buffer.byteLength(htmlWithoutScripts, "utf8")).toBeLessThan(20_000);
+  if (process.env.PLAYWRIGHT_PRODUCTION === "1") {
+    expect(Buffer.byteLength(html, "utf8")).toBeLessThan(45_000);
+  }
 
   const rail = page.getByLabel("Browse events", { exact: true });
   await page.goto("/events");

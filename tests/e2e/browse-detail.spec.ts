@@ -33,8 +33,10 @@ test("browses events and opens detail", async ({ page }) => {
     dialog.getByRole("heading", { name: "E2E Test: Highlander Hub Showcase" })
   ).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Close event" })).toBeVisible();
-  await expect(
-    dialog.getByRole("button", { name: /Add to calendar/i })
-  ).toBeVisible();
+  const calendarButton = dialog.getByRole("button", { name: /Add to calendar/i });
+  await expect(calendarButton).toBeVisible();
+  await calendarButton.click();
+  await expect(dialog.getByRole("link", { name: /Apple Calendar/i })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /Google Calendar/i })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /Share/i })).toBeVisible();
 });
