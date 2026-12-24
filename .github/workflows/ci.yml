@@ -96,7 +96,10 @@ jobs:
       - name: Audit Python dependencies
         run: |
           pip install pip-audit==2.10.1
-          pip-audit -r pipeline/requirements.txt -r pipeline/requirements-legacy.txt -r pipeline/requirements-test.txt
+          # CVE-2026-137940: Pillow's ImageMath can crash on integer division. Every
+          # release up to 13.0.0 has it, none fixes it yet, and the pipeline never
+          # uses ImageMath. Remove this once a fixed Pillow is out.
+          pip-audit --ignore-vuln CVE-2026-137940 -r pipeline/requirements.txt -r pipeline/requirements-legacy.txt -r pipeline/requirements-test.txt
 
       - name: Pipeline unit tests
         working-directory: pipeline
