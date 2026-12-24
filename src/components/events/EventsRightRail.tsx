@@ -38,8 +38,8 @@ export function EventsRightRail({
     <div>
       <div className="rounded-2xl border border-ink/10 bg-canvas">
         <div aria-hidden className="overflow-clip rounded-t-2xl bg-gradient-to-b from-[#d9ebf8] to-[#fff4da] dark:from-[#18233f] dark:to-[#576789]">
-          <FallbackImage src={day} alt="" sizes="310px" className="h-auto w-full dark:hidden" />
-          <FallbackImage src={night} alt="" sizes="310px" className="hidden h-auto w-full dark:block dark:brightness-75" />
+          <FallbackImage src={day} alt="" width={310} height={115} className="h-auto w-full dark:hidden" />
+          <FallbackImage src={night} alt="" width={310} height={115} className="hidden h-auto w-full dark:block dark:brightness-75" />
         </div>
         <div className="p-4">
           <EventsMiniCalendar

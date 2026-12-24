@@ -129,7 +129,43 @@ export function EventFlyerImage({
     onLoad?.(img);
   };
 
+  // React re-attaches an inline ref on every render, so report each loaded
+  // source once, as next/image does.
+  const reportLoad = (img: HTMLImageElement) => {
+    if (reportedSrc.get(img) === img.currentSrc) return;
+    reportedSrc.set(img, img.currentSrc);
+    handleLoad(img);
+  };
+
   if (isOptimizableFlyerHost(src) && optimizerFailedSrc !== src) {
+    // Fixed small slots (cards, compact rows) map both 1x and 2x to the single
+    // 384px variant; emitting a plain <img> avoids next/image's redundant
+    // single-entry srcSet that duplicates the full encoded URL in HTML.
+    if (!fill && !sizes && width !== undefined && width * 2 <= SMALL_FLYER_WIDTH) {
+      const optimizedSrc = flyerLoader({ src, width });
+      const failOptimizer = () => setOptimizerFailedSrc(src);
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={(img) => {
+            if (!img?.complete) return;
+            if (img.naturalWidth > 0) reportLoad(img);
+            else failOptimizer();
+          }}
+          src={optimizedSrc}
+          alt={alt}
+          width={width}
+          height={height}
+          className={`${className ?? ""} ${fadeClassName}`.trim()}
+          style={imageStyle}
+          loading={priority ? "eager" : loadingAttr ?? "lazy"}
+          decoding="async"
+          onLoad={(event) => reportLoad(event.currentTarget)}
+          onError={failOptimizer}
+        />
+      );
+    }
+
     return (
       <Image
         loader={flyerLoader}
@@ -163,14 +199,6 @@ export function EventFlyerImage({
   const imgClassName = `${fill ? "absolute inset-0 h-full w-full " : ""}${
     className ?? ""
   } ${fadeClassName}`.trim();
-
-  // React re-attaches an inline ref on every render, so report each loaded
-  // source once, as next/image does.
-  const reportLoad = (img: HTMLImageElement) => {
-    if (reportedSrc.get(img) === img.currentSrc) return;
-    reportedSrc.set(img, img.currentSrc);
-    handleLoad(img);
-  };
 
   return (
     // eslint-disable-next-line @next/next/no-img-element

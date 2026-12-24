@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { EventFeedBackdrop } from "@/components/events/EventFeedBackdrop";
 import { EventModal } from "@/components/events/EventModal";
-import { EventsFeedShell } from "@/components/events/EventsFeedShell";
 
 /**
  * Refreshes and shared links use the same card shell as in-app navigation.
@@ -15,9 +14,7 @@ export default function EventDetailLayout({ children }: { children: ReactNode })
   return (
     <>
       <div inert data-event-backdrop>
-        <EventsFeedShell>
-          <EventFeedBackdrop />
-        </EventsFeedShell>
+        <EventFeedBackdrop />
       </div>
       <EventModal standalone>{children}</EventModal>
     </>

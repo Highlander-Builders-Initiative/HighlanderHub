@@ -1,4 +1,4 @@
-import { EVENT_MODAL_CONTAINER_CLASS, EVENT_MODAL_TITLE_ID } from "@/components/events/EventDetailView";
+import { EVENT_MODAL_CONTAINER_CLASS, EVENT_MODAL_TITLE_ID } from "@/components/events/event-detail-classes";
 
 export default function NotFound() {
   return (

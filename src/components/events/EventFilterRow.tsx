@@ -10,8 +10,8 @@ export const FILTER_GROUP_CLASS = {
 } as const;
 
 const ROW_CLASS = {
-  rail: "rounded-lg px-3 py-2 text-[0.875rem] coarse:min-h-11",
-  grid: "rounded-lg px-2 py-2.5 text-[0.8125rem] coarse:min-h-11",
+  rail: "px-3 py-2 text-[0.875rem]",
+  grid: "px-2 py-2.5 text-[0.8125rem]",
 } as const;
 
 type EventFilterRowProps = {
@@ -50,10 +50,10 @@ export function EventFilterRow({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`interactive-focus flex w-full items-center ${ROW_CLASS[layout]} ${
+      className={`interactive-focus filter-row ${ROW_CLASS[layout]} ${
         pressed
           ? `${selectedClass} font-semibold`
-          : "text-ink/90 hover:bg-ink/[0.04] hover:text-ink active:bg-ink/[0.06]"
+          : "filter-row-idle hover:bg-ink/[0.04]"
       }`}
     >
       {leading}

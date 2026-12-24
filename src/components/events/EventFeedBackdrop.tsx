@@ -1,17 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { EventsBrowser } from "@/components/events/EventsBrowser";
 import { EventsBrowserSkeleton } from "@/components/events/EventsBrowserSkeleton";
+import { EventsFeedShell } from "@/components/events/EventsFeedShell";
 import { feedStartFromJson, type FeedStart } from "@/lib/events/feed-start";
 
+const subscribe = () => () => {};
+
 /**
- * The feed behind a directly opened event. The browser loads it, from one
- * response the CDN shares between all events, so the event's own page stays
- * small for the crawlers that make up most of its visits. Until it arrives,
- * and if it never does, the feed's outline holds the same layout.
+ * The feed behind a directly opened event. On the server only the page
+ * surface and masthead render (crawlers never see or use the covered feed).
+ * In the browser, hydration immediately shows the feed's outline and loads the
+ * feed from one CDN-cached response shared across all events.
  */
 export function EventFeedBackdrop() {
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  );
   const [start, setStart] = useState<FeedStart | null>(null);
 
   useEffect(() => {
@@ -24,20 +32,23 @@ export function EventFeedBackdrop() {
     return () => controller.abort();
   }, []);
 
-  if (!start) {
-    return (
-      <div className="[&_.skeleton]:before:hidden">
-        <EventsBrowserSkeleton />
-      </div>
-    );
-  }
   return (
-    <EventsBrowser
-      backdrop
-      events={start.page.events}
-      initialHasMore={start.page.hasMore}
-      initialCursor={start.page.cursor}
-      initialCounts={start.initialCounts}
-    />
+    <EventsFeedShell bare={!mounted}>
+      {mounted ? (
+        start ? (
+          <EventsBrowser
+            backdrop
+            events={start.page.events}
+            initialHasMore={start.page.hasMore}
+            initialCursor={start.page.cursor}
+            initialCounts={start.initialCounts}
+          />
+        ) : (
+          <div className="[&_.skeleton]:before:hidden">
+            <EventsBrowserSkeleton />
+          </div>
+        )
+      ) : null}
+    </EventsFeedShell>
   );
 }

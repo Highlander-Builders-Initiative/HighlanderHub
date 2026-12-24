@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PiCalendarBlankDuotone, PiClockDuotone, PiHourglassDuotone } from "react-icons/pi";
+import { PiCalendarBlankDuotone } from "react-icons/pi";
 import { memo, type MouseEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CampusEvent } from "@/types/event";
@@ -30,7 +30,44 @@ type EventCardProps = {
  * body text's size.
  */
 const LEAD_COLUMN_PX = 16;
-const PILL = "rounded-md px-2 py-0.5 text-xs font-medium";
+
+/**
+ * Shared <symbol> definitions for icons repeated across every feed card
+ * (clock, hourglass, location pin, video camera). Rendered once per list so
+ * 24 cards don't repeat ~18 KB of identical SVG paths in the HTML.
+ */
+export function EventCardIconDefs() {
+  return (
+    <svg aria-hidden="true" className="hidden">
+      <defs>
+        <symbol id="hh-clock" viewBox="0 0 256 256">
+          <path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2" />
+          <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z" />
+        </symbol>
+        <symbol id="hh-hourglass" viewBox="0 0 256 256">
+          <path d="M188.82,82,128,128,67.2,82.4A8,8,0,0,1,64,76V40a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8V75.64A8,8,0,0,1,188.82,82ZM64,180v36a8,8,0,0,0,8,8H184a8,8,0,0,0,8-8V180.36a8,8,0,0,0-3.18-6.38L128,128,67.2,173.6A8,8,0,0,0,64,180Z" opacity="0.2" />
+          <path d="M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.59A16.09,16.09,0,0,0,200,75.64ZM184,216H72V180l56-42,56,42.35Zm0-140.36L128,118,72,76V40H184Z" />
+        </symbol>
+        <symbol id="hh-pin" viewBox="3 1 18 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </symbol>
+        <symbol id="hh-video" viewBox="1.55 5.05 20.7 13.9" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2.5" y="6" width="13.5" height="12" rx="2.5" />
+          <path d="m16 10.5 4.4-2.9a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5L16 13.5" />
+        </symbol>
+      </defs>
+    </svg>
+  );
+}
+
+function TimeIcon({ isDeadline }: { isDeadline: boolean }) {
+  return (
+    <svg aria-hidden className="h-4 w-4 shrink-0" fill="currentColor">
+      <use href={isDeadline ? "#hh-hourglass" : "#hh-clock"} />
+    </svg>
+  );
+}
 
 /**
  * Pin or camera for the where-row, drawn to sit in the text like a glyph. Each
@@ -40,33 +77,12 @@ const PILL = "rounded-md px-2 py-0.5 text-xs font-medium";
  * strokes render at ~0.09em, the body face's regular stem.
  */
 function LocationIcon({ online }: { online: boolean }) {
-  return online ? (
+  return (
     <svg
       aria-hidden
-      viewBox="1.55 5.05 20.7 13.9"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-[0.68em] w-[1.01em] shrink-0"
+      className={online ? "h-[0.68em] w-[1.01em] shrink-0" : "h-[1em] w-[0.818em] shrink-0"}
     >
-      <rect x="2.5" y="6" width="13.5" height="12" rx="2.5" />
-      <path d="m16 10.5 4.4-2.9a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5L16 13.5" />
-    </svg>
-  ) : (
-    <svg
-      aria-hidden
-      viewBox="3 1 18 22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-[1em] w-[0.818em] shrink-0"
-    >
-      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-      <circle cx="12" cy="10" r="3" />
+      <use href={online ? "#hh-video" : "#hh-pin"} />
     </svg>
   );
 }
@@ -113,7 +129,6 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
   const [imageBroken, setImageBroken] = useState(false);
   const showImage = !!event.imageUrl && !imageBroken;
   const isDeadline = isDeadlineKind(event.contentKind);
-  const TimeIcon = isDeadline ? PiHourglassDuotone : PiClockDuotone;
   const hosts = eventHosts(event);
   const location = event.location?.trim();
 
@@ -137,24 +152,24 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
       onTouchStart={prefetch}
       aria-label={eventListLinkLabel(event)}
       data-event-id={event.id}
-      className="interactive-focus card-hover group flex w-full min-w-0 gap-3 rounded-2xl border border-ink/10 bg-canvas p-4 [contain-intrinsic-height:auto_131px] [content-visibility:auto] hover:border-highlander/35 hover:shadow-card sm:gap-5 sm:[contain-intrinsic-height:auto_150px] sm:rounded-[20px] sm:py-3.5 sm:pl-[18px] sm:pr-3.5"
+      className="interactive-focus card-hover group ev-card"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Only a deadline's time carries colour and weight; an ordinary
             time stays grey so the title leads the card. */}
-        <p className={`flex items-center gap-1.5 text-sm tabular-nums sm:text-[0.9375rem] sm:leading-5 ${
+        <p className={`ev-card-time ${
           isDeadline ? `font-semibold ${DEADLINE_PILL.text}` : "text-muted"
         }`}>
-          <TimeIcon aria-hidden className="h-4 w-4 shrink-0" />
+          <TimeIcon isDeadline={isDeadline} />
           <span>{isDeadline && "Due "}{eventTimeLabel(event, "start")}</span>
         </p>
 
-        <h3 className="mt-1.5 line-clamp-3 break-words text-pretty text-[1.0625rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink sm:mt-1 sm:text-[1.25rem] sm:font-medium sm:tracking-[-0.01em]">
+        <h3 className="ev-card-title">
           {event.title}
         </h3>
 
         {hosts.length > 0 && (
-          <div className="mt-2.5 flex min-w-0 items-center gap-2 text-sm text-muted sm:text-[1rem] sm:leading-[1.55]">
+          <div className="ev-card-meta mt-2.5">
             <HostAvatars hosts={hosts} size={LEAD_COLUMN_PX} />
             {/* Phones name hosts by handle; full club names truncate there. */}
             <span className="min-w-0 truncate">
@@ -165,7 +180,7 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
         )}
 
         {location ? (
-          <div className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted sm:mt-1.5 sm:text-[1rem] sm:leading-[1.55]">
+          <div className="ev-card-meta mt-1 sm:mt-1.5">
             <span className="flex shrink-0 justify-center" style={{ width: LEAD_COLUMN_PX }}>
               <LocationIcon online={isOnlineLocation(location)} />
             </span>
@@ -176,7 +191,7 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
         {tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {tags.map((tag) => (
-              <span key={tag.label} className={`${PILL} sm:rounded-full sm:leading-[1.55] ${tag.highlight} ${tag.text}`}>
+              <span key={tag.label} className={`ev-card-pill ${tag.highlight} ${tag.text}`}>
                 {tag.label}
               </span>
             ))}
@@ -186,7 +201,7 @@ function EventCardComponent({ event, loadedCount }: EventCardProps) {
 
       {/* Keep the whole flyer visible while leaving more room for titles on phones. */}
       {showImage && (
-        <div className="flex h-[var(--flyer-max-h)] w-[var(--flyer-max-w)] shrink-0 items-start justify-end [--flyer-anchor:right_top] [--flyer-max-h:calc(var(--flyer-max-w)*1.25)] [--flyer-max-w:clamp(80px,25vw,100px)] sm:[--flyer-max-w:120px]">
+        <div className="ev-card-flyer [--flyer-anchor:right_top]">
           <FlyerPoster
             src={event.imageUrl!}
             alt={eventFlyerAlt(event)}
@@ -241,7 +256,7 @@ function EventCompactRowComponent({ event, loadedCount }: EventCardProps) {
       onTouchStart={prefetch}
       aria-label={eventListLinkLabel(event)}
       data-event-id={event.id}
-      className="interactive-focus grid w-full min-w-0 grid-cols-[40px_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-2.5 pl-2.5 pr-3.5 transition-colors duration-150 [contain-intrinsic-height:auto_60px] [content-visibility:auto] [grid-template-areas:'thumb_time_loc_loc'_'thumb_title_title_title'_'thumb_host_host_tags'] first:rounded-t-2xl last:rounded-b-2xl hover:bg-ink/[0.03] focus-visible:!shadow-none focus-visible:!outline-offset-[-3px] lg:grid-cols-[40px_72px_minmax(0,1fr)_fit-content(32%)] lg:gap-x-3.5 lg:gap-y-0 lg:pr-4 lg:[contain-intrinsic-height:auto_50px] lg:[grid-template-areas:'thumb_time_main_aside'] active:bg-ink/[0.06]"
+      className="interactive-focus ev-compact [grid-template-areas:'thumb_time_loc_loc'_'thumb_title_title_title'_'thumb_host_host_tags'] focus-visible:!outline-offset-[-3px] lg:[grid-template-areas:'thumb_time_main_aside']"
     >
       <span className="flex h-[50px] w-10 items-center justify-center [--flyer-max-h:50px] [--flyer-max-w:40px] [grid-area:thumb]">
         {showImage ? (
@@ -295,7 +310,7 @@ function EventCompactRowComponent({ event, loadedCount }: EventCardProps) {
           {tags.length > 0 && (
             <div className="flex gap-1 justify-self-end [grid-area:tags] lg:gap-1.5">
               {tags.map((tag) => (
-                <span key={tag.label} className={`${PILL} ${tag.highlight} ${tag.text}`}>
+                <span key={tag.label} className={`ev-pill ${tag.highlight} ${tag.text}`}>
                   {tag.label}
                 </span>
               ))}

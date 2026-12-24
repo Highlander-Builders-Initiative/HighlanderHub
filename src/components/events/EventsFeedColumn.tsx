@@ -11,7 +11,7 @@ import type { CampusEvent } from "@/types/event";
 import type { Club } from "@/lib/clubs";
 import { pacificDayHeading } from "@/lib/dates";
 import type { EmptyFeedCopy } from "@/lib/events/empty-feed-copy";
-import { EventCard, EventCompactRow } from "./EventCard";
+import { EventCard, EventCardIconDefs, EventCompactRow } from "./EventCard";
 import { ActiveFilterChips } from "./ActiveFilterChips";
 import { EventFeedViewToggle } from "./EventFeedViewToggle";
 import { EventSearchBox } from "./EventSearchBox";
@@ -290,6 +290,7 @@ export function EventsFeedColumn({
         </div>
       )}
 
+      {daySections.length > 0 && <EventCardIconDefs />}
       {daySections.map(({ day, dayEvents, heading }) => (
         <div
           key={day}
@@ -305,7 +306,7 @@ export function EventsFeedColumn({
               else dayHeaderRefs.current.delete(day);
             }}
             data-day-key={day}
-            className="sticky top-16 z-10 -mx-4 mb-3 flex scroll-mt-24 items-baseline gap-2 bg-surface/80 px-4 pb-2 text-lg font-semibold tracking-[-0.01em] text-ink backdrop-blur-xl sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none"
+            className="ev-day-heading scroll-mt-24 backdrop-blur-xl lg:backdrop-blur-none"
           >
             {heading.label}{" "}
             <span className="font-medium text-faint">{heading.weekday}</span>

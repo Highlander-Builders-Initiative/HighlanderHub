@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useState, type CSSProperties } from "react";
 import { FaApple } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { calendarHref, icsHref } from "@/lib/events/actions";
@@ -92,6 +94,7 @@ export function EventCalendarMenu({
   // and the anchor name carry the surface as well as the event.
   const key = `${surface}-${event.id.replace(/[^\w-]/g, "_")}`;
   const popoverId = `calendar-menu-${key}`;
+  const [opened, setOpened] = useState(false);
 
   return (
     <div
@@ -101,13 +104,22 @@ export function EventCalendarMenu({
       <button
         type="button"
         popoverTarget={popoverId}
+        onClick={() => setOpened(true)}
         aria-label={`${calendarLabel}: choose calendar app`}
         className={TRIGGER_CLASS[surface]}
       >
         {surface === "mobile" ? <CalendarIcon /> : calendarLabel}
       </button>
-      <div id={popoverId} popover="auto" data-surface={surface} className={POPOVER_CLASS}>
-        <CalendarChoiceLinks event={event} surface={surface} />
+      <div
+        id={popoverId}
+        popover="auto"
+        data-surface={surface}
+        className={POPOVER_CLASS}
+        onToggle={(e) => {
+          if (e.newState === "open") setOpened(true);
+        }}
+      >
+        {opened && <CalendarChoiceLinks event={event} surface={surface} />}
       </div>
     </div>
   );

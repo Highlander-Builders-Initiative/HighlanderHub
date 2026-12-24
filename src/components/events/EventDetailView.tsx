@@ -1,3 +1,5 @@
+"use client";
+
 import { eventTags } from "@/lib/category-colors";
 import { eventTimeLabel, formatDay, relativeDay } from "@/lib/dates";
 import { EventCalendarMenu } from "@/components/events/EventCalendarMenu";
@@ -15,8 +17,10 @@ import type { CampusEvent } from "@/types/event";
 /**
  * Body of /events/[id]. Shared by the server page, the route's loading state
  * (which renders it straight from a list card's handoff), and the @modal
- * overlay, so all of them paint identical markup. No "use client": it stays a
- * server component under page.tsx.
+ * overlay, so all of them paint identical markup. Marked "use client" (already
+ * in the client bundle via EventDetailLoading) so the server still SSRs full
+ * HTML for crawlers and first paint while Flight only carries the event prop
+ * instead of the entire rendered DOM tree.
  *
  * `variant="page"` sits between the masthead and footer. `variant="modal"`
  * sits inside EventModal's scrolling panel: no Back link (the shell has a close

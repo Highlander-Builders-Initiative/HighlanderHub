@@ -197,6 +197,48 @@ body {
   .primary-action {
     @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-highlander px-6 py-3 font-semibold text-canvas hover:opacity-90;
   }
+  .ev-card {
+    @apply flex w-full min-w-0 gap-3 rounded-2xl border border-ink/10 bg-canvas p-4 [contain-intrinsic-height:auto_131px] [content-visibility:auto] hover:border-highlander/35 hover:shadow-card sm:gap-5 sm:[contain-intrinsic-height:auto_150px] sm:rounded-[20px] sm:py-3.5 sm:pl-[18px] sm:pr-3.5;
+  }
+  .ev-card-time {
+    @apply flex items-center gap-1.5 text-sm tabular-nums sm:text-[0.9375rem] sm:leading-5;
+  }
+  .ev-card-title {
+    @apply mt-1.5 line-clamp-3 break-words text-pretty text-[1.0625rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink sm:mt-1 sm:text-[1.25rem] sm:font-medium sm:tracking-[-0.01em];
+  }
+  .ev-card-meta {
+    @apply flex min-w-0 items-center gap-2 text-sm text-muted sm:text-[1rem] sm:leading-[1.55];
+  }
+  .ev-card-flyer {
+    @apply flex h-[var(--flyer-max-h)] w-[var(--flyer-max-w)] shrink-0 items-start justify-end [--flyer-max-h:calc(var(--flyer-max-w)*1.25)] [--flyer-max-w:clamp(80px,25vw,100px)] sm:[--flyer-max-w:120px];
+  }
+  .ev-pill {
+    @apply rounded-md px-2 py-0.5 text-xs font-medium;
+  }
+  .ev-card-pill {
+    @apply rounded-md px-2 py-0.5 text-xs font-medium sm:rounded-full sm:leading-[1.55];
+  }
+  .ev-compact {
+    @apply grid w-full min-w-0 grid-cols-[40px_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-2.5 pl-2.5 pr-3.5 transition-colors duration-150 [contain-intrinsic-height:auto_60px] [content-visibility:auto] first:rounded-t-2xl last:rounded-b-2xl hover:bg-ink/[0.03] focus-visible:!shadow-none lg:grid-cols-[40px_72px_minmax(0,1fr)_fit-content(32%)] lg:gap-x-3.5 lg:gap-y-0 lg:pr-4 lg:[contain-intrinsic-height:auto_50px] active:bg-ink/[0.06];
+  }
+  .ev-day-heading {
+    @apply sticky top-16 z-10 -mx-4 mb-3 flex items-baseline gap-2 bg-surface/80 px-4 pb-2 text-lg font-semibold tracking-[-0.01em] text-ink sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0;
+  }
+  .cal-day {
+    @apply relative mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-[0.8125rem] leading-none tabular-nums coarse:h-11 coarse:w-full coarse:max-w-11;
+  }
+  .cal-day-today {
+    @apply font-semibold underline underline-offset-[3px] decoration-1;
+  }
+  .filter-row {
+    @apply flex w-full items-center rounded-lg coarse:min-h-11;
+  }
+  .filter-row-idle {
+    @apply text-ink/90 hover:text-ink active:bg-ink/[0.06];
+  }
+  .club-avatar {
+    @apply inline-flex shrink-0 items-center justify-center overflow-clip rounded-full ring-1 ring-ink/10;
+  }
 }
 
 /* Hairline rule */
