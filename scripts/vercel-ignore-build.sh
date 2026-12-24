@@ -1,7 +1,9 @@
 #!/bin/sh
 # Vercel "Ignored Build Step": exit 0 skips the deployment, exit 1 builds.
-# The Hobby plan caps deployments per day, and Dependabot previews plus
-# pipeline-only merges were using up the whole budget.
+# This saves build time only: Vercel still counts a build skipped here toward
+# the Hobby plan's 100 deployments a day. vercel.json's git.deploymentEnabled
+# is what keeps Dependabot branches from creating deployments; the case below
+# covers branches cut before that setting existed.
 
 case "$VERCEL_GIT_COMMIT_REF" in
   dependabot/*)

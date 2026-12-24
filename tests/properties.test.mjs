@@ -41,7 +41,6 @@ const { publicEventHosts, isAnonymizedHostHandle } = await importTsModule(
   "src/lib/events/anonymized-hosts.ts"
 );
 const { eventRowToCampusEvent } = await importTsModule("src/lib/events/map-event-row.ts");
-const { shareCalendarEvents } = await importTsModule("src/lib/events/share-calendar-events.ts");
 const { isOptimizableFlyerHost } = await importTsModule("src/lib/events/flyer-hosts.ts");
 const { clientIp } = await importTsModule("src/lib/rate-limit.ts");
 const { cn } = await importTsModule("src/lib/utils.ts");
@@ -67,6 +66,7 @@ const hook = registerHooks({
   },
 });
 const eventsData = await importTsModule("src/lib/events/index.ts");
+const eventsApi = await importTsModule("src/lib/events/api.ts");
 hook.deregister();
 
 // ---------------------------------------------------------------------------
@@ -687,10 +687,17 @@ test("f029e33: the filter-count source is exactly the visible public events, and
   t.mock.timers.enable({ apis: ["Date"], now: NOW });
   let source = [];
   installPostgrest(t, () => source);
+  const postgrest = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (input, init) =>
+    String(input).startsWith("/api/events/counts")
+      ? Response.json(await eventsData.getEventFilterCountSource())
+      : postgrest(input, init)
+  );
   await fc.assert(
     fc.asyncProperty(sourceArb, queryArb, async (rows, query) => {
       source = rows;
-      const countSource = await eventsData.getEventFilterCountSource();
+      // The browser drops the listings that ended after the list was cached.
+      const countSource = await eventsApi.fetchFilterCountSource("");
       assert.deepEqual(countSource.map((e) => e.id), expectedFeed(rows, filters.DEFAULT_EVENT_FEED_QUERY, NOW));
       const criteria = { ...query, todayKey: oracleWall(NOW).dayKey };
       const shown = filters.filterEventSource(countSource, criteria).length;
@@ -770,7 +777,7 @@ test("cb13993: the calendar grid holds exactly the public events whose Pacific s
       source = rows;
       const monthKey = dates.addPacificMonths("2026-10-01", monthShift);
       const { start, end } = dates.pacificCalendarGridRange(monthKey);
-      const events = await eventsData.getCalendarEvents({ startDayKey: start, endDayKey: end });
+      const { events } = await eventsData.getCalendarEvents({ startDayKey: start, endDayKey: end });
       const expected = rows
         .filter((r) => contentKind.PUBLIC_CONTENT_KINDS.includes(r.content_kind))
         .filter((r) => { const k = oracleWall(Date.parse(r.starts_at)).dayKey; return k >= start && k <= end; })
@@ -1199,31 +1206,6 @@ test("normalizeHttpUrl yields only http(s) URLs and is idempotent", () => {
       assert.equal(normalizeHttpUrl(url), url);
     }),
     { numRuns: 400 }
-  );
-});
-
-test("shareCalendarEvents hands the client the same data, sharing only exact matches", () => {
-  const base = { title: "T", description: "", startsAt: iso(NOW), sortAt: iso(NOW), location: "HUB", host: "A", category: "hangout", contentKind: "student_event", tags: [], hasFreeFood: false };
-  const entryArb = fc.record({
-    id: fc.constantFrom("a", "b", "c", "d"),
-    title: fc.constantFrom("T", "U"),
-    hostHandle: fc.option(fc.constantFrom("x", "y"), { nil: undefined }),
-    hasFreeFood: fc.boolean(),
-  }).map((e) => ({ ...base, ...e }));
-  fc.assert(
-    fc.property(fc.array(entryArb, { maxLength: 6 }), fc.uniqueArray(entryArb, { selector: (e) => e.id, maxLength: 4 }), (countSource, calendar) => {
-      const calendarEvents = calendar.map((e) => ({ ...e, endsAt: iso(NOW + HOUR), source: "instagram", rsvpRequired: false, scrapedAt: iso(NOW) }));
-      const shared = shareCalendarEvents(calendarEvents, countSource);
-      assert.equal(shared.length, countSource.length);
-      for (const [i, entry] of countSource.entries()) {
-        const out = shared[i];
-        assert.ok(out === entry || calendarEvents.includes(out));
-        assert.equal(out.id, entry.id);
-        // Every field the count entry had reads the same.
-        assert.deepEqual(JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(entry).map((k) => [k, out[k]])))), JSON.parse(JSON.stringify(entry)));
-      }
-    }),
-    RUNS
   );
 });
 

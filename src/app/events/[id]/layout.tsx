@@ -1,22 +1,24 @@
 import type { ReactNode } from "react";
+import { EventFeedBackdrop } from "@/components/events/EventFeedBackdrop";
 import { EventModal } from "@/components/events/EventModal";
-import { EventsFeedPage } from "@/components/events/EventsFeedPage";
-import { DEFAULT_EVENT_FEED_QUERY } from "@/components/events/events-filters";
+import { EventsFeedShell } from "@/components/events/EventsFeedShell";
 
 /**
  * Refreshes and shared links use the same card shell as in-app navigation.
- * No loading fallback here or in the route: a direct load waits for the feed
- * and the event, then paints both whole, so a refresh keeps the page as it
- * was instead of flashing placeholders. In-app opens never reach this route;
- * the @modal overlay intercepts them and has its own loading state.
+ * In-app opens never reach this route; the @modal overlay intercepts them.
  *
- * The feed behind the card is the unfiltered one in the default view. It
- * reads no cookie, so one cached render of this route serves every visitor.
+ * The feed behind the card is loaded by the browser. Never render it here:
+ * most requests are crawlers visiting each event in turn, and a whole feed
+ * under every one of them took this site past four of Vercel's monthly limits.
  */
 export default function EventDetailLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <EventsFeedPage initialFilters={DEFAULT_EVENT_FEED_QUERY} initialView="cards" />
+      <div inert data-event-backdrop>
+        <EventsFeedShell>
+          <EventFeedBackdrop />
+        </EventsFeedShell>
+      </div>
       <EventModal standalone>{children}</EventModal>
     </>
   );

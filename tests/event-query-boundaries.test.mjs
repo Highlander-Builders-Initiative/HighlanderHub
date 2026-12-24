@@ -15,6 +15,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
 } });
 const events = await importTsModule('src/lib/events/index.ts');
 const calendarRoute = await importTsModule('src/app/api/events/calendar/route.ts');
+const countsRoute = await importTsModule('src/app/api/events/counts/route.ts');
 const eventsRoute = await importTsModule('src/app/api/events/route.ts');
 const eventsApi = await importTsModule('src/lib/events/api.ts');
 const icsRoute = await importTsModule('src/app/events/[id]/event.ics/route.ts');
@@ -244,8 +245,8 @@ test('Hosted by pages through the shared source, like search', async t => {
 
 test('counts and calendars exhaust even a server cap smaller than the batch', async t => {
   installApi(t, 137);
-  assert.equal((await events.getEventFilterCountSource()).length, 1101);
-  assert.equal((await events.getCalendarEvents({ startDayKey: '2099-05-01', endDayKey: '2099-05-31' })).length, 1101);
+  assert.equal((await events.getEventFilterCountSource()).events.length, 1101);
+  assert.equal((await events.getCalendarEvents({ startDayKey: '2099-05-01', endDayKey: '2099-05-31' })).events.length, 1101);
 });
 
 test('a failed continuation rejects the entire count result', async t => {
@@ -271,6 +272,29 @@ test('the this-week count is the Week filter over the shared rows, not its own q
   assert.equal(await events.getEventsUpcomingThisWeek(), 1101);
   assert.ok(requests.every(r => r.params.get('select') === PUBLIC_SELECT));
   assert.equal(requests.versions.length, 1);
+});
+
+test('the feed lists are kept for hours only at the URL of the version they are', async t => {
+  installApi(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2099-05-25T19:00:00Z') });
+  const brief = 'public, max-age=0, s-maxage=60, stale-while-revalidate=60';
+  // Noon Pacific leaves 12 hours of the day, more than the policy's eight.
+  const long = 'public, max-age=300, s-maxage=28800';
+  const range = { startDayKey: '2099-05-01', endDayKey: '2099-05-31' };
+  const lists = [
+    [countsRoute, 'https://hub.test/api/events/counts?', (await events.getEventFilterCountSource()).version],
+    [calendarRoute, 'https://hub.test/api/events/calendar?start=2099-05-01&end=2099-05-31&', (await events.getCalendarEvents(range)).version],
+  ];
+  for (const [route, url, version] of lists) {
+    assert.ok(version);
+    const cacheFor = async (v) =>
+      (await route.GET(new Request(url + new URLSearchParams(v === null ? {} : { v })))).headers.get('cache-control');
+    assert.equal(await cacheFor(version), long);
+    // Another version's URL must never keep this version's data.
+    assert.equal(await cacheFor('1:2099-01-01T00:00:00+00:00'), brief);
+    assert.equal(await cacheFor(''), brief);
+    assert.equal(await cacheFor(null), brief);
+  }
 });
 
 test('feed, calendar and calendar-file responses let the CDN keep them briefly; errors are not kept', async t => {

@@ -31,7 +31,8 @@ for (const view of ["Cards", "Compact"] as const) {
     const detailWidths: number[] = [];
     await page.route("**/_next/image?*", async (route) => {
       const width = Number(new URL(route.request().url()).searchParams.get("w"));
-      if (width > 256) {
+      // Thumbnails use the 384px file (EventFlyerImage).
+      if (width > 384) {
         detailWidths.push(width);
         await imageGate;
       }

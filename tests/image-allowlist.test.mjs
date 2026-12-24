@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   optimizerAllows as allows,
@@ -57,4 +58,15 @@ test("the optimizer's width ladder stays short", async () => {
   assert.ok(Math.max(...imageSizes) < Math.min(...deviceSizes));
   // The largest width still covers a 2x desktop flyer without upscaling past it.
   assert.ok(Math.max(...deviceSizes) <= 2048);
+});
+
+test("a flyer is only ever made into two files", async () => {
+  const { default: nextConfig } = await import("../next.config.js");
+  const source = readFileSync(new URL("../src/components/events/EventFlyerImage.tsx", import.meta.url), "utf8");
+  const widths = [...source.matchAll(/_FLYER_WIDTH = (\d+);/g)].map((match) => Number(match[1]));
+  // Vercel bills each width of each flyer as a transformation, 5,000 a month.
+  assert.equal(widths.length, 2);
+  const allowed = [...nextConfig.images.imageSizes, ...nextConfig.images.deviceSizes];
+  for (const width of widths) assert.ok(allowed.includes(width), `next.config.js must list ${width}`);
+  assert.match(source, /loader=\{flyerLoader\}/);
 });

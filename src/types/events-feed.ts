@@ -1,3 +1,4 @@
+import type { EventFacetCounts } from "@/components/events/events-filters";
 import type { CampusEvent } from "./event";
 
 export const DAY_WINDOWS = [
@@ -24,6 +25,7 @@ export type EventFilterCountSource = Pick<
   | "title"
   | "description"
   | "startsAt"
+  | "endsAt"
   | "sortAt"
   | "location"
   | "host"
@@ -34,3 +36,19 @@ export type EventFilterCountSource = Pick<
   | "tags"
   | "hasFreeFood"
 >;
+
+/**
+ * The numbers the server counted for the feed's first render, shown until the
+ * browser has the lists they came from.
+ */
+export type InitialFeedCounts = {
+  feedTotal: number;
+  upcomingThisWeek: number;
+  counts: EventFacetCounts;
+  /** Matching events per Pacific day in the current month's grid. */
+  countsByDay: Map<string, number>;
+  /** Names the filter-count list in its URL (see feedDataCache). */
+  countsVersion: string;
+  /** The current month's grid, and the version that names it in its URL. */
+  calendar: { start: string; end: string; version: string };
+};

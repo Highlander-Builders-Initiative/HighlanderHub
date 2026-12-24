@@ -2,24 +2,33 @@
 
 import { useMemo } from "react";
 import type { CampusEvent } from "@/types/event";
-import type { EventFilterCountSource } from "@/types/events-feed";
+import type { EventFilterCountSource, InitialFeedCounts } from "@/types/events-feed";
 import { getEmptyFeedCopy } from "@/lib/events/empty-feed-copy";
 import { groupByDay } from "@/lib/events/grouping";
 import {
   buildEventSearchText,
+  EMPTY_FACET_COUNTS,
   countEventFacets,
+  eventFeedQueriesEqual,
   filterEventSource,
   normalizeEventQuery,
   type CategoryValue,
   type DayWindow,
   type EventFeedFacets,
+  type EventFeedQuery,
 } from "./events-filters";
 import type { HostGroupValue } from "@/lib/host-groups";
 
 type UseEventFeedFiltersArgs = Partial<EventFeedFacets> & {
   loadedEvents: CampusEvent[];
-  filterCountSource: EventFilterCountSource[];
-  calendarEvents?: CampusEvent[];
+  /** Null until the browser has loaded it. */
+  filterCountSource: EventFilterCountSource[] | null;
+  /** The visible month's events; null while they load. */
+  calendarEvents?: CampusEvent[] | null;
+  /** The server's counts, for the filters it rendered, until the lists load. */
+  initial?: Pick<InitialFeedCounts, "feedTotal" | "counts" | "countsByDay"> & {
+    filters: EventFeedQuery;
+  };
   category: CategoryValue;
   query: string;
   dayWindow: DayWindow;
@@ -51,6 +60,7 @@ export function useEventFeedFilters({
   deadlines = false,
   hostGroup = "all",
   todayKey,
+  initial,
 }: UseEventFeedFiltersArgs) {
   const trimmedQuery = query.trim();
   const normalizedQuery = normalizeEventQuery(trimmedQuery);
@@ -87,12 +97,12 @@ export function useEventFeedFilters({
     [loadedEvents, searching]
   );
   const countSourceSearchText = useMemo(
-    () => (searching ? filterCountSource.map(buildEventSearchText) : undefined),
+    () => (searching ? filterCountSource?.map(buildEventSearchText) : undefined),
     [filterCountSource, searching]
   );
-  const calendarSourceEvents = calendarEvents ?? loadedEvents;
+  const calendarSourceEvents = calendarEvents === undefined ? loadedEvents : calendarEvents;
   const calendarSearchText = useMemo(
-    () => (searching ? calendarSourceEvents.map(buildEventSearchText) : undefined),
+    () => (searching ? calendarSourceEvents?.map(buildEventSearchText) : undefined),
     [calendarSourceEvents, searching]
   );
   const filters = useMemo(
@@ -107,16 +117,27 @@ export function useEventFeedFilters({
   }, [loadedEvents, filters, eventSearchText]);
 
   const filteredCalendarEvents = useMemo(() => {
-    return filterEventSource(calendarSourceEvents, filters, {
+    return filterEventSource(calendarSourceEvents ?? [], filters, {
       searchText: calendarSearchText,
     });
   }, [calendarSourceEvents, filters, calendarSearchText]);
 
   // Each row counts the full source with every other filter applied, so a
   // number is what choosing that row would show.
-  const counts = useMemo(() => {
-    return countEventFacets(filterCountSource, filters, countSourceSearchText);
-  }, [filterCountSource, filters, countSourceSearchText]);
+  const initialCounts =
+    initial &&
+    eventFeedQueriesEqual(initial.filters, {
+      query: trimmedQuery, category, dayWindow, freeFood, deadlines, hostGroup,
+    })
+      ? initial
+      : undefined;
+  const loadedCounts = useMemo(
+    () => filterCountSource && countEventFacets(filterCountSource, filters, countSourceSearchText),
+    [filterCountSource, filters, countSourceSearchText]
+  );
+  const counts = loadedCounts ?? initialCounts?.counts ?? EMPTY_FACET_COUNTS;
+  // A filter chosen before the list arrived: no number is known for it yet.
+  const countsPending = !loadedCounts && !initialCounts;
 
   const grouped = useMemo(() => groupByDay(filtered), [filtered]);
   const calendarGrouped = useMemo(
@@ -127,20 +148,25 @@ export function useEventFeedFilters({
 
   // Per-day event count: the calendar marks days that have events, and each
   // day's button announces its count.
-  const countsByDay = useMemo(() => {
+  const calendarPending = calendarSourceEvents === null;
+  const loadedCountsByDay = useMemo(() => {
     const map = new Map<string, number>();
     for (const [key, evs] of calendarGrouped) {
       map.set(key, evs.length);
     }
     return map;
   }, [calendarGrouped]);
+  const countsByDay =
+    (calendarPending && initialCounts?.countsByDay) || loadedCountsByDay;
 
   const hasActiveFilters = activeFilters.hasAny;
 
   const loadedTotal = filtered.length;
-  const feedTotal = filterCountSource.length;
+  const feedTotal = filterCountSource?.length ?? initial?.feedTotal ?? loadedTotal;
   const matchingTotal = counts.categories.get(category) ?? 0;
-  const resultsLabel = hasActiveFilters
+  const resultsLabel = countsPending
+    ? "Counting events…"
+    : hasActiveFilters
     ? `${matchingTotal} matching ${matchingTotal === 1 ? "event" : "events"}`
     : loadedTotal === feedTotal
       ? `${loadedTotal} ${loadedTotal === 1 ? "event" : "events"} loaded`
@@ -159,6 +185,10 @@ export function useEventFeedFilters({
     emptyCopy,
     filtered,
     counts,
+    countsPending,
+    /** The month's numbers are on screen, whoever counted them. */
+    hasDayCounts: !calendarPending || !!initialCounts,
+    feedTotal,
     matchingTotal,
     grouped,
     dayKeys,
