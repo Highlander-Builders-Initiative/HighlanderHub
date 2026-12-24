@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCalendarEvents } from "@/lib/events";
-import { SITE_EVENTS_CACHE, eventsCacheControl } from "@/lib/events/cache-control";
+import { eventsCacheControl, feedDataCache } from "@/lib/events/cache-control";
 import {
   CALENDAR_GRID_DAYS,
   addPacificDays,
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   // At most one grid per request: every read pages through all rows in range.
   const lastDayKey = addPacificDays(startDayKey, CALENDAR_GRID_DAYS - 1);
 
-  const events = await getCalendarEvents({
+  const { version, events } = await getCalendarEvents({
     startDayKey,
     endDayKey:
       endDayKey < startDayKey || endDayKey > lastDayKey ? lastDayKey : endDayKey,
@@ -40,6 +40,6 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     { events, count: events.length },
-    { headers: { "Cache-Control": eventsCacheControl(SITE_EVENTS_CACHE, new Date(), startedAt) } }
+    { headers: { "Cache-Control": eventsCacheControl(feedDataCache(searchParams.get("v"), version), new Date(), startedAt) } }
   );
 }

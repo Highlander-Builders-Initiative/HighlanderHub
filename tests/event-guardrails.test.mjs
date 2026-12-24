@@ -112,7 +112,7 @@ test("event detail lookup is request-level cached", () => {
   // React's cache outside the Data Cache: generateMetadata and the page share
   // one Data Cache read. Inside it, each still read the Data Cache.
   assert.match(source, /export const getEventById = cache\(\s*cachePublicRead\(getEventByIdUncached, \["event-by-id"\]\)\s*\)/);
-  assert.match(source, /export const getUpcomingEvents = cache\(/);
+  assert.match(source, /const readUpcomingEvents = cache\(/);
 });
 
 test("public event reads are Data-Cached and busted on admin writes", () => {
@@ -141,7 +141,7 @@ test("public event reads are Data-Cached and busted on admin writes", () => {
     "getSitemapEvents",
   ]) {
     const body = new RegExp(`export async function ${name}\\([\\s\\S]*?\\n\\}\\n`).exec(data)?.[0] ?? "";
-    assert.match(body, /getUpcomingEvents\(\)/, `${name} must read the versioned upcoming events`);
+    assert.match(body, /(get|read)UpcomingEvents\(\)/, `${name} must read the versioned upcoming events`);
     assert.doesNotMatch(body, /supabase|publicEvents\(/, `${name} must not query Supabase itself`);
   }
   // The month grid is cached under its range's version, so Supabase sends the

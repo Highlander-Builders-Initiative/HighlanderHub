@@ -1,5 +1,5 @@
 import type { CampusEvent } from "@/types/event";
-import type { EventFeedCursor } from "@/types/events-feed";
+import type { EventFeedCursor, EventFilterCountSource } from "@/types/events-feed";
 import {
   eventFeedSearchParams,
   type EventFeedQuery,
@@ -33,17 +33,39 @@ export async function fetchEventsPage(
 
 export async function fetchCalendarEvents(
   startDayKey: string,
-  endDayKey: string
+  endDayKey: string,
+  /** The grid's version, when the page named one: the CDN keeps that URL. */
+  version = ""
 ): Promise<CampusEvent[]> {
   const params = new URLSearchParams({
     start: startDayKey,
     end: endDayKey,
   });
+  if (version) params.set("v", version);
 
   const response = await fetch(`/api/events/calendar?${params}`);
   if (!response.ok) throw new Error("Unable to load calendar events.");
   const payload = (await response.json()) as { events: CampusEvent[] };
   return payload.events;
+}
+
+/** What the filter rail counts, without the listings that have ended. */
+export async function fetchFilterCountSource(
+  version: string
+): Promise<EventFilterCountSource[]> {
+  const params = new URLSearchParams(version ? { v: version } : {});
+  const response = await fetch(`/api/events/counts?${params}`);
+  if (!response.ok) throw new Error("Unable to load event counts.");
+  const payload = (await response.json()) as {
+    version: string;
+    events: EventFilterCountSource[];
+  };
+  // Only the e2e fixtures have no version, and their dates are long past.
+  if (!payload.version) return payload.events;
+  const now = Date.now();
+  return payload.events.filter(
+    (event) => Date.parse(event.endsAt ?? event.startsAt) >= now
+  );
 }
 
 /** Any range of days, one grid per request (the calendar route's limit). */

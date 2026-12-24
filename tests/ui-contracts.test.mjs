@@ -50,16 +50,14 @@ test("event browser paginates the list instead of rendering every event at once"
 });
 
 test("events page header uses full upcoming event totals", () => {
-  const layout = read("src/app/events/layout.tsx");
+  const feedPage = read("src/lib/events/initial-feed-counts.ts");
   const feedColumn = read("src/components/events/EventsFeedColumn.tsx");
   const data = read("src/lib/events/index.ts");
 
   assert.match(data, /getEventsUpcomingThisWeek/);
-  assert.match(layout, /getEventsUpcomingThisWeek/);
-  assert.match(layout, /summary: \{ upcomingThisWeek \}/);
+  assert.match(feedPage, /getEventsUpcomingThisWeek/);
   // The events header requests only the count it displays.
   assert.match(feedColumn, /summary\.upcomingThisWeek/);
-  assert.doesNotMatch(layout, /events\.length/);
   // "This week" counts what the Week filter lists, not a rolling 7 days.
   assert.match(data, /filterEventSource\(await getUpcomingEvents\(\), \{\s*category: "all",\s*dayWindow: "week",\s*todayKey,/);
   assert.doesNotMatch(data, /inSevenDays/);
@@ -81,8 +79,7 @@ test("home page leads from the flyer wall and topic shortcuts into the feed", ()
 });
 
 test("calendar loads its own month-range events outside feed pagination", () => {
-  const page = read("src/app/events/page.tsx");
-  const layout = read("src/app/events/layout.tsx");
+  const feedPage = read("src/lib/events/initial-feed-counts.ts");
   const browser = read("src/components/events/EventsBrowser.tsx");
   const navigation = read("src/components/events/useEventFeedNavigation.ts");
   const calendarHook = read("src/components/events/useCalendarMonthEvents.ts");
@@ -102,11 +99,9 @@ test("calendar loads its own month-range events outside feed pagination", () => 
   assert.doesNotMatch(data, /calendar events"[\s\S]*activeEventFilter/);
   assert.match(supabase, /cache: "no-store"/);
   assert.match(supabase, /global: \{ fetch: uncachedFetch \}/);
-  // The layout loads the calendar; a filter change re-renders only the page.
-  assert.match(layout, /getCalendarEvents/);
-  assert.match(layout, /value=\{\{\s+calendarEvents,/);
-  assert.doesNotMatch(page, /getCalendarEvents|getEventFilterCountSource/);
-  assert.match(browser, /useEventsFeedData\(\)/);
+  // The page sends numbers and versions; the browser loads the lists.
+  assert.match(feedPage, /getCalendarEvents/);
+  assert.match(browser, /initialMonth: initialCounts\.calendar/);
   assert.match(calendarApi, /getCalendarEvents/);
   assert.match(calendarApi, /searchParams/);
   assert.match(eventsApi, /fetchCalendarEvents/);
@@ -136,7 +131,7 @@ test("calendar loads its own month-range events outside feed pagination", () => 
     /handleCalendarSelect[\s\S]*setObservedDayKey\(dayKey\)/
   );
   assert.match(feedColumn, /scroll-mt-24/);
-  assert.match(filters, /calendarEvents\?: CampusEvent\[\]/);
+  assert.match(filters, /calendarEvents\?: CampusEvent\[\] \| null/);
   assert.match(filters, /of \$\{feedTotal\}/);
   assert.match(feedColumn, /upcomingTotal/);
   assert.match(filters, /const calendarGrouped = useMemo/);
@@ -148,12 +143,12 @@ test("calendar loads its own month-range events outside feed pagination", () => 
   assert.match(calendar, /!isLoading && !error && inMonth \? heatClass\(count\) : ""/);
   // Empty days fade once the month's counts are in.
   assert.match(calendar, /!isLoading && !error && count === 0 \? "text-faint" : "text-ink"/);
-  assert.match(calendarHook, /fetchCalendarEvents\(calendarRange\.start, calendarRange\.end\)/);
+  assert.match(calendarHook, /fetchCalendarEvents\(calendarRange\.start, calendarRange\.end, version\)/);
   assert.match(calendarHook, /isCalendarLoading/);
   assert.match(calendarHook, /useEffect/);
   assert.match(restoreHook, /restoreSavedEventFeedSpot/);
   assert.match(restoreHook, /useLayoutEffect/);
-  assert.doesNotMatch(browser, /fetchCalendarEvents\(calendarRange\.start, calendarRange\.end\)/);
+  assert.doesNotMatch(browser, /fetchCalendarEvents\(/);
   assert.doesNotMatch(browser, /restoreSavedEventFeedSpot/);
 });
 
@@ -264,7 +259,10 @@ test("/events and direct event loads paint whole, with no streamed skeleton", ()
   assert.equal(existsSync(sourceFile("src/app/events/loading.tsx")), false);
   assert.equal(existsSync(sourceFile("src/app/events/[id]/loading.tsx")), false);
   const detailLayout = read("src/app/events/[id]/layout.tsx");
-  assert.match(detailLayout, /<EventsFeedPage initialFilters=\{DEFAULT_EVENT_FEED_QUERY\} initialView="cards" \/>/);
+  // The browser loads the feed behind the card. The server never renders it:
+  // crawlers load every event, and each load rendered all of it.
+  assert.match(detailLayout, /<EventFeedBackdrop \/>/);
+  assert.doesNotMatch(detailLayout, /EventsFeedPage|@\/lib\/events"/);
   assert.doesNotMatch(detailLayout, /Suspense/);
 
   // In-app opens still get an instant overlay (see the @modal loading route).
@@ -518,7 +516,7 @@ test("event detail page exposes RSVP / calendar / share actions", () => {
 test("masthead keeps navigation reachable on mobile", () => {
   const source = read("src/components/layout/Masthead.tsx");
   const siteNav = read("src/lib/site-nav.ts");
-  const eventsPage = read("src/components/events/EventsFeedPage.tsx");
+  const eventsPage = read("src/components/events/EventsFeedShell.tsx");
   const eventsBrowser = read("src/components/events/EventsBrowser.tsx");
   const feedColumn = read("src/components/events/EventsFeedColumn.tsx");
   const homePage = read("src/app/page.tsx");

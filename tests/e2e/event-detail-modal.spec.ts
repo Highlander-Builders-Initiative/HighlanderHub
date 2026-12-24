@@ -128,6 +128,49 @@ for (const mode of ["", " after refresh", " after viewport resize"]) {
   });
 }
 
+test("a fresh event link shows the real feed behind it without carrying it in the page", async ({ page, request }) => {
+  const html = await (await request.get("/events/e2e-highlander-hub-showcase")).text();
+  expect(html).toContain(EVENT_NAME);
+  // Another event's row would mean the server renders the feed under every
+  // event again, which is what passed Vercel's limits.
+  expect(html).not.toContain("E2E Deadline");
+
+  const rail = page.getByLabel("Browse events", { exact: true });
+  await page.goto("/events");
+  await waitForEventsBrowserHydration(page);
+  // The helper leaves the unfiltered first page on its way back.
+  await expect(page.locator("[data-event-id]")).toHaveCount(2);
+  const rows = await page.locator("[data-event-id]").allTextContents();
+  const numbers = await rail.innerText();
+
+  const lists: string[] = [];
+  page.on("request", (sent) => {
+    if (new URL(sent.url()).pathname === "/api/events/counts") lists.push(sent.url());
+  });
+  await page.goto("/events/e2e-highlander-hub-showcase");
+  await expect(page.getByRole("dialog").getByRole("heading", { name: EVENT_NAME })).toBeVisible();
+  const backdrop = page.locator("[data-event-backdrop]");
+  await expect(backdrop.locator("[data-event-id]")).toHaveCount(rows.length);
+  expect(await backdrop.locator("[data-event-id]").allTextContents()).toEqual(rows);
+  expect(await rail.innerText()).toBe(numbers);
+  expect(lists).toEqual([]);
+
+  await page.getByRole("dialog").getByRole("button", { name: "Close event" }).click();
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(backdrop).toHaveCount(0);
+  await expect(page.locator("[data-event-id]")).toHaveCount(rows.length);
+});
+
+test("an event still opens when the feed behind it cannot load", async ({ page }) => {
+  await page.route("**/api/events/feed", (route) => route.fulfill({ status: 503, body: "" }));
+  await page.goto("/events/e2e-highlander-hub-showcase");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: EVENT_NAME })).toBeVisible();
+  await dialog.getByRole("button", { name: "Close event" }).click();
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(page.locator("[data-event-id]").first()).toBeVisible();
+});
+
 test("a fresh event link opens a card with a safe close destination", async ({ page }) => {
   await page.goto("/about");
   await page.goto("/events/e2e-highlander-hub-showcase");

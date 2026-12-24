@@ -9,18 +9,12 @@ import { normalizeHttpUrl } from "@/lib/events/validation";
 import { isPublicContentKind } from "@/lib/events/content-kind";
 import type { CampusEvent } from "@/types/event";
 
-// Rendered on a path's first visit, then served from the cache and rendered
-// again in the background at most every five minutes (ISR). No path is built
-// at deploy, so a build reads no events. Every Supabase read in this route
-// runs inside the Data Cache (see lib/events), where the client's no-store
-// fetch does not make a page dynamic; admin edits bust that via updateTag.
-// Nothing here or in the layouts above may read cookies or headers: that
-// would make the route dynamic again.
-export const revalidate = 300;
-
-export async function generateStaticParams(): Promise<{ id: string }[]> {
-  return [];
-}
+// Rendered per request, not cached (ISR). An event is visited hours apart,
+// mostly by crawlers, so a cached copy had nearly always expired: each visit
+// still ran the function and also paid to store the page again, which used
+// seven times Vercel's monthly ISR writes. The event itself comes from the
+// Data Cache (see lib/events), and admin edits bust that via updateTag.
+export const dynamic = "force-dynamic";
 
 function jsonLdHtml(data: Record<string, unknown>): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");

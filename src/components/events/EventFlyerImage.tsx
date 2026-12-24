@@ -7,6 +7,18 @@ import {
   storedFlyerPath,
 } from "@/lib/events/flyer-hosts";
 
+// The two files made of each flyer: one for cards and thumbnails, one for the
+// marquee and the detail view (336px at most, so sharp at 2x). Vercel bills
+// every width as its own transformation, 5,000 a month, and the image config's
+// seven widths passed that. Both must be widths next.config.js lists.
+const SMALL_FLYER_WIDTH = 384;
+const LARGE_FLYER_WIDTH = 828;
+
+function flyerLoader({ src, width }: { src: string; width: number }): string {
+  const file = width <= SMALL_FLYER_WIDTH ? SMALL_FLYER_WIDTH : LARGE_FLYER_WIDTH;
+  return `/_next/image?url=${encodeURIComponent(src)}&w=${file}&q=75`;
+}
+
 type EventFlyerImageProps = {
   src: string;
   alt: string;
@@ -120,6 +132,7 @@ export function EventFlyerImage({
   if (isOptimizableFlyerHost(src) && optimizerFailedSrc !== src) {
     return (
       <Image
+        loader={flyerLoader}
         src={src}
         alt={alt}
         fill={fill}

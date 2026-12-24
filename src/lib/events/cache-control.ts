@@ -17,6 +17,23 @@ type CachePolicy = {
  */
 export const SITE_EVENTS_CACHE: CachePolicy = { browser: 0, cdn: 60, stale: 60 };
 
+/**
+ * The feed's two large lists, at a URL that names their version (`v`): a new
+ * version has a new URL, so the CDN may keep one until the rows' own cache
+ * expires (CALENDAR_ROWS_TTL_SECONDS). Every visit used to carry both lists in
+ * its page, which alone passed Vercel's monthly origin transfer.
+ */
+const VERSIONED_EVENTS_CACHE: CachePolicy = { browser: 300, cdn: 28800, stale: 0 };
+
+/**
+ * The long policy only when the URL names the version being served. Any other
+ * request (an old page, no version) gets current data under the short one, so
+ * nothing outdated is stored under a newer version's URL.
+ */
+export function feedDataCache(requested: string | null, served: string): CachePolicy {
+  return requested && requested === served ? VERSIONED_EVENTS_CACHE : SITE_EVENTS_CACHE;
+}
+
 /** /api/v1, documented on /developers as cached for about five minutes. */
 export const PUBLIC_API_CACHE: CachePolicy = { browser: 60, cdn: 300, stale: 0 };
 

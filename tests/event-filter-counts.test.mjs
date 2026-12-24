@@ -83,20 +83,81 @@ test("event filter summary omits the total when every event is loaded", async ()
   assert.equal(result.resultsLabel, "1 event loaded");
 });
 
+test("the server's counts stand in until the lists load, for its own filters only", async () => {
+  const { useEventFeedFilters } = await importTsModule(
+    "src/components/events/useEventFeedFilters.ts"
+  );
+  const { DEFAULT_EVENT_FEED_QUERY } = await importTsModule(
+    "src/components/events/events-filters.ts"
+  );
+  const loaded = makeEvent("loaded-hangout", "hangout");
+  const initial = {
+    filters: DEFAULT_EVENT_FEED_QUERY,
+    feedTotal: 3,
+    counts: {
+      categories: new Map([["all", 3], ["hangout", 2]]),
+      freeFood: 1,
+      deadlines: 0,
+      hostGroups: new Map([["all", 3]]),
+    },
+    countsByDay: new Map([["2026-05-25", 3]]),
+  };
+  const run = (overrides) => {
+    let result;
+    function Harness() {
+      result = useEventFeedFilters({
+        loadedEvents: [loaded],
+        filterCountSource: null,
+        calendarEvents: null,
+        category: "all",
+        query: "",
+        dayWindow: "all",
+        todayKey: "2026-05-23",
+        initial,
+        ...overrides,
+      });
+      return null;
+    }
+    renderToStaticMarkup(React.createElement(Harness));
+    return result;
+  };
+
+  const first = run({});
+  assert.equal(first.counts, initial.counts);
+  assert.equal(first.countsByDay, initial.countsByDay);
+  assert.equal(first.countsPending, false);
+  assert.equal(first.hasDayCounts, true);
+  assert.equal(first.resultsLabel, "1 of 3 events loaded");
+
+  // A filter chosen before the lists arrive: no number is shown for it.
+  const early = run({ category: "hangout" });
+  assert.equal(early.countsPending, true);
+  assert.equal(early.hasDayCounts, false);
+  assert.equal(early.countsByDay.size, 0);
+
+  // Once they arrive, the lists decide.
+  const after = run({
+    category: "hangout",
+    filterCountSource: [loaded, makeEvent("arts", "arts")],
+    calendarEvents: [loaded],
+  });
+  assert.equal(after.countsPending, false);
+  assert.equal(after.matchingTotal, 1);
+  assert.equal(after.feedTotal, 2);
+  assert.deepEqual([...after.countsByDay], [["2026-05-25", 1]]);
+});
+
 test("event category badges use a full-feed count source outside pagination", () => {
-  const layout = read("src/app/events/layout.tsx");
-  const feedData = read("src/components/events/EventsFeedData.tsx");
+  const feedPage = read("src/lib/events/initial-feed-counts.ts");
   const browser = read("src/components/events/EventsBrowser.tsx");
   const filters = read("src/components/events/useEventFeedFilters.ts");
   const data = read("src/lib/events/index.ts");
 
   // The versioned upcoming events, narrowed to the fields the rail counts.
-  assert.match(data, /\(await getUpcomingEvents\(\)\)\.map\(toEventFilterCountSource\)/);
-  assert.match(layout, /getEventFilterCountSource/);
-  assert.match(layout, /filterCountSource: shareCalendarEvents\(calendarEvents, countSource\)/);
-  assert.match(feedData, /filterCountSource: EventFilterCountSource\[\]/);
+  assert.match(data, /\.map\(toEventFilterCountSource\)/);
+  assert.match(feedPage, /counts: countEventFacets\(upcoming, criteria\)/);
   assert.match(browser, /filterCountSource,/);
-  assert.match(filters, /filterCountSource: EventFilterCountSource\[\]/);
+  assert.match(filters, /filterCountSource: EventFilterCountSource\[\] \| null/);
   assert.match(filters, /countEventFacets\(filterCountSource, filters/);
   assert.doesNotMatch(
     filters,

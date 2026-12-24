@@ -10,12 +10,11 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { CampusEvent } from "@/types/event";
-import type { EventFeedCursor } from "@/types/events-feed";
+import type { EventFeedCursor, InitialFeedCounts } from "@/types/events-feed";
 import { EventsLeftRail } from "./EventsLeftRail";
 import { EventsRightRail } from "./EventsRightRail";
 import { EventsMobileFilterSheet } from "./EventsMobileFilterSheet";
 import { EventsFeedColumn } from "./EventsFeedColumn";
-import { useEventsFeedData } from "./EventsFeedData";
 import {
   pacificCalendarGridRange,
   pacificTodayKey,
@@ -39,6 +38,7 @@ import {
   type FeedView,
 } from "./events-filters";
 import { useCalendarMonthEvents } from "./useCalendarMonthEvents";
+import { useFilterCountSource } from "./useFilterCountSource";
 import { useEventFeedFilters } from "./useEventFeedFilters";
 import { useEventFeedRestore } from "./useEventFeedRestore";
 import { useEventFeedNavigation } from "./useEventFeedNavigation";
@@ -53,6 +53,11 @@ type EventsBrowserProps = {
   initialHasMore?: boolean;
   initialCursor?: EventFeedCursor | null;
   initialFilters?: EventsBrowserInitialFilters;
+  /** Counted on the server for initialFilters; the lists load after. */
+  initialCounts: InitialFeedCounts;
+  /** Covered by an event's card: nobody can filter it, so the server's counts
+   *  are enough and the two full lists are not loaded. */
+  backdrop?: boolean;
   /** The reader's saved feed view, from the feed-view cookie. */
   initialView?: FeedView;
 };
@@ -62,15 +67,13 @@ export function EventsBrowser({
   initialHasMore = false,
   initialCursor = null,
   initialFilters = DEFAULT_INITIAL_FILTERS,
+  initialCounts,
+  backdrop = false,
   initialView = "cards",
 }: EventsBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const {
-    calendarEvents: initialCalendarEvents,
-    filterCountSource,
-    summary,
-  } = useEventsFeedData();
+  const filterCountSource = useFilterCountSource(initialCounts.countsVersion, !backdrop);
 
   const [category, setCategory] = useState<CategoryValue>(
     initialFilters.category
@@ -102,7 +105,7 @@ export function EventsBrowser({
   // dropped.
   const firstPageRequestRef = useRef<EventFeedQuery | null>(null);
   const firstPageRequestIdRef = useRef(0);
-  const clubs = useMemo(() => getClubs(filterCountSource), [filterCountSource]);
+  const clubs = useMemo(() => getClubs(filterCountSource ?? []), [filterCountSource]);
 
   const todayKey = useMemo(() => pacificTodayKey(), []);
   const [calendarCursor, setCalendarCursor] = useState<string>(() =>
@@ -174,9 +177,15 @@ export function EventsBrowser({
   }, []);
 
   const { calendarEvents, isCalendarLoading, calendarError, retryCalendar } = useCalendarMonthEvents({
-    initialCalendarEvents,
+    initialMonth: initialCounts.calendar,
+    skipInitialMonth: backdrop,
     calendarRange,
   });
+
+  const serverCounts = useMemo(
+    () => ({ ...initialCounts, filters: initialFilters }),
+    [initialCounts, initialFilters]
+  );
 
   const isRestoring = useEventFeedRestore({
     events,
@@ -217,6 +226,9 @@ export function EventsBrowser({
     emptyCopy,
     filtered,
     counts,
+    countsPending,
+    hasDayCounts,
+    feedTotal,
     matchingTotal,
     grouped,
     dayKeys,
@@ -227,13 +239,19 @@ export function EventsBrowser({
   } = useEventFeedFilters({
     loadedEvents,
     filterCountSource,
-    calendarEvents,
+    calendarEvents: isCalendarLoading ? null : calendarEvents,
     category,
     query,
     dayWindow,
     ...facets,
     todayKey,
+    initial: serverCounts,
   });
+
+  // The server's day counts cover the month it rendered, no other.
+  const showsServerDays =
+    hasDayCounts && calendarRange.start === initialCounts.calendar.start;
+  const calendarWaits = isCalendarLoading && !showsServerDays;
 
   const feedFilters = useMemo<EventFeedQuery>(
     () => ({ category, query: trimmedQuery, dayWindow, ...facets }),
@@ -444,12 +462,13 @@ export function EventsBrowser({
             facets={facets}
             onFacetsChange={handleFacets}
             counts={counts}
+            countsPending={countsPending}
           />
         </aside>
 
         <EventsFeedColumn
-          summary={summary}
-          upcomingTotal={filterCountSource.length}
+          summary={initialCounts}
+          upcomingTotal={feedTotal}
           query={query}
           clubs={clubs}
           onQueryChange={setQuery}
@@ -493,7 +512,7 @@ export function EventsBrowser({
             selectedKey={observedDayKey}
             onSelect={handleCalendarSelect}
             countsByDay={countsByDay}
-            isLoading={isCalendarLoading}
+            isLoading={calendarWaits}
             error={calendarError}
             onRetry={retryCalendar}
             dayWindow={dayWindow}
@@ -510,6 +529,7 @@ export function EventsBrowser({
         facets={facets}
         onFacetsChange={handleFacets}
         counts={counts}
+        countsPending={countsPending}
         dayWindow={dayWindow}
         onDayWindowChange={handleDayWindow}
         cursor={calendarCursor}
@@ -521,7 +541,7 @@ export function EventsBrowser({
           setMobileSheetOpen(false);
         }}
         countsByDay={countsByDay}
-        isLoading={isCalendarLoading}
+        isLoading={calendarWaits}
         error={calendarError}
         onRetry={retryCalendar}
         onClear={clearFilters}

@@ -340,3 +340,30 @@ test("calendar jumps back to a day that is already loaded", async ({ page }) => 
 
   await expect.poll(headerTop).toBeGreaterThanOrEqual(0);
 });
+
+test("the rail shows the server's counts until the full list arrives, and never a wrong one", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/events/counts**", async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto("/events");
+  const rail = page.getByRole("complementary", { name: "Browse events" });
+  const hangout = rail.getByRole("button", { name: /Hang out/ });
+  await expect(hangout).toContainText("1");
+  const before = await rail.innerText();
+
+  // No count is known for a new filter yet, so none is shown; the list works.
+  await hangout.click();
+  await expect(page).toHaveURL(/cat=hangout/);
+  await expect(page.locator("[data-event-id]")).toHaveCount(1);
+  await expect(rail).not.toContainText(/\d/);
+
+  release();
+  await expect(page.locator("#event-filter-summary")).toHaveText("1 matching event");
+  await hangout.click();
+  await rail.getByRole("button", { name: /^All/ }).first().click();
+  await expect.poll(() => rail.innerText()).toBe(before);
+});

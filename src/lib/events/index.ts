@@ -96,6 +96,7 @@ function toEventFilterCountSource(event: CampusEvent): EventFilterCountSource {
     title: event.title,
     description: event.description,
     startsAt: event.startsAt,
+    endsAt: event.endsAt,
     sortAt: event.sortAt,
     location: event.location,
     host: event.host,
@@ -340,10 +341,20 @@ const getUpcomingEventsVersion = cachePublicRead(
  * sends these rows once per change (see getCalendarEvents), and React's cache
  * reads them once per request however many of them a page calls.
  */
-export const getUpcomingEvents = cache(async function getUpcomingEvents(): Promise<
-  CampusEvent[]
+export async function getUpcomingEvents(): Promise<CampusEvent[]> {
+  const { events } = await readUpcomingEvents();
+  if (e2eFixturesEnabled()) return events;
+  return withoutEnded(events).sort(compareFeedOrder);
+}
+
+/** A list with the version it was read under; "" when it has none. */
+export type Versioned<T> = { version: string; events: T[] };
+
+/** Every listing still on today, those that have ended since included. */
+const readUpcomingEvents = cache(async function readUpcomingEvents(): Promise<
+  Versioned<CampusEvent>
 > {
-  if (e2eFixturesEnabled()) return E2E_PUBLIC_FIXTURE_EVENTS;
+  if (e2eFixturesEnabled()) return { version: "", events: E2E_PUBLIC_FIXTURE_EVENTS };
   const todayKey = pacificTodayKey();
   const version = await getUpcomingEventsVersion(todayKey);
   // The version leads with how many rows it counted.
@@ -365,7 +376,7 @@ export const getUpcomingEvents = cache(async function getUpcomingEvents(): Promi
     }
     after = toCursor(batch.at(-1), after);
   }
-  return withoutEnded(events).sort(compareFeedOrder);
+  return { version, events };
 });
 
 /**
@@ -410,9 +421,19 @@ export async function getEvents(
   return page.events;
 }
 
-/** Every upcoming event, narrowed to what the filter rail counts. */
-export async function getEventFilterCountSource(): Promise<EventFilterCountSource[]> {
-  return (await getUpcomingEvents()).map(toEventFilterCountSource);
+/**
+ * Every listing still on today, narrowed to what the filter rail counts. The
+ * response is cached for hours (/api/events/counts), so listings that end
+ * meanwhile are left in; the reader drops them (fetchFilterCountSource).
+ */
+export async function getEventFilterCountSource(): Promise<
+  Versioned<EventFilterCountSource>
+> {
+  const { version, events } = await readUpcomingEvents();
+  return {
+    version,
+    events: [...events].sort(compareFeedOrder).map(toEventFilterCountSource),
+  };
 }
 
 export async function getEventsUpcomingThisWeek(
@@ -546,11 +567,12 @@ const getCalendarVersion = cachePublicRead(
 /** The grid's rows, read from Supabase only when the range's version changes. */
 export async function getCalendarEvents(
   range: CalendarEventsOptions
-): Promise<CampusEvent[]> {
+): Promise<Versioned<CampusEvent>> {
   const version = await getCalendarVersion(range);
-  return cachePublicRead(
+  const events = await cachePublicRead(
     getCalendarEventsUncached,
     ["calendar-events", version],
     calendarRowsCacheOptions
   )(range);
+  return { version, events };
 }

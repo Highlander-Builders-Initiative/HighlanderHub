@@ -23,6 +23,7 @@ type Props = {
   facets: EventFeedFacets;
   onFacetsChange: (next: Partial<EventFeedFacets>) => void;
   counts: EventFacetCounts;
+  countsPending: boolean;
   dayWindow: DayWindow;
   onDayWindowChange: (next: DayWindow) => void;
   cursor: string;
@@ -47,6 +48,7 @@ export function EventsMobileFilterSheet({
   facets,
   onFacetsChange,
   counts,
+  countsPending,
   dayWindow,
   onDayWindowChange,
   cursor,
@@ -136,6 +138,7 @@ export function EventsMobileFilterSheet({
               category={category}
               onCategoryChange={onCategoryChange}
               counts={counts.categories}
+              countsPending={countsPending}
             />
             <div className="mt-1.5">
               <EventFeedSwitches
@@ -143,6 +146,7 @@ export function EventsMobileFilterSheet({
                 facets={facets}
                 onFacetsChange={onFacetsChange}
                 counts={counts}
+                countsPending={countsPending}
               />
             </div>
           </div>
@@ -154,6 +158,7 @@ export function EventsMobileFilterSheet({
               hostGroup={facets.hostGroup}
               onHostGroupChange={(hostGroup) => onFacetsChange({ hostGroup })}
               counts={counts.hostGroups}
+              countsPending={countsPending}
             />
           </div>
 
@@ -195,7 +200,9 @@ export function EventsMobileFilterSheet({
             onClick={onClose}
             className="interactive-focus press inline-flex min-h-11 items-center rounded-lg bg-highlander px-5 py-2 text-[0.875rem] font-medium tabular-nums text-canvas hover:opacity-85"
           >
-            Show {resultCount} {resultCount === 1 ? "event" : "events"}
+            {countsPending
+              ? "Show events"
+              : `Show ${resultCount} ${resultCount === 1 ? "event" : "events"}`}
           </button>
         </div>
       </div>

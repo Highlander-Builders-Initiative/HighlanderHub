@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { CampusEvent } from "@/types/event";
+import type { InitialFeedCounts } from "@/types/events-feed";
 import { fetchCalendarEvents } from "@/lib/events/api";
 
 type CalendarRange = { start: string; end: string };
 type UseCalendarMonthEventsArgs = {
-  initialCalendarEvents: CampusEvent[];
+  /** The month the page was rendered for; its request names the version. */
+  initialMonth: InitialFeedCounts["calendar"];
+  /** The server's day counts are enough for that month (a covered feed). */
+  skipInitialMonth?: boolean;
   calendarRange: CalendarRange;
 };
 const EMPTY_EVENTS: CampusEvent[] = [];
@@ -18,24 +22,24 @@ type MonthState = {
 };
 
 export function useCalendarMonthEvents({
-  initialCalendarEvents,
+  initialMonth,
+  skipInitialMonth = false,
   calendarRange,
 }: UseCalendarMonthEventsArgs) {
   const key = `${calendarRange.start}:${calendarRange.end}`;
-  const [initialKey] = useState(key);
-  const serverEvents = key === initialKey ? initialCalendarEvents : null;
+  const onInitialMonth = key === `${initialMonth.start}:${initialMonth.end}`;
+  const version = onInitialMonth ? initialMonth.version : "";
+  const skip = skipInitialMonth && onInitialMonth;
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<MonthState>({
-    key, status: "success", events: initialCalendarEvents,
-  });
+  const [state, setState] = useState<MonthState>({ key, status: "loading", events: [] });
   const retryCalendar = useCallback(() => setAttempt((value) => value + 1), []);
 
   useEffect(() => {
+    if (skip) return;
     let cancelled = false;
-    if (serverEvents) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- starting an external range request
     setState({ key, status: "loading", events: [] });
-    fetchCalendarEvents(calendarRange.start, calendarRange.end)
+    fetchCalendarEvents(calendarRange.start, calendarRange.end, version)
       .then((events) => {
         if (!cancelled) setState({ key, status: "success", events });
       })
@@ -43,13 +47,13 @@ export function useCalendarMonthEvents({
         if (!cancelled) setState({ key, status: "error", events: [] });
       });
     return () => { cancelled = true; };
-  }, [key, calendarRange.start, calendarRange.end, serverEvents, attempt]);
+  }, [key, calendarRange.start, calendarRange.end, version, skip, attempt]);
 
   const current = state.key === key;
   return {
-    calendarEvents: serverEvents ?? (current && state.status === "success" ? state.events : EMPTY_EVENTS),
-    isCalendarLoading: !serverEvents && (!current || state.status === "loading"),
-    calendarError: !serverEvents && current && state.status === "error",
+    calendarEvents: current && state.status === "success" ? state.events : EMPTY_EVENTS,
+    isCalendarLoading: !current || state.status === "loading",
+    calendarError: current && state.status === "error",
     retryCalendar,
   };
 }
