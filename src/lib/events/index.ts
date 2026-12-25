@@ -26,7 +26,7 @@ import {
 import { coerceHostGroupParam } from "@/lib/host-groups";
 import { PUBLIC_CONTENT_KINDS } from "@/lib/events/content-kind";
 import { compareFeedOrder } from "@/lib/events/feed-order";
-import { holdList } from "@/lib/events/held-lists";
+import { holdList, recallEvent, rememberEvent } from "@/lib/events/held-lists";
 import {
   E2E_FIXTURE_EVENTS,
   E2E_PUBLIC_FIXTURE_EVENTS,
@@ -34,6 +34,8 @@ import {
 } from "./fixtures";
 
 const DB_RETRY_ATTEMPTS = 2;
+// One event is a 1 ms query; past this, show the copy already held instead.
+const EVENT_READ_TIMEOUT_MS = 2500;
 export const EVENTS_PAGE_SIZE = 24;
 const EVENTS_READ_BATCH_SIZE = 500;
 const EVENTS_SITEMAP_LIMIT = 500;
@@ -258,19 +260,33 @@ function cachePublicRead<Args extends unknown[], Result>(
 }
 
 /**
+ * A random value every server process shares until an admin edit expires the
+ * tag. updateTag reaches the Data Cache but not another process's memory, so
+ * held lists are keyed by this too.
+ */
+const getEditToken = cache(
+  cachePublicRead(
+    async () => crypto.randomUUID(),
+    ["events-edit-token"],
+    calendarRowsCacheOptions
+  )
+);
+
+/**
  * A whole list in feed order, read under its version. It is read in batches
  * because the Data Cache keeps no item over 2 MB: a busy month's grid stored
  * as one would be read from Supabase again on every view. Each batch starts
  * after the last one's cursor, so batches read at different times never skip
  * or repeat a row.
  */
-function readVersionedList<Scope>(
+async function readVersionedList<Scope>(
   name: string,
   version: string,
   readBatch: (scope: Scope, after: EventFeedCursor | null) => Promise<CampusEvent[]>,
   scope: Scope
 ): Promise<readonly CampusEvent[]> {
-  return holdList(JSON.stringify([name, version, scope]), async () => {
+  const key = JSON.stringify([name, version, await getEditToken(), scope]);
+  return holdList(key, async () => {
     const cachedBatch = cachePublicRead(readBatch, [name, version], calendarRowsCacheOptions);
     // The version leads with how many rows it counted.
     const total = Number.parseInt(version, 10) || 0;
@@ -487,6 +503,10 @@ async function getEventByIdUncached(id: string): Promise<CampusEvent | null> {
             .select(PUBLIC_EVENT_SELECT)
             .eq("id", id)
             .limit(1)
+            // The client's own retries sleep seven seconds; withDbRetry
+            // tries again at once, and a hung connection is given up on.
+            .retry(false)
+            .abortSignal(AbortSignal.timeout(EVENT_READ_TIMEOUT_MS))
             .overrideTypes<PublicEventRow[], { merge: false }>(),
         { id }
       );
@@ -503,15 +523,19 @@ async function getEventByIdUncached(id: string): Promise<CampusEvent | null> {
  * read between generateMetadata and the page). It is one small row, and an
  * event is visited hours apart: the Data Cache answered such a visit with the
  * copy from the last one, outdated or not, then paid to store a new copy that
- * expired unread. When Supabase cannot answer, the listing the feed holds
- * stands in.
+ * expired unread. When Supabase cannot answer, the copy this process last
+ * showed stands in, or the listing the feed holds.
  */
 export const getEventById = cache(async function getEventById(
   id: string
 ): Promise<CampusEvent | null> {
   try {
-    return await getEventByIdUncached(id);
+    const event = await getEventByIdUncached(id);
+    rememberEvent(id, event);
+    return event;
   } catch (error) {
+    const seen = recallEvent(id);
+    if (seen) return seen;
     const listed = await readUpcomingEvents().then(
       ({ events }) => events.find((event) => event.id === id),
       () => undefined

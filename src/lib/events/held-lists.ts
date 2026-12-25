@@ -7,8 +7,9 @@ import type { CampusEvent } from "@/types/event";
  * which it is paused), and one /events view reads two lists of up to a few
  * hundred units.
  *
- * A key must name the list's version, so a changed list is a new key. The hour
- * bounds a write the version cannot see (getCalendarVersionUncached).
+ * A key must name the list's version and the edit token (getEditToken), so a
+ * changed list is a new key in every process. The hour bounds a pipeline write
+ * the version cannot see (getCalendarVersionUncached).
  */
 const HOLD_MS = 60 * 60 * 1000;
 /** Upcoming plus a few months; the calendar route accepts any range. */
@@ -42,6 +43,17 @@ export async function holdList(
   return events;
 }
 
-export function clearHeldLists(): void {
-  held.clear();
+/** Events this process has shown, for when Supabase cannot answer. */
+const MAX_SHOWN = 500;
+const shown = new Map<string, CampusEvent>();
+
+export function rememberEvent(id: string, event: CampusEvent | null): void {
+  shown.delete(id);
+  if (!event) return;
+  shown.set(id, event);
+  if (shown.size > MAX_SHOWN) shown.delete(shown.keys().next().value!);
+}
+
+export function recallEvent(id: string): CampusEvent | undefined {
+  return shown.get(id);
 }

@@ -13,18 +13,11 @@ function safeDate(value: string): Date | undefined {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const events = await getSitemapEvents();
-  // Only what is known: a page stamped "modified now" on every fetch, or an
-  // event marked as changing daily, asks crawlers to come back for nothing,
-  // and they are most of this site's traffic. The two lists change when an
-  // event does.
-  const newestEvent = events
-    .map((event) => safeDate(event.lastModified)?.getTime() ?? 0)
-    .reduce((newest, time) => Math.max(newest, time), 0);
+  // No lastModified on these pages: nothing records when one changed, and
+  // stamping "now" on every fetch asked crawlers, most of this site's
+  // traffic, to come back for nothing.
   const staticRoutes = routes.map((route) => ({
     url: `${SITE_URL}${route}`,
-    ...((route === "" || route === "/events") && newestEvent
-      ? { lastModified: new Date(newestEvent) }
-      : {}),
     changeFrequency:
       route === "" || route === "/events"
         ? ("daily" as const)

@@ -12,7 +12,10 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test';
 delete process.env.HIGHLANDERHUB_E2E_FIXTURES;
 globalThis.__cacheCalls = [];
 globalThis.__requestMemos = [];
+// What an admin edit replaces, by expiring the events tag.
+globalThis.__editToken = 0;
 const unstableCache = 'export const unstable_cache = (fn, keyParts, options) => (...args) => {'
+  + ' if (keyParts[0] === "events-edit-token") { globalThis.__tokenTags = options.tags; return Promise.resolve(globalThis.__editToken); }'
   + ' globalThis.__cacheCalls.push({ key: keyParts.join(" "), args: JSON.stringify(args), revalidate: options.revalidate }); return fn(...args); };';
 const reactCache = 'export const cache = (fn) => { const memo = new Map(); globalThis.__requestMemos.push(memo);'
   + ' return (...args) => { const key = JSON.stringify(args); if (!memo.has(key)) memo.set(key, fn(...args)); return memo.get(key); }; };';
@@ -39,7 +42,7 @@ function emptyDb(t) {
  */
 async function keyOn(t, instant, read, { warm = false } = {}) {
   globalThis.__cacheCalls = [];
-  if (!warm) heldLists.clearHeldLists();
+  if (!warm) globalThis.__editToken += 1;
   for (const memo of globalThis.__requestMemos) memo.clear();
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(instant) });
   await read();
@@ -99,15 +102,16 @@ test('a warm server process answers from the list it holds, without the Data Cac
   // The next views only check the version.
   assert.deepEqual(await keyOn(t, '2026-11-05T20:00:01Z', read, { warm: true }), [versionKey]);
   assert.deepEqual(await keyOn(t, '2026-11-05T20:59:00Z', read, { warm: true }), [versionKey]);
-  // An hour bounds a write the version cannot see, and an admin edit clears it.
+  // An hour bounds a write the version cannot see, and an admin edit in
+  // any process replaces the token that every process keys by.
   assert.deepEqual(await keyOn(t, '2026-11-05T21:00:01Z', read, { warm: true }), [versionKey, rowsKey]);
-  heldLists.clearHeldLists();
+  globalThis.__editToken += 1;
+  assert.deepEqual(globalThis.__tokenTags, ['events']);
   assert.deepEqual(await keyOn(t, '2026-11-05T21:00:02Z', read, { warm: true }), [versionKey, rowsKey]);
 });
 
 test('held lists: failures are not kept, the least recently used goes first, and none can be changed', async () => {
-  const { holdList, clearHeldLists } = heldLists;
-  clearHeldLists();
+  const { holdList } = heldLists;
   let reads = 0;
   const list = async () => { reads += 1; return [{ id: `r${reads}` }]; };
   await assert.rejects(holdList('a', async () => { throw new Error('offline'); }), /offline/);
@@ -122,7 +126,6 @@ test('held lists: failures are not kept, the least recently used goes first, and
   assert.equal(await holdList('a', list), first);
   await holdList('b', list);
   assert.equal(reads, 8);
-  clearHeldLists();
 });
 
 test('an event page reads its event once, from Supabase, never from a stored copy', async t => {
@@ -142,26 +145,40 @@ test('an event page reads its event once, from Supabase, never from a stored cop
   assert.deepEqual(reads, ['eq.ig_1', 'eq.ig_1']);
 });
 
-test('while Supabase cannot answer, an event page shows the listing the feed holds', async t => {
+test('while Supabase cannot answer, an event page shows what this process holds, at once', async t => {
   t.mock.method(console, 'warn', () => {});
   t.mock.method(console, 'error', () => {});
   const row = { ...Object.fromEntries(PUBLIC_EVENT_COLUMNS.map(column => [column, null])),
     id: 'ig_1', title: 'Boba night', description: '', location: 'HUB', host: 'ACM', host_handle: 'acm_ucr',
     hosts: [], tags: [], category: 'hangout', content_kind: 'student_event',
     starts_at: '2026-11-06T02:00:00+00:00', sort_at: '2026-11-06T02:00:00+00:00' };
+  let offline = false;
   t.mock.method(globalThis, 'fetch', async (input) => {
     const params = new URL(input instanceof Request ? input.url : input).searchParams;
-    if (params.get('id')) return new Response('{"message":"offline"}', { status: 500 });
+    if (params.get('id') === 'eq.ig_ended' && !offline) {
+      return new Response(JSON.stringify([{ ...row, id: 'ig_ended', title: 'Last week' }]), {
+        status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (params.get('id')) return new Response('{"message":"offline"}', { status: 503 });
     const version = params.get('select') === 'updated_at';
     return new Response(JSON.stringify([version ? { updated_at: 'outage' } : row]), {
       status: 200, headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/1' },
     });
   });
   await keyOn(t, '2026-11-05T20:00:00Z', async () => {
+    await events.getEventById('ig_ended');
+  });
+  offline = true;
+  const startedAt = performance.now();
+  await keyOn(t, '2026-11-05T20:00:01Z', async () => {
     assert.equal((await events.getEventById('ig_1')).title, 'Boba night');
+    // Not in the feed, but shown before.
+    assert.equal((await events.getEventById('ig_ended')).title, 'Last week');
     // One the feed does not list is still an error, not a missing event.
     await assert.rejects(events.getEventById('ig_past'), /Unable to load event/);
   });
+  // The Supabase client's own retries would sleep seven seconds a read.
+  assert.ok(performance.now() - startedAt < 1000);
 });
 
 test('the month grid is cached under its version, so unchanged events are not sent again', async t => {
