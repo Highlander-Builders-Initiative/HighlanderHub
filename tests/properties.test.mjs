@@ -628,13 +628,22 @@ function postgrestRows(source, url) {
   return rows;
 }
 
+// Every write stamps updated_at, so two different tables never share a
+// version; the app keeps a list for as long as its version stands.
+const tableVersions = new WeakMap();
+let tableCount = 0;
+function tableVersion(source) {
+  if (!tableVersions.has(source)) tableVersions.set(source, `table-${(tableCount += 1)}`);
+  return tableVersions.get(source);
+}
+
 function installPostgrest(t, getSource) {
   t.mock.method(globalThis, "fetch", async (input, init = {}) => {
     const url = new URL(input instanceof Request ? input.url : input);
     const rows = postgrestRows(getSource(), url);
     const head = (init.method ?? "GET") === "HEAD";
     const total = head ? rows.length : null;
-    const body = head ? null : JSON.stringify(url.searchParams.get("select") === "updated_at" ? rows.slice(0, 1) : rows);
+    const body = head ? null : JSON.stringify(url.searchParams.get("select") === "updated_at" ? [{ updated_at: tableVersion(getSource()) }] : rows);
     return new Response(body, {
       status: 200,
       headers: {

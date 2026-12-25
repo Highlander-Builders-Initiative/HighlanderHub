@@ -111,7 +111,9 @@ const nextConfig = {
         // club picture before painting it. The pipeline rewrites them in place
         // (no hash in the name), so cache for a day and refresh in the
         // background rather than marking them immutable.
-        source: "/club-avatars/:file*",
+        // The site's own icons are requested on every page view, too.
+        source:
+          "/:file(club-avatars/.*|favicon\\.ico|icon-[^/]+\\.png|apple-touch-icon\\.png|logo_icon_80\\.png|manifest\\.json)",
         headers: [
           {
             key: "Cache-Control",

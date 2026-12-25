@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { FaDiscord, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { HbiLink } from "@/components/analytics/HbiLink";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { pacificTodayKey } from "@/lib/dates";
 import { HBI_ABOUT_URL, HBI_INSTAGRAM_URL } from "@/lib/hbi";
 
@@ -56,7 +56,7 @@ export function Footer() {
           </p>
           <ul className="mt-4 space-y-2 text-sm coarse:mt-1.5 coarse:space-y-0">
             {siteLinks.map((l) => {
-              const SiteLink = l.href === "/events" ? EventsFeedLink : Link;
+              const SiteLink = l.href === "/events" ? EventsFeedLink : IntentLink;
               return (
                 <li key={l.href}>
                   <SiteLink
@@ -113,19 +113,19 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <p>© {year} Highlander Hub</p>
             <span className="hidden sm:inline text-ink/20" aria-hidden="true">·</span>
-            <Link
+            <IntentLink
               href="/privacy"
               className="interactive-focus font-medium hover:text-ink transition-colors hover:underline underline-offset-4 coarse:inline-flex coarse:min-h-11 coarse:items-center active:opacity-70"
             >
               Privacy Policy
-            </Link>
+            </IntentLink>
             <span className="hidden sm:inline text-ink/20" aria-hidden="true">·</span>
-            <Link
+            <IntentLink
               href="/terms"
               className="interactive-focus font-medium hover:text-ink transition-colors hover:underline underline-offset-4 coarse:inline-flex coarse:min-h-11 coarse:items-center active:opacity-70"
             >
               Terms of Service
-            </Link>
+            </IntentLink>
           </div>
           <p>Not affiliated with UC Riverside.</p>
         </div>

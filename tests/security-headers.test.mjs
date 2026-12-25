@@ -106,3 +106,18 @@ test("production headers enable HSTS and HTTPS upgrades", async () => {
     []
   );
 });
+
+test("icons requested on every page view are cached; the pipeline can still replace them", async () => {
+  const rules = await loadNextConfig().headers();
+  const rule = rules.find(({ source }) => source.includes("club-avatars"));
+  const pattern = new RegExp(`^/${/^\/:file\((.*)\)$/.exec(rule.source)[1].replace(/^/, "(?:")})$`);
+  for (const path of ["/club-avatars/acm_ucr.webp", "/favicon.ico", "/icon-192.png", "/apple-touch-icon.png", "/logo_icon_80.png", "/manifest.json"]) {
+    assert.match(path, pattern);
+  }
+  for (const path of ["/", "/events", "/events/favicon.ico", "/og-card.jpg", "/api/events"]) {
+    assert.doesNotMatch(path, pattern);
+  }
+  assert.deepEqual(rule.headers, [
+    { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+  ]);
+});

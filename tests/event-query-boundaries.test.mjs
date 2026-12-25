@@ -31,7 +31,11 @@ const source = Array.from({ length: 1101 }, (_, i) => ({
   content_kind: i === 1098 ? 'student_deadline' : 'student_event', tags: [], has_free_food: i === 1100,
   source: 'instagram', rsvp_required: false, scraped_at: '2026-09-26T00:00:00Z',
 }));
+// Each test's table is its own version: the app keeps a list it has read for
+// as long as the version stands.
+let installs = 0;
 function installApi(t, cap = 1000) {
+  const updatedAt = `2026-09-26T00:00:00.${String((installs += 1)).padStart(6, '0')}+00:00`;
   const requests = [];
   const versionRequests = requests.versions = [];
   t.mock.method(globalThis, 'fetch', async (input) => {
@@ -42,7 +46,7 @@ function installApi(t, cap = 1000) {
       assert.equal(p.get('order'), 'updated_at.desc');
       assert.equal(p.get('limit'), '1');
       versionRequests.push(p);
-      return new Response(JSON.stringify([{ updated_at: '2026-09-26T00:00:00+00:00' }]), {
+      return new Response(JSON.stringify([{ updated_at: updatedAt }]), {
         status: 200, headers: { 'Content-Type': 'application/json', 'Content-Range': `0-0/${source.length}` },
       });
     }

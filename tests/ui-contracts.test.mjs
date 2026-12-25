@@ -16,7 +16,7 @@ test("event browser paginates the list instead of rendering every event at once"
   const api = read("src/app/api/events/route.ts");
 
   assert.match(data, /EVENTS_PAGE_SIZE/);
-  assert.match(data, /\.range\(/);
+  assert.match(data, /\.limit\(EVENTS_READ_BATCH_SIZE\)/);
   assert.match(api, /searchParams/);
   assert.match(eventsApi, /fetch\(`\/api\/events\?\$\{params\}`\)/);
   assert.match(eventsApi, /params\.set\("limit"/);
@@ -248,7 +248,7 @@ test("event cards use the same overlay on soft navigation and direct loads", () 
 
   // Direct loads keep the SEO metadata and structured data inside the card route.
   assert.match(page, /generateMetadata/);
-  assert.match(page, /application\/ld\+json/);
+  assert.match(page, /<EventJsonLd event=\{event\} \/>/);
   assert.doesNotMatch(modalPage, /generateMetadata/);
 });
 
@@ -279,11 +279,13 @@ test("in-app links to /events open it the way Luma does: prefetched on intent, e
   // The bare feed is prefetched in full from anywhere but the feed itself
   // once the reader shows intent, so a click usually lands at once without a
   // skeleton. Never on page load: the feed is a dynamic server render.
-  assert.match(link, /prefetch=\{false\}/);
+  const intentLink = read("src/components/ui/IntentLink.tsx");
+  assert.match(link, /<IntentLink\s+href=\{href\}\s+onIntent=\{prefetch\}/);
+  assert.match(intentLink, /prefetch=\{hasLoadingScreen && touchOnly \? null : false\}/);
   assert.match(link, /const prefetchOnIntent = !onFeed && href === "\/events";/);
   assert.match(link, /router\.prefetch\(href, \{ kind: "full" \}\)/);
   for (const handler of ["onMouseEnter", "onFocus", "onTouchStart"]) {
-    assert.match(link, new RegExp(`${handler}=\\{`));
+    assert.match(intentLink, new RegExp(`${handler}=\\{`));
   }
 
   // Otherwise the link's pending status holds the feed's skeleton up, and it
@@ -299,14 +301,14 @@ test("in-app links to /events open it the way Luma does: prefetched on intent, e
   assert.match(css, /\.nav-skeleton \{[^}]*animation: nav-skeleton-in [^;]* 100ms both/);
 
   // Every in-app way onto the feed uses it.
-  assert.match(read("src/components/layout/Masthead.tsx"), /link\.href === "\/events" \? EventsFeedLink : Link/);
-  assert.match(read("src/components/layout/Footer.tsx"), /l\.href === "\/events" \? EventsFeedLink : Link/);
+  assert.match(read("src/components/layout/Masthead.tsx"), /link\.href === "\/events" \? EventsFeedLink : IntentLink/);
+  assert.match(read("src/components/layout/Footer.tsx"), /l\.href === "\/events" \? EventsFeedLink : IntentLink/);
   const home = read("src/app/page.tsx");
   assert.match(home, /<EventsFeedLink\s+href="\/events"/);
   assert.match(home, /<EventsFeedLink\s+href="\/events\?when=week"/);
   assert.match(home, /<EventsFeedLink\s+href=\{seeAll.href\}/);
   assert.match(read("src/components/home/hero-highlights.tsx"), /<EventsFeedLink\s+key=\{item.label\}\s+href=\{item.href\}/);
-  assert.match(read("src/app/not-found.tsx"), /<EventsFeedLink\s+href="\/events"/);
+  assert.match(read("src/components/ui/NotFoundPage.tsx"), /<EventsFeedLink\s+href="\/events"/);
 
   // Same shell as the real page, so when it lands only the rows change.
   assert.match(skeleton, /EventsLeftRail/);
@@ -531,7 +533,9 @@ test("masthead keeps navigation reachable on mobile", () => {
   // No menu button: the links sit inline at every width, and the wordmark
   // is the way home.
   assert.doesNotMatch(source, /Toggle navigation menu/);
-  assert.match(source, /<Link href="\/"/);
+  assert.match(source, /<IntentLink href="\/"/);
+  // On every page: next/link would start its server renders on every view.
+  assert.doesNotMatch(source + read("src/components/layout/Footer.tsx"), /from "next\/link"/);
   assert.doesNotMatch(siteNav, /href: "\/",/);
   assert.match(siteNav, /href: "\/events"/);
   assert.match(siteNav, /href: "\/about"/);
@@ -651,6 +655,7 @@ test("badge colors avoid low-contrast accent text", () => {
 test("site exposes crawler and social preview metadata", () => {
   const layout = read("src/app/layout.tsx");
   const eventDetail = read("src/app/events/[id]/page.tsx");
+  const eventJsonLd = read("src/components/events/EventJsonLd.tsx");
   const seo = read("src/lib/seo.ts");
   const sitemap = read("src/app/sitemap.ts");
   const robots = read("src/app/robots.ts");
@@ -685,12 +690,12 @@ test("site exposes crawler and social preview metadata", () => {
   assert.match(eventDetail, /twitter:/);
   assert.match(eventDetail, /event\.imageUrl/);
   assert.match(eventDetail, /\/events\/\$\{event\.id\}/);
-  assert.match(eventDetail, /type="application\/ld\+json"/);
-  assert.match(eventDetail, /"@context": "https:\/\/schema\.org"/);
-  assert.match(eventDetail, /"@type": "Event"/);
-  assert.match(eventDetail, /EventScheduled/);
-  assert.match(eventDetail, /OfflineEventAttendanceMode/);
-  assert.match(eventDetail, /PostalAddress/);
+  assert.match(eventJsonLd, /type="application\/ld\+json"/);
+  assert.match(eventJsonLd, /"@context": "https:\/\/schema\.org"/);
+  assert.match(eventJsonLd, /"@type": "Event"/);
+  assert.match(eventJsonLd, /EventScheduled/);
+  assert.match(eventJsonLd, /OfflineEventAttendanceMode/);
+  assert.match(eventJsonLd, /PostalAddress/);
   assert.match(eventDetail, /isPublicContentKind/);
 
   assert.match(sitemap, /MetadataRoute\.Sitemap/);
@@ -702,6 +707,9 @@ test("site exposes crawler and social preview metadata", () => {
 
   assert.match(robots, /MetadataRoute\.Robots/);
   assert.match(robots, /sitemap:/);
+  // Crawlers are most of the traffic: claim no change that did not happen.
+  assert.doesNotMatch(sitemap, /new Date\(\)/);
+  assert.match(robots, /userAgent: "AhrefsBot", allow: "\/", disallow: "\/admin", crawlDelay: \d+/);
 
   assert.match(manifest, /Highlander Hub/);
   assert.match(manifest, /\/icon-192\.png/);

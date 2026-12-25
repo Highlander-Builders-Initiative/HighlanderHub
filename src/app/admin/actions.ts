@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { revalidatePath, updateTag } from "next/cache";
 import { EVENTS_CACHE_TAG } from "@/lib/events";
+import { clearHeldLists } from "@/lib/events/held-lists";
 import { signSession, verifySession, getAdminSupabase, getAdminPassword, verifyPassword, checkAdminLoginRateLimit } from "@/lib/admin";
 import { clientIp } from "@/lib/rate-limit";
 import { parseAdminEventUpdate } from "./validate-event-update";
@@ -186,6 +187,7 @@ async function loadDuplicatePair(firstId: unknown, secondId: unknown) {
  * (home, event detail, calendar, load-more) stale once more.
  */
 function revalidateEvents() {
+  clearHeldLists();
   updateTag(EVENTS_CACHE_TAG);
   revalidatePath("/events");
   revalidatePath("/admin");
