@@ -1,19 +1,12 @@
 "use client";
 
-import Link, { useLinkStatus } from "next/link";
+import { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  type ComponentProps,
-  type FocusEvent,
-  type MouseEvent,
-  type TouchEvent,
-  useLayoutEffect,
-} from "react";
+import { type ComponentProps, useLayoutEffect } from "react";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { holdEventsNavSkeleton } from "./events-nav-pending";
 
-type EventsFeedLinkProps = Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & {
-  href: string;
-};
+type EventsFeedLinkProps = Omit<ComponentProps<typeof IntentLink>, "onIntent">;
 
 /** While this link's navigation is in flight, hold the feed's skeleton up. */
 function ReportPending() {
@@ -42,9 +35,6 @@ function ReportPending() {
 export function EventsFeedLink({
   href,
   children,
-  onMouseEnter,
-  onFocus,
-  onTouchStart,
   ...props
 }: EventsFeedLinkProps) {
   const router = useRouter();
@@ -56,25 +46,13 @@ export function EventsFeedLink({
   };
 
   return (
-    <Link
+    <IntentLink
       href={href}
-      prefetch={false}
-      onMouseEnter={(event: MouseEvent<HTMLAnchorElement>) => {
-        prefetch();
-        onMouseEnter?.(event);
-      }}
-      onFocus={(event: FocusEvent<HTMLAnchorElement>) => {
-        prefetch();
-        onFocus?.(event);
-      }}
-      onTouchStart={(event: TouchEvent<HTMLAnchorElement>) => {
-        prefetch();
-        onTouchStart?.(event);
-      }}
+      onIntent={prefetch}
       {...props}
     >
       {children}
       {!onFeed && <ReportPending />}
-    </Link>
+    </IntentLink>
   );
 }

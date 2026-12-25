@@ -336,7 +336,7 @@ export function matchesEventFilters(
 }
 
 export function filterEventSource<T extends EventFilterable>(
-  events: T[],
+  events: readonly T[],
   filters: EventFilterCriteria,
   options: {
     except?: EventFeedFacet;
@@ -369,7 +369,7 @@ export const EMPTY_FACET_COUNTS: EventFacetCounts = {
  * an event adds to a facet's counts when it fails at most that facet.
  */
 export function countEventFacets<T extends EventFilterable>(
-  events: T[],
+  events: readonly T[],
   filters: EventFilterCriteria,
   searchText?: string[]
 ): EventFacetCounts {

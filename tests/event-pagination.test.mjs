@@ -10,12 +10,12 @@ function event(id, sortAt) {
   return { id, sortAt };
 }
 
-test("event pages use deterministic ordering for offset pagination", () => {
+test("event lists are read in a deterministic order, a batch at a time", () => {
   const source = read("src/lib/events/index.ts");
 
   assert.match(
     source,
-    /\.order\("sort_at", \{ ascending: true \}\)\s*\.order\("id", \{ ascending: true \}\)\s*\.range\(from, to\)/
+    /\.order\("sort_at", \{ ascending: true \}\)\s*\.order\("id", \{ ascending: true \}\)\s*\.limit\(EVENTS_READ_BATCH_SIZE\)/
   );
 });
 

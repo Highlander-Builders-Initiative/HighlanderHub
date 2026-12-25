@@ -14,6 +14,9 @@ import { hostNamesByline } from "@/lib/events/host-byline";
 import { isOnlineLocation } from "@/lib/events/location";
 import type { CampusEvent } from "@/types/event";
 
+// Re-exported so the event page loads both from this one script file.
+export { EventJsonLd } from "@/components/events/EventJsonLd";
+
 /**
  * Body of /events/[id]. Shared by the server page, the route's loading state
  * (which renders it straight from a list card's handoff), and the @modal

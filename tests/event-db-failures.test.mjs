@@ -23,7 +23,7 @@ test("missing detail rows still use the not-found path", () => {
 });
 
 test("unknown routes render the app-level not-found page", () => {
-  const notFound = read("src/app/not-found.tsx");
+  const notFound = read("src/app/not-found.tsx") + read("src/components/ui/NotFoundPage.tsx");
 
   assert.match(notFound, /function NotFound/);
   assert.match(notFound, /<Masthead \/>/);

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SITE_NAV_LINKS, isNavLinkActive } from "@/lib/site-nav";
 import { EventsFeedLink } from "@/components/events/EventsFeedLink";
+import { IntentLink } from "@/components/ui/IntentLink";
 
 // Current page uses the same blue and gold as the landing page.
 // The rest sit a step quieter so the marker reads at a glance. Links sit inline
@@ -92,11 +92,11 @@ export function Masthead({
       }`}
     >
       <div className="mx-auto flex h-[var(--masthead-size)] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" aria-label="Highlander Hub home" className="interactive-focus flex min-h-11 items-center gap-2.5 active:opacity-70">
+        <IntentLink href="/" aria-label="Highlander Hub home" className="interactive-focus flex min-h-11 items-center gap-2.5 active:opacity-70">
           <span className="font-display text-[1.125rem] font-semibold tracking-[-0.04em] leading-none text-ink sm:text-[1.375rem]">
             highlander<span className="text-muted">/</span>hub
           </span>
-        </Link>
+        </IntentLink>
 
         <nav
           aria-label="Site"
@@ -106,11 +106,12 @@ export function Masthead({
         >
           {SITE_NAV_LINKS.map((link) => {
             const active = isNavLinkActive(link.href, pathname);
-            const NavLink = link.href === "/events" ? EventsFeedLink : Link;
+            const NavLink = link.href === "/events" ? EventsFeedLink : IntentLink;
             return (
               <NavLink
                 key={link.href}
                 href={link.href}
+                hasLoadingScreen={link.href === "/about"}
                 aria-current={active ? "page" : undefined}
                 className={`${NAV_LINK_CLASS} ${active ? NAV_LINK_ACTIVE_CLASS : NAV_LINK_IDLE_CLASS}`}
               >

@@ -109,9 +109,10 @@ test("event detail lookup is request-level cached", () => {
   const source = read("src/lib/events/index.ts");
 
   assert.match(source, /import \{ cache \} from "react"/);
-  // React's cache outside the Data Cache: generateMetadata and the page share
-  // one Data Cache read. Inside it, each still read the Data Cache.
-  assert.match(source, /export const getEventById = cache\(\s*cachePublicRead\(getEventByIdUncached, \["event-by-id"\]\)\s*\)/);
+  // React's cache: generateMetadata and the page share one read. Never the
+  // Data Cache, which served the last visit's copy however old it was.
+  assert.match(source, /export const getEventById = cache\(async function getEventById\(/);
+  assert.doesNotMatch(source, /cachePublicRead\(\s*getEventByIdUncached/);
   assert.match(source, /const readUpcomingEvents = cache\(/);
 });
 
@@ -130,10 +131,8 @@ test("public event reads are Data-Cached and busted on admin writes", () => {
   assert.match(data, /e2eFixturesEnabled\(\) \? operation\(\.\.\.args\) : cached\(\.\.\.args\)/);
   // Every list the public sees is one dataset, read under its version.
   assert.match(data, /const getUpcomingEventsVersion = cachePublicRead\(/);
-  assert.match(
-    data,
-    /cachePublicRead\(\s*getUpcomingEventsBatchUncached,\s*\["upcoming-events", version\],\s*calendarRowsCacheOptions\s*\)/
-  );
+  assert.match(data, /cachePublicRead\(readBatch, \[name, version\], calendarRowsCacheOptions\)/);
+  assert.match(data, /readVersionedList\(\s*"upcoming-events",\s*version,\s*getUpcomingEventsBatchUncached,/);
   for (const name of [
     "getEventsUpcomingThisWeek",
     "getEventsPage",
@@ -147,10 +146,7 @@ test("public event reads are Data-Cached and busted on admin writes", () => {
   // The month grid is cached under its range's version, so Supabase sends the
   // rows again only when an event in the range changes.
   assert.match(data, /const getCalendarVersion = cachePublicRead\(/);
-  assert.match(
-    data,
-    /cachePublicRead\(\s*getCalendarEventsUncached,\s*\["calendar-events", version\],[\s\S]*?calendarRowsCacheOptions\s*\)\(range\)/
-  );
+  assert.match(data, /readVersionedList\(\s*"calendar-events",\s*version,\s*getCalendarEventsBatchUncached,/);
 
   // Admin mutations bust the cache immediately rather than waiting for TTL.
   assert.match(adminActions, /import \{ EVENTS_CACHE_TAG \} from "@\/lib\/events"/);

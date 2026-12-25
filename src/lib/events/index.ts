@@ -26,6 +26,7 @@ import {
 import { coerceHostGroupParam } from "@/lib/host-groups";
 import { PUBLIC_CONTENT_KINDS } from "@/lib/events/content-kind";
 import { compareFeedOrder } from "@/lib/events/feed-order";
+import { holdList, recallEvent, rememberEvent } from "@/lib/events/held-lists";
 import {
   E2E_FIXTURE_EVENTS,
   E2E_PUBLIC_FIXTURE_EVENTS,
@@ -33,6 +34,8 @@ import {
 } from "./fixtures";
 
 const DB_RETRY_ATTEMPTS = 2;
+// One event is a 1 ms query; past this, show the copy already held instead.
+const EVENT_READ_TIMEOUT_MS = 2500;
 export const EVENTS_PAGE_SIZE = 24;
 const EVENTS_READ_BATCH_SIZE = 500;
 const EVENTS_SITEMAP_LIMIT = 500;
@@ -54,7 +57,8 @@ const eventsCacheOptions = {
 // change only when the pipeline or an admin writes, so they are cached under
 // their version (getCalendarVersionUncached) and read again when that
 // changes; an admin write also busts the tag. Eight hours, the pipeline's
-// cadence, bounds a write the version cannot see.
+// cadence, bounds a write the version cannot see, plus the hour each server
+// process holds a list in memory (held-lists.ts).
 const CALENDAR_ROWS_TTL_SECONDS = 28800;
 const calendarRowsCacheOptions = {
   revalidate: CALENDAR_ROWS_TTL_SECONDS,
@@ -148,7 +152,7 @@ function toCursor(
  * moved still resumes after its place, never before it.
  */
 function indexAfter(
-  events: EventFeedCursor[],
+  events: readonly EventFeedCursor[],
   after: EventFeedCursor | null
 ): number {
   if (!after) return 0;
@@ -157,7 +161,7 @@ function indexAfter(
 }
 
 export function paginateEvents(
-  events: CampusEvent[],
+  events: readonly CampusEvent[],
   pageSize: number,
   after: EventFeedCursor | null
 ): EventsPageResult {
@@ -240,21 +244,6 @@ async function withDbRetry<T extends { error: unknown }>(
   reportDbFailure(operation, lastError, context);
 }
 
-async function readEventRows<T>(
-  operation: string,
-  query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-  maximum = Infinity,
-): Promise<T[]> {
-  const rows: T[] = [];
-  while (rows.length < maximum) {
-    const end = Math.min(rows.length + EVENTS_READ_BATCH_SIZE, maximum) - 1;
-    const { data } = await withDbRetry(operation, () => query(rows.length, end));
-    if (!data?.length) break;
-    rows.push(...data);
-  }
-  return rows;
-}
-
 /**
  * A read through the Data Cache, keyed by `keyParts` and the call's arguments.
  * A day-relative read takes the day as an argument, so it is part of the key:
@@ -271,11 +260,74 @@ function cachePublicRead<Args extends unknown[], Result>(
 }
 
 /**
+ * A random value every server process shares until an admin edit expires the
+ * tag. updateTag reaches the Data Cache but not another process's memory, so
+ * held lists are keyed by this too.
+ */
+const getEditToken = cache(
+  cachePublicRead(
+    async () => crypto.randomUUID(),
+    ["events-edit-token"],
+    calendarRowsCacheOptions
+  )
+);
+
+/**
+ * A whole list in feed order, read under its version. It is read in batches
+ * because the Data Cache keeps no item over 2 MB: a busy month's grid stored
+ * as one would be read from Supabase again on every view. Each batch starts
+ * after the last one's cursor, so batches read at different times never skip
+ * or repeat a row.
+ */
+async function readVersionedList<Scope>(
+  name: string,
+  version: string,
+  readBatch: (scope: Scope, after: EventFeedCursor | null) => Promise<CampusEvent[]>,
+  scope: Scope
+): Promise<readonly CampusEvent[]> {
+  const key = JSON.stringify([name, version, await getEditToken(), scope]);
+  return holdList(key, async () => {
+    const cachedBatch = cachePublicRead(readBatch, [name, version], calendarRowsCacheOptions);
+    // The version leads with how many rows it counted.
+    const total = Number.parseInt(version, 10) || 0;
+    const events: CampusEvent[] = [];
+    let after: EventFeedCursor | null = null;
+    for (;;) {
+      const batch = await cachedBatch(scope, after);
+      events.push(...batch);
+      // A short batch is the end, unless the version counted rows still
+      // unread: then the server capped it below the batch size.
+      if (!batch.length || (batch.length < EVENTS_READ_BATCH_SIZE && events.length >= total)) {
+        return events;
+      }
+      after = toCursor(batch.at(-1), after);
+    }
+  });
+}
+
+/** One batch of `rows` in feed order, starting after `after`. */
+async function readEventBatch(
+  operation: string,
+  rows: () => ReturnType<typeof publicEvents>,
+  after: EventFeedCursor | null
+): Promise<CampusEvent[]> {
+  const { data } = await withDbRetry(operation, () => {
+    const request = rows();
+    return (after ? request.or(afterCursorFilter(after)) : request)
+      .order("sort_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(EVENTS_READ_BATCH_SIZE)
+      .overrideTypes<PublicEventRow[], { merge: false }>();
+  });
+  return (data ?? []).map(eventRowToCampusEvent);
+}
+
+/**
  * activeEventFilter, applied at read time: the cached rows were filtered
  * against Pacific midnight, so they still hold the listings that have ended
  * since, such as a deadline that closed at noon.
  */
-function withoutEnded(events: CampusEvent[]): CampusEvent[] {
+function withoutEnded(events: readonly CampusEvent[]): CampusEvent[] {
   const now = Date.now();
   return events.filter(
     (event) => Date.parse(event.endsAt ?? event.startsAt) >= now
@@ -306,27 +358,17 @@ async function getUpcomingEventsVersionUncached(todayKey: string): Promise<strin
   return `${count ?? 0}:${data?.[0]?.updated_at ?? ""}`;
 }
 
-/**
- * One batch of the listings still on today, in feed order, starting after
- * `after`. A batch stays under the Data Cache's 2 MB item limit, which the
- * whole list would not; the cursor keeps batches read at different times
- * from skipping or repeating a row.
- */
+/** One batch of the listings still on today. */
 async function getUpcomingEventsBatchUncached(
   todayKey: string,
   after: EventFeedCursor | null
 ): Promise<CampusEvent[]> {
   const sinceIso = upcomingSinceIso(todayKey);
-  const { data } = await withDbRetry("upcoming events", () => {
-    let request = publicEvents(PUBLIC_EVENT_SELECT).or(activeEventFilter(sinceIso));
-    if (after) request = request.or(afterCursorFilter(after));
-    return request
-      .order("sort_at", { ascending: true })
-      .order("id", { ascending: true })
-      .limit(EVENTS_READ_BATCH_SIZE)
-      .overrideTypes<PublicEventRow[], { merge: false }>();
-  });
-  return (data ?? []).map(eventRowToCampusEvent);
+  return readEventBatch(
+    "upcoming events",
+    () => publicEvents(PUBLIC_EVENT_SELECT).or(activeEventFilter(sinceIso)),
+    after
+  );
 }
 
 const getUpcomingEventsVersion = cachePublicRead(
@@ -343,12 +385,12 @@ const getUpcomingEventsVersion = cachePublicRead(
  */
 export async function getUpcomingEvents(): Promise<CampusEvent[]> {
   const { events } = await readUpcomingEvents();
-  if (e2eFixturesEnabled()) return events;
+  if (e2eFixturesEnabled()) return [...events];
   return withoutEnded(events).sort(compareFeedOrder);
 }
 
 /** A list with the version it was read under; "" when it has none. */
-export type Versioned<T> = { version: string; events: T[] };
+export type Versioned<T> = { version: string; events: readonly T[] };
 
 /** Every listing still on today, those that have ended since included. */
 const readUpcomingEvents = cache(async function readUpcomingEvents(): Promise<
@@ -357,25 +399,12 @@ const readUpcomingEvents = cache(async function readUpcomingEvents(): Promise<
   if (e2eFixturesEnabled()) return { version: "", events: E2E_PUBLIC_FIXTURE_EVENTS };
   const todayKey = pacificTodayKey();
   const version = await getUpcomingEventsVersion(todayKey);
-  // The version leads with how many rows it counted.
-  const total = Number.parseInt(version, 10) || 0;
-  const readBatch = cachePublicRead(
+  const events = await readVersionedList(
+    "upcoming-events",
+    version,
     getUpcomingEventsBatchUncached,
-    ["upcoming-events", version],
-    calendarRowsCacheOptions
+    todayKey
   );
-  const events: CampusEvent[] = [];
-  let after: EventFeedCursor | null = null;
-  for (;;) {
-    const batch = await readBatch(todayKey, after);
-    events.push(...batch);
-    // A short batch is the end, unless the version counted rows still
-    // unread: then the server capped it below the batch size.
-    if (!batch.length || (batch.length < EVENTS_READ_BATCH_SIZE && events.length >= total)) {
-      break;
-    }
-    after = toCursor(batch.at(-1), after);
-  }
   return { version, events };
 });
 
@@ -474,6 +503,10 @@ async function getEventByIdUncached(id: string): Promise<CampusEvent | null> {
             .select(PUBLIC_EVENT_SELECT)
             .eq("id", id)
             .limit(1)
+            // The client's own retries sleep seven seconds; withDbRetry
+            // tries again at once, and a hung connection is given up on.
+            .retry(false)
+            .abortSignal(AbortSignal.timeout(EVENT_READ_TIMEOUT_MS))
             .overrideTypes<PublicEventRow[], { merge: false }>(),
         { id }
       );
@@ -486,12 +519,31 @@ async function getEventByIdUncached(id: string): Promise<CampusEvent | null> {
 }
 
 /**
- * React's cache sits outside the Data Cache, so generateMetadata and the page
- * of one /events/[id] request share a single Data Cache read.
+ * One event, read from Supabase on every request (React's cache shares the
+ * read between generateMetadata and the page). It is one small row, and an
+ * event is visited hours apart: the Data Cache answered such a visit with the
+ * copy from the last one, outdated or not, then paid to store a new copy that
+ * expired unread. When Supabase cannot answer, the copy this process last
+ * showed stands in, or the listing the feed holds.
  */
-export const getEventById = cache(
-  cachePublicRead(getEventByIdUncached, ["event-by-id"])
-);
+export const getEventById = cache(async function getEventById(
+  id: string
+): Promise<CampusEvent | null> {
+  try {
+    const event = await getEventByIdUncached(id);
+    rememberEvent(id, event);
+    return event;
+  } catch (error) {
+    const seen = recallEvent(id);
+    if (seen) return seen;
+    const listed = await readUpcomingEvents().then(
+      ({ events }) => events.find((event) => event.id === id),
+      () => undefined
+    );
+    if (!listed) throw error;
+    return listed;
+  }
+});
 
 function calendarRangeIso({ startDayKey, endDayKey }: CalendarEventsOptions) {
   const startIso = parsePacificDateTimeInput(`${startDayKey}T00:00`);
@@ -515,48 +567,31 @@ function calendarRangeIso({ startDayKey, endDayKey }: CalendarEventsOptions) {
 async function getCalendarVersionUncached(
   range: CalendarEventsOptions
 ): Promise<string> {
-  return withE2eFixture(
-    () => "",
-    async () => {
-      const { startIso, endIso } = calendarRangeIso(range);
-      const { data, count } = await withDbRetry("calendar version", () =>
-        publicEvents("updated_at", { count: "exact" })
-          .gte("starts_at", startIso)
-          .lt("starts_at", endIso)
-          .order("updated_at", { ascending: false })
-          .limit(1)
-          .overrideTypes<{ updated_at: string }[], { merge: false }>()
-      );
-      return `${count ?? 0}:${data?.[0]?.updated_at ?? ""}`;
-    }
+  const { startIso, endIso } = calendarRangeIso(range);
+  const { data, count } = await withDbRetry("calendar version", () =>
+    publicEvents("updated_at", { count: "exact" })
+      .gte("starts_at", startIso)
+      .lt("starts_at", endIso)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .overrideTypes<{ updated_at: string }[], { merge: false }>()
   );
+  return `${count ?? 0}:${data?.[0]?.updated_at ?? ""}`;
 }
 
-async function getCalendarEventsUncached(
-  range: CalendarEventsOptions
+/** One batch of the events that start in the range. */
+async function getCalendarEventsBatchUncached(
+  range: CalendarEventsOptions,
+  after: EventFeedCursor | null
 ): Promise<CampusEvent[]> {
-  const { startDayKey, endDayKey } = range;
-  return withE2eFixture(
+  const { startIso, endIso } = calendarRangeIso(range);
+  return readEventBatch(
+    "calendar events",
     () =>
-      E2E_PUBLIC_FIXTURE_EVENTS.filter((event) => {
-        const fixtureDay = pacificDayKey(event.startsAt);
-        return fixtureDay >= startDayKey && fixtureDay <= endDayKey;
-      }),
-    async () => {
-      const { startIso, endIso } = calendarRangeIso(range);
-
-      const rows = await readEventRows("calendar events", (from, to) =>
-        publicEvents(PUBLIC_EVENT_SELECT)
-          .gte("starts_at", startIso)
-          .lt("starts_at", endIso)
-          .order("sort_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-          .overrideTypes<PublicEventRow[], { merge: false }>()
-      );
-
-      return rows.map(eventRowToCampusEvent);
-    }
+      publicEvents(PUBLIC_EVENT_SELECT)
+        .gte("starts_at", startIso)
+        .lt("starts_at", endIso),
+    after
   );
 }
 
@@ -564,15 +599,24 @@ const getCalendarVersion = cachePublicRead(
   getCalendarVersionUncached,
   ["calendar-version"]
 );
+
 /** The grid's rows, read from Supabase only when the range's version changes. */
 export async function getCalendarEvents(
   range: CalendarEventsOptions
 ): Promise<Versioned<CampusEvent>> {
+  if (e2eFixturesEnabled()) {
+    const inRange = E2E_PUBLIC_FIXTURE_EVENTS.filter((event) => {
+      const day = pacificDayKey(event.startsAt);
+      return day >= range.startDayKey && day <= range.endDayKey;
+    });
+    return { version: "", events: inRange };
+  }
   const version = await getCalendarVersion(range);
-  const events = await cachePublicRead(
-    getCalendarEventsUncached,
-    ["calendar-events", version],
-    calendarRowsCacheOptions
-  )(range);
+  const events = await readVersionedList(
+    "calendar-events",
+    version,
+    getCalendarEventsBatchUncached,
+    range
+  );
   return { version, events };
 }

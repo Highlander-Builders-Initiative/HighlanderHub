@@ -12,7 +12,10 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test';
 delete process.env.HIGHLANDERHUB_E2E_FIXTURES;
 globalThis.__cacheCalls = [];
 globalThis.__requestMemos = [];
+// What an admin edit replaces, by expiring the events tag.
+globalThis.__editToken = 0;
 const unstableCache = 'export const unstable_cache = (fn, keyParts, options) => (...args) => {'
+  + ' if (keyParts[0] === "events-edit-token") { globalThis.__tokenTags = options.tags; return Promise.resolve(globalThis.__editToken); }'
   + ' globalThis.__cacheCalls.push({ key: keyParts.join(" "), args: JSON.stringify(args), revalidate: options.revalidate }); return fn(...args); };';
 const reactCache = 'export const cache = (fn) => { const memo = new Map(); globalThis.__requestMemos.push(memo);'
   + ' return (...args) => { const key = JSON.stringify(args); if (!memo.has(key)) memo.set(key, fn(...args)); return memo.get(key); }; };';
@@ -22,6 +25,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   return next(specifier, context);
 } });
 const events = await importTsModule('src/lib/events/index.ts');
+const heldLists = await importTsModule('src/lib/events/held-lists.ts');
 const { PUBLIC_EVENT_COLUMNS } = await importTsModule('src/lib/events/map-event-row.ts');
 hook.deregister();
 
@@ -32,9 +36,13 @@ function emptyDb(t) {
   }));
 }
 
-/** The Data Cache keys one request at `instant` reads. */
-async function keyOn(t, instant, read) {
+/**
+ * The Data Cache keys one request at `instant` reads, on a server process that
+ * holds no list yet unless `warm`.
+ */
+async function keyOn(t, instant, read, { warm = false } = {}) {
   globalThis.__cacheCalls = [];
+  if (!warm) globalThis.__editToken += 1;
   for (const memo of globalThis.__requestMemos) memo.clear();
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(instant) });
   await read();
@@ -86,15 +94,91 @@ test('every public list is one versioned read, shared by a whole request', async
   assert.equal(rowsCall.revalidate, 28800);
 });
 
-test('an event page reads its event once for its metadata and its body', async t => {
+test('a warm server process answers from the list it holds, without the Data Cache', async t => {
   emptyDb(t);
-  const keys = await keyOn(t, '2026-11-05T20:00:00Z', async () => {
+  const read = () => events.getEventsPage();
+  const [versionKey, rowsKey] = upcomingKeys('2026-11-05');
+  assert.deepEqual(await keyOn(t, '2026-11-05T20:00:00Z', read), [versionKey, rowsKey]);
+  // The next views only check the version.
+  assert.deepEqual(await keyOn(t, '2026-11-05T20:00:01Z', read, { warm: true }), [versionKey]);
+  assert.deepEqual(await keyOn(t, '2026-11-05T20:59:00Z', read, { warm: true }), [versionKey]);
+  // An hour bounds a write the version cannot see, and an admin edit in
+  // any process replaces the token that every process keys by.
+  assert.deepEqual(await keyOn(t, '2026-11-05T21:00:01Z', read, { warm: true }), [versionKey, rowsKey]);
+  globalThis.__editToken += 1;
+  assert.deepEqual(globalThis.__tokenTags, ['events']);
+  assert.deepEqual(await keyOn(t, '2026-11-05T21:00:02Z', read, { warm: true }), [versionKey, rowsKey]);
+});
+
+test('held lists: failures are not kept, the least recently used goes first, and none can be changed', async () => {
+  const { holdList } = heldLists;
+  let reads = 0;
+  const list = async () => { reads += 1; return [{ id: `r${reads}` }]; };
+  await assert.rejects(holdList('a', async () => { throw new Error('offline'); }), /offline/);
+  const first = await holdList('a', list);
+  assert.equal(await holdList('a', list), first);
+  assert.equal(reads, 1);
+  assert.throws(() => first.push({ id: 'x' }), TypeError);
+  for (const key of ['b', 'c', 'd', 'e', 'f']) await holdList(key, list);
+  await holdList('a', list); // used again, so 'b' is now the oldest
+  await holdList('g', list);
+  assert.equal(reads, 7);
+  assert.equal(await holdList('a', list), first);
+  await holdList('b', list);
+  assert.equal(reads, 8);
+});
+
+test('an event page reads its event once, from Supabase, never from a stored copy', async t => {
+  const reads = [];
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    reads.push(new URL(input instanceof Request ? input.url : input).searchParams.get('id'));
+    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const visit = () => keyOn(t, '2026-11-05T20:00:00Z', async () => {
+    // The page's metadata, then its body.
     await events.getEventById('ig_1');
     await events.getEventById('ig_1');
   });
-  assert.deepEqual(keys, ['event-by-id ["ig_1"]']);
-  // A new request reads it again.
-  assert.deepEqual(await keyOn(t, '2026-11-05T20:00:00Z', () => events.getEventById('ig_1')), keys);
+  assert.deepEqual(await visit(), []);
+  assert.deepEqual(reads, ['eq.ig_1']);
+  await visit();
+  assert.deepEqual(reads, ['eq.ig_1', 'eq.ig_1']);
+});
+
+test('while Supabase cannot answer, an event page shows what this process holds, at once', async t => {
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  const row = { ...Object.fromEntries(PUBLIC_EVENT_COLUMNS.map(column => [column, null])),
+    id: 'ig_1', title: 'Boba night', description: '', location: 'HUB', host: 'ACM', host_handle: 'acm_ucr',
+    hosts: [], tags: [], category: 'hangout', content_kind: 'student_event',
+    starts_at: '2026-11-06T02:00:00+00:00', sort_at: '2026-11-06T02:00:00+00:00' };
+  let offline = false;
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const params = new URL(input instanceof Request ? input.url : input).searchParams;
+    if (params.get('id') === 'eq.ig_ended' && !offline) {
+      return new Response(JSON.stringify([{ ...row, id: 'ig_ended', title: 'Last week' }]), {
+        status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (params.get('id')) return new Response('{"message":"offline"}', { status: 503 });
+    const version = params.get('select') === 'updated_at';
+    return new Response(JSON.stringify([version ? { updated_at: 'outage' } : row]), {
+      status: 200, headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/1' },
+    });
+  });
+  await keyOn(t, '2026-11-05T20:00:00Z', async () => {
+    await events.getEventById('ig_ended');
+  });
+  offline = true;
+  const startedAt = performance.now();
+  await keyOn(t, '2026-11-05T20:00:01Z', async () => {
+    assert.equal((await events.getEventById('ig_1')).title, 'Boba night');
+    // Not in the feed, but shown before.
+    assert.equal((await events.getEventById('ig_ended')).title, 'Last week');
+    // One the feed does not list is still an error, not a missing event.
+    await assert.rejects(events.getEventById('ig_past'), /Unable to load event/);
+  });
+  // The Supabase client's own retries would sleep seven seconds a read.
+  assert.ok(performance.now() - startedAt < 1000);
 });
 
 test('the month grid is cached under its version, so unchanged events are not sent again', async t => {
@@ -114,10 +198,11 @@ test('the month grid is cached under its version, so unchanged events are not se
   });
   const read = () => keyOn(t, '2026-11-05T08:30:00Z', () => events.getCalendarEvents(range));
   const args = JSON.stringify([range]);
+  const batchArgs = JSON.stringify([range, null]);
 
   assert.deepEqual(await read(), [
     `calendar-version ${args}`,
-    `calendar-events 3:2026-11-05T00:00:00+00:00 ${args}`,
+    `calendar-events 3:2026-11-05T00:00:00+00:00 ${batchArgs}`,
   ]);
   // The rows outlive the five-minute version check that guards them.
   const [versionCall, rowsCall] = globalThis.__cacheCalls;
@@ -128,7 +213,7 @@ test('the month grid is cached under its version, so unchanged events are not se
 
   // An edit moves updated_at; a delete or a move out of range moves the count.
   version = { count: 3, updatedAt: '2026-11-05T09:00:00+00:00' };
-  assert.equal((await read())[1], `calendar-events 3:2026-11-05T09:00:00+00:00 ${args}`);
+  assert.equal((await read())[1], `calendar-events 3:2026-11-05T09:00:00+00:00 ${batchArgs}`);
   version = { count: 2, updatedAt: '2026-11-05T09:00:00+00:00' };
-  assert.equal((await read())[1], `calendar-events 2:2026-11-05T09:00:00+00:00 ${args}`);
+  assert.equal((await read())[1], `calendar-events 2:2026-11-05T09:00:00+00:00 ${batchArgs}`);
 });
