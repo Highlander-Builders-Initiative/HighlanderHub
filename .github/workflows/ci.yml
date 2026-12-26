@@ -2,6 +2,7 @@ name: App CI
 
 # Lint, contract tests, production build, and Playwright e2e (fixture mode).
 # Build uses placeholder Supabase env vars — no secrets required for PR checks.
+# A push to main that passes every job is deployed to Cloudflare.
 
 on:
   push:
@@ -171,3 +172,51 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: [secrets, lint-and-test, pipeline, admin-overrides, build, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Runs finish out of order, and an old one can be rerun.
+      - name: Check that this is still the newest commit on main
+        id: newest
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipped: main has a newer commit, which deploys itself."
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: steps.newest.outputs.yes
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.newest.outputs.yes
+        run: npm ci
+
+      # The site's own secrets stay on the Worker; a deploy keeps them.
+      - name: Deploy
+        if: steps.newest.outputs.yes
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ec48c9416a731b583d53623f42f2bef7
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # Reads the migration ledger (scripts/check-migrations.mjs).
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: npm run deploy
+
+      - name: Check the live site
+        if: steps.newest.outputs.yes
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null https://highlanderhub.app/events

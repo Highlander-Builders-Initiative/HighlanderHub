@@ -189,3 +189,13 @@ test("a deploy strips local .env values from the bundle and checks migrations", 
   assert.match(scripts["build:cloudflare"], /strip-bundled-env\.mjs$/);
   assert.match(scripts.deploy, /^PRODUCTION_DEPLOY=1 npm run build:cloudflare && /);
 });
+
+test("main deploys itself only after every other CI job passes", () => {
+  const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const jobs = [...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([\w-]+):$/gm)].map(([, name]) => name);
+  const deploy = ci.slice(ci.indexOf("\n  deploy:"));
+  const needs = deploy.match(/needs: \[(.+)\]/)[1].split(", ");
+  assert.deepEqual(needs, jobs.filter((name) => name !== "deploy"), "add the new job to deploy's `needs`");
+  assert.match(deploy, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(deploy, /run: npm run deploy/);
+});
