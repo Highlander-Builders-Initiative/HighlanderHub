@@ -50,6 +50,8 @@ _DEADLINE_ACTIONS = {word: action for action, words in {
     "add": "add", "drop": "drop", "withdraw": "withdraw withdrawal",
     "register": "register registration", "waive": "waiver waivers",
 }.items() for word in words.split()}
+# A gathering to see a game or show on a screen, by either common name.
+_WATCH_PARTY = re.compile(r"\b(?:watch|viewing)[\s-]+part(?:y|ies)\b", re.I)
 _CAMPUS = frozenset("ucr uc riverside university california highlander highlanders".split())
 # A word in more hosts' names than this names a kind of club ("lab",
 # "academic"), not one club.
@@ -302,6 +304,9 @@ def parts_of_one_occasion(left: dict, right: dict) -> bool:
     - Deadlines for different actions: adding a course and withdrawing.
     - One club's own activity at another host's occasion: "KDSAP at
       Involvement Fair" and "Fall Involvement Fair".
+    - A watch party and the game it shows, at two venues. The party names the
+      teams and shares the tip-off, so the pair scores as a duplicate.
+      "Watch" alone proves nothing: "Watch UCR Basketball" promotes the game.
     - A post naming a whole day or days, and one timed session its account's
       schedule lists then ("RoseHack '27" and "RoseHack '27 Opening
       Ceremony").
@@ -318,6 +323,9 @@ def parts_of_one_occasion(left: dict, right: dict) -> bool:
         return True
     if not same_account and any(rules._slot_title_words(other) and rules._held_at(row, rules._slot_title_words(other))
                                 for row, other in ((left, right), (right, left))):
+        return True
+    watch_party = [bool(_WATCH_PARTY.search(str(row.get("title") or ""))) for row in (left, right)]
+    if watch_party[0] != watch_party[1] and rules._same_place(left, right) == "conflicting":
         return True
     if same_account:
         for whole, session in ((left, right), (right, left)):
