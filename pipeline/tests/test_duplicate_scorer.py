@@ -306,6 +306,30 @@ class PartsOfOneOccasionTests(unittest.TestCase):
         # From the fair's own account, "at" names where the fair is.
         self.assertFalse(scorer.parts_of_one_occasion(fair, stall | {'host_handle': 'ucrstudentlife'}))
 
+    def test_a_watch_party_is_not_the_game_it_shows(self):
+        # December 22: the scorer merged these at 0.96, and the game left the site.
+        tip_off = {'start': '2026-12-22T21:00:00+00:00', 'end': None}
+        game = listing("UCR Men's Basketball at UCLA", 'ucralumni', 'UCR Alumni Association', **tip_off,
+                       location='Pauley Pavilion')
+        party = listing("UCR Men's Basketball Watch Party: UCR at UCLA", 'ucrmbb', "UCR Men's Basketball", **tip_off,
+                        location='Buffalo Wild Wings, 12450 Day St, Moreno Valley, CA 92553')
+        viewing = party | {'title': "UCR Men's Basketball Viewing Party: UCR at UCLA"}
+        for label, left, right in (('two hosts', game, party), ('viewing party', game, viewing),
+                                   ('one host', game | {'host_handle': 'ucrmbb', 'host': party['host']}, party)):
+            with self.subTest(label):
+                self.assertTrue(scorer.parts_of_one_occasion(left, right))
+                self.assertTrue(scorer.parts_of_one_occasion(right, left))
+                self.assertEqual(0.0, MODEL.score(left, right, CORPUS))
+        for label, left, right in (
+                ('a promotion of the game', game, game | {'title': "Watch UCR Men's Basketball at UCLA",
+                                                          'host_handle': 'ucrmbb', 'location': 'Pasadena'}),
+                ('two names for one party', party, viewing | {'host_handle': 'ucralumni', 'location': 'HUB 302'}),
+                ('a party at the same venue', party, game | {'location': party['location']}),
+                ('a post naming no venue', party, game | {'location': ''})):
+            with self.subTest(label):
+                self.assertFalse(scorer.parts_of_one_occasion(left, right))
+                self.assertFalse(scorer.parts_of_one_occasion(right, left))
+
     def test_deadlines_for_different_actions_are_two_deadlines(self):
         add = deadline('Last Day to add a course through Student Forms (no fee)', 'cnasadvising', 'CNAS Advising')
         withdraw = deadline('Last Day to Withdraw from a Course (no fee)', 'cnasadvising', 'CNAS Advising')
