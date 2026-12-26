@@ -4,6 +4,8 @@
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Runs in front of the domain's proxied DNS record, so that record must exist but its address is never used.
+  "routes": [{ "pattern": "highlanderhub.app/*", "zone_name": "highlanderhub.app" }],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Resizes flyers: 5,000 different sizes of images a month are free.
   "images": { "binding": "IMAGES" },
