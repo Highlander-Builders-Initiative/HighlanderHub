@@ -27,8 +27,11 @@ test("merging offers a choice where the listings disagree", async ({ page }) => 
 
 test("search finds a listing from a pasted Instagram link, and filters narrow the list", async ({ page }) => {
   const live = page.getByRole("region", { name: "Live events" });
-  await page.keyboard.press("/");
-  await expect(page.getByRole("searchbox", { name: "Search live events" })).toBeFocused();
+  // The shortcut works once the page has hydrated, which nothing visible marks.
+  await expect(async () => {
+    await page.keyboard.press("/");
+    await expect(page.getByRole("searchbox", { name: "Search live events" })).toBeFocused({ timeout: 250 });
+  }).toPass({ timeout: 10_000 });
   await page.keyboard.type("https://www.instagram.com/p/E2ESingle1/?igsh=abc&img_index=1");
   await expect(live.getByRole("article")).toHaveCount(1);
   await expect(live.getByText("Showing 1 of 7")).toBeVisible();

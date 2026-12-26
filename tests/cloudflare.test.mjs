@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import nextConfig from "../next.config.js";
 import {
@@ -35,14 +35,87 @@ function edge(render, version = "v1") {
     await Promise.all(pending);
     return response;
   };
-  return { state, visit };
+  return { state, stored, visit };
 }
 
-test("pages are never stored at the edge", () => {
-  for (const path of ["/", "/events", "/events/abc", "/admin", "/admin/login"]) {
+const NEXT_PAGE = "private, no-cache, no-store, max-age=0, must-revalidate";
+
+test("admin pages, unknown pages and form posts are never stored at the edge", () => {
+  for (const path of ["/admin", "/admin/login", "/events/a/b", "/nope"]) {
     assert.equal(edgeCacheKey(request(path), "v1"), null, path);
   }
-  assert.equal(edgeCacheKey(request("/api/events", { method: "POST" }), "v1"), null);
+  for (const path of ["/api/events", "/events"]) {
+    assert.equal(edgeCacheKey(request(path, { method: "POST" }), "v1"), null, path);
+  }
+});
+
+test("a public page is rendered once a minute, and browsers still ask every time", async () => {
+  for (const path of ["/", "/events", "/events/abc", "/about", "/privacy", "/terms", "/developers"]) {
+    const { state, visit, stored } = edge(() => answer(NEXT_PAGE));
+    for (let i = 0; i < 2; i++) {
+      const response = await visit(path);
+      assert.equal(response.headers.get("cache-control"), NEXT_PAGE, path);
+      assert.equal(await response.text(), "body");
+    }
+    assert.equal(state.renders, 1, path);
+    assert.equal([...stored.values()][0].headers.get("cache-control"), "public, s-maxage=60");
+    await visit(path, {}, "v2");
+    assert.equal(state.renders, 2, "a deploy starts with no stored pages");
+  }
+});
+
+test("visitors who get a different page never share a stored one", async () => {
+  const { state, visit } = edge(() => answer(NEXT_PAGE));
+  const variants = [
+    ["/events", {}],
+    ["/events?when=week", {}],
+    ["/events?variant=x&when=today", {}],
+    ["/events", { headers: { cookie: "a=b; hh_feed_view=compact" } }],
+    ["/events", { headers: { "user-agent": "facebookexternalhit/1.1" } }],
+    ["/events", { headers: { "user-agent": "Googlebot/2.1" } }],
+    ["/events?_rsc=1", { headers: { rsc: "1" } }],
+    ["/events?_rsc=1", { headers: { rsc: "1", "next-router-prefetch": "1" } }],
+    ["/events?_rsc=1", { headers: { rsc: "1", "next-url": "/about" } }],
+  ];
+  for (const [path, init] of variants) await visit(path, init);
+  assert.equal(state.renders, variants.length);
+  for (const [path, init] of variants) await visit(path, init);
+  assert.equal(state.renders, variants.length);
+});
+
+test("a signed-in admin always gets a fresh page and leaves no copy", async () => {
+  const { state, visit, stored } = edge(() => answer(NEXT_PAGE));
+  const admin = { headers: { cookie: "hh_feed_view=cards; hh_admin_session=1.a" } };
+  await visit("/events", admin);
+  await visit("/events", admin);
+  assert.equal(state.renders, 2);
+  assert.equal(stored.size, 0);
+});
+
+test("an error or a page that sets a cookie is not stored", async () => {
+  for (const init of [{ status: 404 }, { status: 500 }, { headers: { "set-cookie": "a=b" } }]) {
+    const { visit, stored } = edge(() => answer(NEXT_PAGE, init));
+    await visit("/events/abc");
+    assert.equal(stored.size, 0);
+  }
+});
+
+test("no public page reads a cookie or header the stored copies do not tell apart", () => {
+  const src = new URL("../src/", import.meta.url);
+  const readers = readdirSync(src, { recursive: true })
+    .filter((file) => /\.tsx?$/.test(file) && !/(^|\/)admin[/.]/.test(file))
+    .filter((file) => /from "next\/headers"/.test(readFileSync(new URL(encodeURI(file), src), "utf8")));
+  assert.deepEqual(
+    readers,
+    ["app/events/page.tsx"],
+    "add what the page reads to pageVariant() in cloudflare/edge-cache.mjs, or visitors get each other's pages"
+  );
+  const page = readFileSync(new URL("app/events/page.tsx", src), "utf8");
+  assert.equal(page.match(/cookies\(\)/g).length, 1);
+  assert.match(
+    readFileSync(new URL("components/events/events-filters.ts", src), "utf8"),
+    /FEED_VIEW_COOKIE = "hh_feed_view"/
+  );
 });
 
 test("only responses a shared cache may keep are stored", () => {
