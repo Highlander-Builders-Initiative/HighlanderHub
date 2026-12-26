@@ -19,7 +19,7 @@ import logging
 import math
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -50,6 +50,15 @@ _DEADLINE_ACTIONS = {word: action for action, words in {
     "add": "add", "drop": "drop", "withdraw": "withdraw withdrawal",
     "register": "register registration", "waive": "waiver waivers",
 }.items() for word in words.split()}
+# Title words for opposite parts of one program. A team's abbreviation counts:
+# "WBB" and "MBB" are the women's and the men's basketball teams.
+_OPPOSITES = tuple({word: part for part, words in parts.items() for word in words.split()} for parts in (
+    {"women": "women womens wbb wsoc wvb", "men": "men mens mbb msoc mvb"},
+    {"morning": "morning", "afternoon": "afternoon", "evening": "evening"},
+))
+_SHIFT = re.compile(r"\bshift\s*#?\s*(\d+)\b", re.I)
+# Posts of one event can print its doors and its start, up to an hour apart.
+_ONE_START = timedelta(hours=1)
 # A gathering to see a game or show on a screen, by either common name.
 _WATCH_PARTY = re.compile(r"\b(?:watch|viewing)[\s-]+part(?:y|ies)\b", re.I)
 _CAMPUS = frozenset("ucr uc riverside university california highlander highlanders".split())
@@ -292,6 +301,37 @@ def _spans_day(row: dict) -> bool:
         start and end and (end - start).total_seconds() >= 86400)
 
 
+def _hours_apart(left: dict, right: dict) -> bool:
+    """Two starts too far apart to be one event's doors and its show. A date
+    or a span of days gives no hour to compare."""
+    starts = [rules._parse_instant(row.get("starts_at")) for row in (left, right)]
+    return bool(all(starts) and not _spans_day(left) and not _spans_day(right)
+                and abs(starts[0] - starts[1]) > _ONE_START)
+
+
+def _opposite_parts(left: dict, right: dict) -> bool:
+    """Titles that name opposite parts: the women's game and the men's, the
+    morning session and the afternoon's, "Shift 1" and "Shift 2".
+
+    A part only one title names opposes nothing at one start: "UCR vs. CBU"
+    is short for either game. Hours apart it does, or that repost of the 2 PM
+    game would join the 6 PM "Men's Basketball" too, and both into one."""
+    words = [_title_words(row) for row in (left, right)]
+    named = [[{parts[word] for word in group if word in parts} for group in words] for parts in _OPPOSITES]
+    named.append([{int(number) for number in _SHIFT.findall(str(row.get("title") or ""))} for row in (left, right)])
+    if _hours_apart(left, right):
+        return any(a != b for a, b in named)
+    return any(a and b and not a & b for a, b in named)
+
+
+def _hosts_disagree_on_time(left: dict, right: dict) -> bool:
+    """Two accounts' events hours apart: the women's game and the men's that
+    evening, each "UCR vs. CBU" on its own team's account. One account may
+    differ from itself, since a club reposts its schedule with corrected times."""
+    accounts = [rules._account(row) for row in (left, right)]
+    return all(accounts) and accounts[0] != accounts[1] and _hours_apart(left, right)
+
+
 def parts_of_one_occasion(left: dict, right: dict) -> bool:
     """Two listings that are different parts of one occasion, or different
     calls of one program: never one listing, however alike they read.
@@ -307,10 +347,13 @@ def parts_of_one_occasion(left: dict, right: dict) -> bool:
     - A watch party and the game it shows, at two venues. The party names the
       teams and shares the tip-off, so the pair scores as a duplicate.
       "Watch" alone proves nothing: "Watch UCR Basketball" promotes the game.
+    - Opposite parts of one program: the women's game and the men's.
     - A post naming a whole day or days, and one timed session its account's
       schedule lists then ("RoseHack '27" and "RoseHack '27 Opening
       Ceremony").
     """
+    if _opposite_parts(left, right):
+        return True
     same_account = rules._same_account(left, right)
     roles = [_roles(row) for row in (left, right)]
     if roles[0] != roles[1]:
@@ -374,6 +417,13 @@ class Scorer:
         merge_at, dismiss_below = limits.get("merge_at", self.merge_at), limits.get("dismiss_below", self.dismiss_below)
         return "merge" if score >= merge_at else "dismiss" if score < dismiss_below else "review"
 
+    def judge(self, left: dict, right: dict, corpus: dict) -> tuple[float, str]:
+        """A comparable pair's score and what to do with it. Two hosts' events
+        hours apart are never merged unasked, however alike they read: a
+        doubleheader looks just like one event whose hosts print two times."""
+        score = self.score(left, right, corpus)
+        verdict = self.verdict(score, left.get("content_kind"))
+        return score, "review" if verdict == "merge" and _hosts_disagree_on_time(left, right) else verdict
 
 
 def _label(row: dict) -> str:
@@ -421,8 +471,7 @@ def decide(rows: list[dict], *, now: datetime, reviews: rules.Reviews = rules.Re
                 if not comparable(left, right):
                     apart.add(frozenset((left["id"], right["id"])))
                     continue
-                score = scorer.score(left, right, corpus)
-                verdict = scorer.verdict(score, left.get("content_kind"))
+                score, verdict = scorer.judge(left, right, corpus)
                 if verdict == "merge":
                     merge.append((score, left, right))
                 elif verdict == "review":
@@ -451,8 +500,7 @@ def admin_agreement(reviews: list[dict], corpus: dict, *, scorer: Scorer | None 
             if review["status"] == "duplicate":
                 ruled_out.append((left, right))
             continue
-        score = scorer.score(left, right, corpus)
-        verdict = scorer.verdict(score, left.get("content_kind"))
+        score, verdict = scorer.judge(left, right, corpus)
         agreement[review["status"]][verdict] += 1
         scores[review["status"]].append(score)
         if (review["status"], verdict) in {("duplicate", "dismiss"), ("different", "merge")}:
