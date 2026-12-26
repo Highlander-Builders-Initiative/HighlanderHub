@@ -3,14 +3,12 @@ import { isIP } from "node:net";
 type HeaderGetter = { get(name: string): string | null };
 
 /**
- * Production runs behind Vercel, which overwrites these headers with the
- * connecting client's address. Other hosts must provide the same trusted-proxy
- * boundary. Missing/invalid addresses share a bucket instead of bypassing limits.
+ * The visitor's address, from the one header Cloudflare sets itself. A client
+ * can put anything in `x-forwarded-for` (Cloudflare only appends to it), so
+ * trusting it would let every guess start a fresh limit. Missing or invalid
+ * addresses share a bucket instead of bypassing limits.
  */
 export function clientIp(headers: HeaderGetter): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (forwarded && isIP(forwarded)) return forwarded;
-  const real = headers.get("x-real-ip")?.trim();
-  if (real && isIP(real)) return real;
-  return "unknown";
+  const address = headers.get("cf-connecting-ip")?.trim();
+  return address && isIP(address) ? address : "unknown";
 }

@@ -1277,22 +1277,20 @@ test("flyer hosts: the client's optimizable check agrees with next/image remoteP
 test("b3766eb: the rate-limit key is the client's IP or the shared unknown bucket", () => {
   const ipArb = fc.oneof(fc.ipV4(), fc.ipV6());
   const junkArb = fc.oneof(fc.string({ maxLength: 12 }), fc.constantFrom("unknown", "999.1.1.1", "1.2.3.4:80", "[::1]"));
+  const headerArb = fc.option(fc.oneof(ipArb, junkArb), { nil: null });
   fc.assert(
-    fc.property(fc.option(fc.oneof(ipArb, junkArb), { nil: null }), fc.option(fc.oneof(ipArb, junkArb), { nil: null }), fc.array(ipArb, { maxLength: 2 }), (first, real, rest) => {
+    fc.property(headerArb, headerArb, headerArb, (connecting, forwarded, real) => {
       const headers = new Headers();
-      const forwarded = first === null ? null : [first, ...rest].join(", ");
       try {
+        if (connecting !== null) headers.set("cf-connecting-ip", connecting);
+        // A client can write these two, so they must never decide the key.
         if (forwarded !== null) headers.set("x-forwarded-for", forwarded);
         if (real !== null) headers.set("x-real-ip", real);
       } catch {
         return; // not a header value
       }
-      const ip = clientIp(headers);
-      assert.ok(ip === "unknown" || isIP(ip));
-      const firstSeen = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-      if (firstSeen && isIP(firstSeen)) assert.equal(ip, firstSeen);
-      else if (headers.get("x-real-ip")?.trim() && isIP(headers.get("x-real-ip").trim())) assert.equal(ip, headers.get("x-real-ip").trim());
-      else assert.equal(ip, "unknown");
+      const address = headers.get("cf-connecting-ip")?.trim();
+      assert.equal(clientIp(headers), address && isIP(address) ? address : "unknown");
     }),
     { numRuns: 400 }
   );

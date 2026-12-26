@@ -1,0 +1,22 @@
+# Cloudflare serves the files in public/ and _next/static itself, without
+# next.config.js headers(). Keep the icon and club picture rules the same there
+# (tests/cloudflare.test.mjs).
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/club-avatars/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon.ico
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/icon-:size.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/logo_icon_80.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/manifest.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

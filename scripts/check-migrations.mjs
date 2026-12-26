@@ -6,7 +6,8 @@
 //   node scripts/check-migrations.mjs   # runs before every `npm run build`
 //
 // Every build checks that each tracked migration records its own version. Only
-// Vercel production builds also read the ledger, with the service-role key.
+// production deploys (`npm run deploy`, or a Vercel production build) also read
+// the ledger, with the service-role key.
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -64,7 +65,7 @@ async function main() {
     console.error(unrecorded.join('\n'));
     process.exit(1);
   }
-  if (process.env.VERCEL_ENV !== 'production') {
+  if (!process.env.PRODUCTION_DEPLOY && process.env.VERCEL_ENV !== 'production') {
     console.log('Migration ledger: files record themselves; the database is checked on production deploys.');
     return;
   }

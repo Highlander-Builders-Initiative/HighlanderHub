@@ -14,7 +14,7 @@ const GLASS_FILES = [
 
 const eslintConfig = [
   ...nextVitals,
-  { ignores: ["**/.venv/**", ".release-private/**"] },
+  { ignores: ["**/.venv/**", ".release-private/**", ".open-next/**", ".wrangler/**"] },
   {
     files: ["src/**/*.{ts,tsx}"],
     plugins: { design },

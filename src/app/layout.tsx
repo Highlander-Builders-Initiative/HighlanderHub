@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque } from "next/font/google";
 import {
   SITE_DESCRIPTION,
@@ -74,7 +73,6 @@ export default function RootLayout({
         {children}
         {modal}
         <EventsNavSkeleton />
-        <Analytics />
       </body>
     </html>
   );

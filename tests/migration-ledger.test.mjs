@@ -78,15 +78,17 @@ test('migrations before the ledger are never required', () => {
   assert.deepEqual(missingMigrations(trackedMigrations().map(({ version }) => version)), []);
 });
 
-test('builds outside Vercel production check only the files', () => {
-  const env = { ...process.env, VERCEL_ENV: 'preview' };
+test('builds that are not a production deploy check only the files', () => {
+  const env = { ...process.env, VERCEL_ENV: 'preview', PRODUCTION_DEPLOY: '' };
   const run = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
 });
 
 test('a production build without the service key refuses to deploy', () => {
-  const env = { ...process.env, VERCEL_ENV: 'production', SUPABASE_SERVICE_ROLE_KEY: '' };
-  const run = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
-  assert.equal(run.status, 1);
-  assert.match(run.stderr, /SUPABASE_SERVICE_ROLE_KEY/);
+  for (const deploy of [{ PRODUCTION_DEPLOY: '1' }, { VERCEL_ENV: 'production' }]) {
+    const env = { ...process.env, ...deploy, SUPABASE_SERVICE_ROLE_KEY: '' };
+    const run = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /SUPABASE_SERVICE_ROLE_KEY/);
+  }
 });

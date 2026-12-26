@@ -48,3 +48,8 @@ pipeline/data/*
 
 # Managed by Next.js (see its TypeScript config docs); dev and build rewrite it.
 next-env.d.ts
+
+# Cloudflare build output and local state
+.open-next/
+.wrangler/
+.dev.vars*

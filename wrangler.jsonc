@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "highlanderhub",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Resizes flyers: 5,000 different sizes of images a month are free.
+  "images": { "binding": "IMAGES" },
+  // The site's cache (cloudflare/cache-schema.sql).
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "highlanderhub-cache",
+      "database_id": "56ac363f-0b8e-44a2-86f0-25956decd415"
+    }
+  ],
+  "version_metadata": { "binding": "VERSION" },
+  "observability": { "enabled": true }
+}

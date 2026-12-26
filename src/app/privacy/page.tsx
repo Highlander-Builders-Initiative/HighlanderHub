@@ -83,7 +83,7 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong>Anonymized Site Performance:</strong> We use Vercel Analytics to track generic page performance statistics. This is fully anonymized and does not track individual identities, personal browsing habits, or behavioral profiles across other sites.
+                <strong>Anonymized Site Performance:</strong> We use Cloudflare Web Analytics to track generic page performance statistics. This is fully anonymized and does not track individual identities, personal browsing habits, or behavioral profiles across other sites.
               </li>
               <li>
                 <strong>Functional State:</strong> We store minimal functional state (like query filters or session variables) locally to enable page routing and event search functionality during your visit.

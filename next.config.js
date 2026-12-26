@@ -38,10 +38,10 @@ const csp = [
   // Next's app runtime still emits inline bootstrap scripts here. A nonce-based
   // CSP would be a larger framework-wide change, so keep this tradeoff explicit.
   // 'unsafe-eval' is only needed by the dev/HMR runtime.
-  `script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com${
+  `script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com${
     isDev ? " 'unsafe-eval'" : ""
   }`,
-  `connect-src 'self' ${SUPABASE_ORIGIN} https://vitals.vercel-insights.com${
+  `connect-src 'self' ${SUPABASE_ORIGIN} https://cloudflareinsights.com${
     isDev ? " ws:" : ""
   }`,
   // Don't force https upgrades on http://localhost during development.
