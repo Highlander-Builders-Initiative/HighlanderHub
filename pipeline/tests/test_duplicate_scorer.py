@@ -1,5 +1,6 @@
 """The duplicate scorer: its shipped model, its decisions, and its report on admin decisions."""
 import copy
+import itertools
 import json
 import logging
 import sys
@@ -329,6 +330,74 @@ class PartsOfOneOccasionTests(unittest.TestCase):
             with self.subTest(label):
                 self.assertFalse(scorer.parts_of_one_occasion(left, right))
                 self.assertFalse(scorer.parts_of_one_occasion(right, left))
+
+    def test_opposite_parts_of_one_program_are_two_events(self):
+        # A December 5 doubleheader and an open house, each of which one post
+        # lists as two sessions: every cross pair scored 0.92 or more.
+        def game(title, start='2026-12-05T22:00:00+00:00'):
+            return listing(title, 'ucr_athletics', 'UCR Athletics', start=start, end=None, location='SRC Arena')
+        evening = '2026-12-06T02:00:00+00:00'
+        for one, other in (("UCR vs. CBU Women's Basketball", "UCR vs CBU Men's Basketball Game"),
+                           ('UCR vs. CBU Women’s Basketball', 'UCR vs. CBU Men’s Basketball'),
+                           ('UCR WBB vs. CBU', 'UCR MBB vs. CBU'),
+                           ('Open House: Morning Session', 'Open House - Afternoon Session'),
+                           ('Route 66 Rendezvous Shift 1', 'Route 66 Rendezvous Volunteer Shift 2')):
+            for start in (evening, game(one)['starts_at']):
+                with self.subTest(one=one, start=start):
+                    self.assertFalse(scorer.comparable(game(one), game(other, start)))
+                    self.assertFalse(scorer.comparable(game(other, start), game(one)))
+        for one, other in (("UCR vs. CBU Women's Basketball", 'UCR vs. CBU WBB'),
+                           ('UCR vs. CBU', "UCR vs. CBU Men's Basketball"),
+                           ("Women's and Men's Basketball vs. CBU", "Men's Basketball vs. CBU"),
+                           ('Rendezvous Shift 1', 'Route 66 Rendezvous Shift 1'),
+                           ('Rendezvous Shift 1', 'Rendezvous Shift 01')):
+            with self.subTest(one=one, other=other):
+                self.assertTrue(scorer.comparable(game(one), game(other)))
+
+    def test_a_generic_repost_does_not_join_both_games(self):
+        def game(title, media, start, session=None):
+            row = listing(title, 'ucr_athletics', 'UCR Athletics', start=start, end=None, location='SRC Arena',
+                          description=f'{title} at the SRC Arena. Free for students!')
+            return row | {'id': f'ig_ucr_athletics_p{media}' + (f'-{session}' if session else '')}
+        two, six = '2026-12-05T22:00:00+00:00', '2026-12-06T02:00:00+00:00'
+        women = game("UCR vs CBU Women's Basketball Game", 4045138001313086495, two, '20261205T2200Z')
+        men = game("UCR vs CBU Men's Basketball Game", 4045138001313086495, six, '20261206T0200Z')
+        for title in ('UCR vs CBU Basketball Game', 'Afternoon Basketball Game: UCR vs CBU',
+                      "UCR vs CBU Women's and Men's Basketball"):
+            repost = game(title, 4045999999999999999, two)
+            self.assertTrue(scorer.comparable(women, repost), title)
+            self.assertFalse(scorer.comparable(men, repost), title)
+            for rows in itertools.permutations((women, men, repost)):
+                same = frozenset(frozenset((a['id'], b['id']))
+                                 for _, a, b in scorer.decide(list(rows), now=NOW, corpus=CORPUS).merge)
+                removed = reconcile.plan(list(rows), same=same)[1]
+                self.assertNotIn(men['id'], removed, title)
+
+    def test_two_hosts_events_hours_apart_are_never_merged_unasked(self):
+        def verdict(left, right):
+            self.assertTrue(scorer.comparable(left, right))
+            verdicts = {eager.judge(*rows, CORPUS)[1] for rows in ((left, right), (right, left))}
+            self.assertEqual(1, len(verdicts))
+            return verdicts.pop()
+        # Merges anything it is allowed to.
+        eager = scorer.Scorer(MODEL.model | {'merge_at': 0.0, 'dismiss_below': 0.0, 'by_kind': {}})
+        women = listing('UCR vs. CBU', 'ucrwbb', "UCR Women's Basketball", start='2026-12-05T22:00:00+00:00', end=None)
+        men = listing('UCR vs. CBU', 'ucrmbb', "UCR Men's Basketball", start='2026-12-06T02:00:00+00:00', end=None)
+        self.assertEqual('review', verdict(women, men))
+        decisions = scorer.decide([women, men], now=NOW, scorer=eager, corpus=CORPUS)
+        self.assertEqual(([], 1), (decisions.merge, len(decisions.ask)))
+        for label, other in (
+                ('doors an hour before', men | {'starts_at': '2026-12-05T23:00:00+00:00'}),
+                # CSA's "(UPDATED)" welcome week moved Field Day from 8 PM to 6 PM.
+                ('one account correcting itself', men | {'host_handle': 'ucrwbb'}),
+                ('an unknown account', men | {'host_handle': None}),
+                ('a date with no time', men | {'starts_at': '2026-12-05T08:00:00+00:00', 'all_day': True,
+                                               'ends_at': '2026-12-06T08:00:00+00:00'}),
+                ('a tournament spanning days', men | {'starts_at': '2026-12-05T08:00:00+00:00',
+                                                      'ends_at': '2026-12-07T08:00:00+00:00'})):
+            with self.subTest(label):
+                self.assertEqual('merge', verdict(women, other))
+        self.assertEqual('merge', verdict(*(row | {'content_kind': 'student_deadline'} for row in (women, men))))
 
     def test_deadlines_for_different_actions_are_two_deadlines(self):
         add = deadline('Last Day to add a course through Student Forms (no fee)', 'cnasadvising', 'CNAS Advising')
