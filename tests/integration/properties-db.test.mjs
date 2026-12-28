@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { importTsModule } from '../helpers/import-ts-module.mjs';
 
 const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
@@ -100,7 +100,7 @@ async function insertRows(rows) {
 }
 
 test('event_sort_at: a date-only deadline is due 11:59 PM Pacific on its first day; anything else sorts by its start', async () => {
-  await fc.assert(fc.asyncProperty(fc.array(rowArb, { minLength: 1, maxLength: 12 }), async rows => {
+  await fc.assert(fc.property(fc.array(rowArb, { minLength: 1, maxLength: 12 }), async rows => {
     for (const r of await insertRows(rows)) {
       const start = Date.parse(r.starts_at);
       const end = r.ends_at && Date.parse(r.ends_at);
@@ -116,7 +116,7 @@ test('event_sort_at: a date-only deadline is due 11:59 PM Pacific on its first d
 });
 
 test('event_sort_at: the database and the app agree on which listings are date-only', async () => {
-  await fc.assert(fc.asyncProperty(fc.array(rowArb, { minLength: 1, maxLength: 12 }), async rows => {
+  await fc.assert(fc.property(fc.array(rowArb, { minLength: 1, maxLength: 12 }), async rows => {
     for (const r of await insertRows(rows)) {
       const appAllDay = dates.formatAllDay(r.starts_at, r.ends_at ?? undefined) !== null;
       const dbDateOnly = r.sort_at !== r.starts_at;
@@ -131,7 +131,7 @@ test('event_sort_at: the database and the app agree on which listings are date-o
 });
 
 test('event_sort_at: writers cannot set sort_at, and an edit recomputes it', async () => {
-  await fc.assert(fc.asyncProperty(rowArb, rowArb, async (before, after) => {
+  await fc.assert(fc.property(rowArb, rowArb, async (before, after) => {
     const [row] = await insertRows([before]);
     await assert.rejects(db.query(`update events set sort_at = now() where id = $1`, [row.id]));
     await db.query('update events set starts_at = $2, ends_at = $3, content_kind = $4::event_content_kind where id = $1',
@@ -152,7 +152,7 @@ test('admin login rate limit: never more than five per window, recovers after it
     { weight: 3, arbitrary: fc.record({ call: fc.constantFrom(0, 0, 1) }) },
     { weight: 1, arbitrary: fc.record({ advance: fc.integer({ min: 1, max: 12 }) }) },
   );
-  await fc.assert(fc.asyncProperty(fc.array(opArb, { minLength: 1, maxLength: 30 }), async ops => {
+  await fc.assert(fc.property(fc.array(opArb, { minLength: 1, maxLength: 30 }), async ops => {
     await db.query('delete from admin_login_attempts');
     const model = keys.map(() => null); // { attempts, remaining minutes }
     const allowedInWindow = keys.map(() => 0);

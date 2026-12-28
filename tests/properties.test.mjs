@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { isIP } from "node:net";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { importTsModule } from "./helpers/import-ts-module.mjs";
 import { optimizerAllows, supabaseOrigin } from "./helpers/next-remote-match.mjs";
 
@@ -149,8 +149,8 @@ const iso = (ms) => new Date(ms).toISOString();
 // Pacific date math (cb13993, 4b6dc9a)
 // ---------------------------------------------------------------------------
 
-test("cb13993: pacificDayKey matches an independent DST-rule oracle for any instant", () => {
-  fc.assert(
+test("cb13993: pacificDayKey matches an independent DST-rule oracle for any instant", async () => {
+  await fc.assert(
     fc.property(anyInstant, (ms) => {
       assert.equal(dates.pacificDayKey(iso(ms)), oracleWall(ms).dayKey);
     }),
@@ -158,8 +158,8 @@ test("cb13993: pacificDayKey matches an independent DST-rule oracle for any inst
   );
 });
 
-test("4b6dc9a: the datetime-local form round-trips every instant to the minute", () => {
-  fc.assert(
+test("4b6dc9a: the datetime-local form round-trips every instant to the minute", async () => {
+  await fc.assert(
     fc.property(anyInstant, (ms) => {
       const wall = dates.formatPacificDateTimeInput(iso(ms));
       const w = oracleWall(ms);
@@ -173,7 +173,7 @@ test("4b6dc9a: the datetime-local form round-trips every instant to the minute",
   );
 });
 
-test("4b6dc9a: parsing the form back gives the same instant, or the first of the two a fall-back wall time names", () => {
+test("4b6dc9a: parsing the form back gives the same instant, or the first of the two a fall-back wall time names", async () => {
   // A datetime-local value cannot say which 1:00 AM of the fall-back night it
   // means: 2008-11-02T09:00Z (PST) parses back as 08:00Z (PDT).
   const check = (ms) => {
@@ -185,10 +185,10 @@ test("4b6dc9a: parsing the form back gives the same instant, or the first of the
     assert.equal(dates.formatPacificDateTimeInput(parsed), wall);
   };
   check(Date.parse("2008-11-02T09:00:00Z"));
-  fc.assert(fc.property(anyInstant, check), { numRuns: 400 });
+  await fc.assert(fc.property(anyInstant, check), { numRuns: 400 });
 });
 
-test("4b6dc9a: a typed wall time parses to that wall time, or is rejected (DST gap, bad day)", () => {
+test("4b6dc9a: a typed wall time parses to that wall time, or is rejected (DST gap, bad day)", async () => {
   const wallArb = fc.record({
     y: fc.integer({ min: 2008, max: 2037 }),
     mo: fc.integer({ min: 1, max: 12 }),
@@ -196,7 +196,7 @@ test("4b6dc9a: a typed wall time parses to that wall time, or is rejected (DST g
     h: fc.integer({ min: 0, max: 23 }),
     mi: fc.integer({ min: 0, max: 59 }),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(wallArb, ({ y, mo, d, h, mi }) => {
       const wall = `${y}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}`;
       const parsed = dates.parsePacificDateTimeInput(wall);
@@ -213,8 +213,8 @@ test("4b6dc9a: a typed wall time parses to that wall time, or is rejected (DST g
   );
 });
 
-test("cb13993: day-key arithmetic is calendar arithmetic, whatever the offset", () => {
-  fc.assert(
+test("cb13993: day-key arithmetic is calendar arithmetic, whatever the offset", async () => {
+  await fc.assert(
     fc.property(dayKeyArb, fc.integer({ min: -400, max: 400 }), fc.integer({ min: -400, max: 400 }), (key, a, b) => {
       assert.equal(dates.addPacificDays(key, a), oracleAddDays(key, a));
       assert.equal(dates.addPacificDays(dates.addPacificDays(key, a), b), dates.addPacificDays(key, a + b));
@@ -227,9 +227,9 @@ test("cb13993: day-key arithmetic is calendar arithmetic, whatever the offset", 
   );
 });
 
-test("cb13993: relativeDay and the day heading agree with the day keys, across DST", (t) => {
+test("cb13993: relativeDay and the day heading agree with the day keys, across DST", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-01-01T00:00:00Z") });
-  fc.assert(
+  await fc.assert(
     fc.property(anyInstant, fc.integer({ min: -3 * 24 * 60, max: 10 * 24 * 60 }), (nowMs, deltaMin) => {
       t.mock.timers.setTime(nowMs);
       const target = iso(nowMs + deltaMin * 60 * 1000);
@@ -249,8 +249,8 @@ test("cb13993: relativeDay and the day heading agree with the day keys, across D
   );
 });
 
-test("4ca04fe: an all-day span reads All day (through its last day) across 23- and 25-hour days", () => {
-  fc.assert(
+test("4ca04fe: an all-day span reads All day (through its last day) across 23- and 25-hour days", async () => {
+  await fc.assert(
     fc.property(dayKeyArb, fc.integer({ min: 1, max: 5 }), (key, days) => {
       const start = iso(oracleMidnight(key));
       const end = iso(oracleMidnight(oracleAddDays(key, days)));
@@ -268,8 +268,8 @@ test("4ca04fe: an all-day span reads All day (through its last day) across 23- a
   );
 });
 
-test("4ca04fe: a deadline reads as when it is due; a timed event's label is its wall time", () => {
-  fc.assert(
+test("4ca04fe: a deadline reads as when it is due; a timed event's label is its wall time", async () => {
+  await fc.assert(
     fc.property(anyInstant, fc.constantFrom("student_event", "student_deadline"), fc.boolean(), (ms, kind, dateOnly) => {
       const key = oracleWall(ms).dayKey;
       const startsAt = dateOnly ? iso(oracleMidnight(key)) : iso(Math.floor(ms / 60000) * 60000);
@@ -292,8 +292,8 @@ test("4ca04fe: a deadline reads as when it is due; a timed event's label is its 
   );
 });
 
-test("cb13993: the month grid is six whole weeks, Sunday first, holding the whole month", () => {
-  fc.assert(
+test("cb13993: the month grid is six whole weeks, Sunday first, holding the whole month", async () => {
+  await fc.assert(
     fc.property(dayKeyArb, (key) => {
       const monthKey = dates.startOfPacificMonthKey(key);
       const { start, end } = dates.pacificCalendarGridRange(monthKey);
@@ -308,8 +308,8 @@ test("cb13993: the month grid is six whole weeks, Sunday first, holding the whol
   );
 });
 
-test("dayWindowRange never reaches into the past and Week/Weekend stay in this week", () => {
-  fc.assert(
+test("dayWindowRange never reaches into the past and Week/Weekend stay in this week", async () => {
+  await fc.assert(
     fc.property(dayKeyArb, fc.constantFrom("today", "week", "weekend"), (today, window) => {
       const range = filters.dayWindowRange(window, today);
       assert.ok(range.start >= today && range.start <= range.end);
@@ -331,8 +331,8 @@ test("dayWindowRange never reaches into the past and Week/Weekend stay in this w
 // Hero daypart
 // ---------------------------------------------------------------------------
 
-test("the daypart turns night → golden → day → golden → night once a Pacific day", () => {
-  fc.assert(
+test("the daypart turns night → golden → day → golden → night once a Pacific day", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: Date.UTC(2020, 0, 1) / DAY, max: Date.UTC(2049, 11, 1) / DAY }), (dayNum) => {
       const key = new Date(dayNum * DAY).toISOString().slice(0, 10);
       const midnight = oracleMidnight(key);
@@ -376,8 +376,8 @@ const layoutArb = fc
     };
   });
 
-test("observed day: the day whose section holds the spy line, else the first day above the feed", () => {
-  fc.assert(
+test("observed day: the day whose section holds the spy line, else the first day above the feed", async () => {
+  await fc.assert(
     fc.property(layoutArb, ({ dayKeys, tops, bottoms, viewportHeight }) => {
       const observed = resolveObservedDayKey({
         dayKeys,
@@ -405,8 +405,8 @@ test("observed day: the day whose section holds the spy line, else the first day
 
 test(
   "observed day: scrolled past the whole feed, the last day stays observed",
-  () => {
-    fc.assert(
+  async () => {
+    await fc.assert(
       fc.property(layoutArb, ({ dayKeys, tops, bottoms, viewportHeight }) => {
         fc.pre(bottoms.at(-1) <= SCROLL_SPY_OFFSET_PX);
         const observed = resolveObservedDayKey({
@@ -437,8 +437,8 @@ const feedKey = (e) => `${e.sortAt}|${e.id}`;
 const byFeedOrder = (a, b) =>
   Date.parse(a.sortAt) - Date.parse(b.sortAt) || a.id.localeCompare(b.id);
 
-test("fbdfb1e: merging loaded pages keeps every event once, in feed order, current copy first", () => {
-  fc.assert(
+test("fbdfb1e: merging loaded pages keeps every event once, in feed order, current copy first", async () => {
+  await fc.assert(
     fc.property(feedListArb, feedListArb, (current, incomingRaw) => {
       // Same id means the same event; the incoming copy is a different object.
       const sortAtById = new Map(current.map((e) => [e.id, e.sortAt]));
@@ -462,13 +462,13 @@ test("fbdfb1e: merging loaded pages keeps every event once, in feed order, curre
 
 test(
   "fbdfb1e: appending the next page never moves its events above ones already shown",
-  () => {
+  async () => {
     // Production orders ids with its ICU en-US collation, which localeCompare
     // reproduces (all 1,814 live ids in the same order on 2026-12-04; byte
     // order differed at 152). PGlite's C collation does not, so model prod.
     const byServerOrder = (a, b) =>
       Date.parse(a.sortAt) - Date.parse(b.sortAt) || a.id.localeCompare(b.id);
-    fc.assert(
+    await fc.assert(
       fc.property(feedListArb, fc.integer({ min: 1, max: 5 }), (list, pageSize) => {
         const server = [...list].sort(byServerOrder);
         let shown = [];
@@ -482,7 +482,7 @@ test(
   }
 );
 
-test("grouping a feed-ordered list by Pacific day keeps every event once with days ascending", () => {
+test("grouping a feed-ordered list by Pacific day keeps every event once with days ascending", async () => {
   const eventArb = fc.record({
     id: fc.uuid(),
     startsAt: anyInstant.map(iso),
@@ -493,7 +493,7 @@ test("grouping a feed-ordered list by Pacific day keeps every event once with da
     const end = dateOnly ? iso(oracleMidnight(oracleAddDays(dates.pacificDayKey(startsAt), 1))) : undefined;
     return { id, startsAt: start, endsAt: end, sortAt: oracleSortAt(kind, start, end) };
   });
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(eventArb, { maxLength: 30 }), (events) => {
       const sorted = mergeUniqueEventsInFeedOrder([], events);
       const groups = groupByDay(sorted);
@@ -508,12 +508,12 @@ test("grouping a feed-ordered list by Pacific day keeps every event once with da
   );
 });
 
-test("5a056fb: a calendar jump hides More below only at the month's last loaded day", () => {
+test("5a056fb: a calendar jump hides More below only at the month's last loaded day", async () => {
   const calArb = fc.uniqueArray(
     fc.record({ id: fc.stringMatching(/^e[0-9]{1,2}$/), day: fc.integer({ min: 0, max: 45 }), hour: fc.integer({ min: 0, max: 23 }) }),
     { selector: (e) => e.id, maxLength: 15 }
   );
-  fc.assert(
+  await fc.assert(
     fc.property(calArb, fc.func(fc.boolean()), fc.integer({ min: 0, max: 45 }), (cal, loaded, jumpDay) => {
       const at = (day, hour) => iso(oracleMidnight(oracleAddDays("2026-10-20", day)) + hour * HOUR);
       const calendar = cal.map((e) => ({ id: e.id, startsAt: at(e.day, e.hour) }));
@@ -672,7 +672,7 @@ test("fbdfb1e/bb563de: paging any filtered feed at any page size yields every vi
   let source = [];
   installPostgrest(t, () => source);
   await fc.assert(
-    fc.asyncProperty(sourceArb, queryArb, fc.integer({ min: -2, max: 70 }), async (rows, query, limit) => {
+    fc.property(sourceArb, queryArb, fc.integer({ min: -2, max: 70 }), async (rows, query, limit) => {
       source = rows;
       const pageSize = Math.max(1, Math.min(limit, 60));
       const seen = [];
@@ -703,7 +703,7 @@ test("f029e33: the filter-count source is exactly the visible public events, and
       : postgrest(input, init)
   );
   await fc.assert(
-    fc.asyncProperty(sourceArb, queryArb, async (rows, query) => {
+    fc.property(sourceArb, queryArb, async (rows, query) => {
       source = rows;
       // The browser drops the listings that ended after the list was cached.
       const countSource = await eventsApi.fetchFilterCountSource("");
@@ -731,7 +731,7 @@ test("bb563de: an event stays in the feed exactly until its end (its start witho
   let source = [];
   installPostgrest(t, () => source);
   await fc.assert(
-    fc.asyncProperty(sourceArb, fc.integer({ min: -24 * 60, max: 24 * 60 * 5 }), async (rows, minutes) => {
+    fc.property(sourceArb, fc.integer({ min: -24 * 60, max: 24 * 60 * 5 }), async (rows, minutes) => {
       source = rows;
       const now = NOW + minutes * 60 * 1000;
       t.mock.timers.setTime(now);
@@ -753,7 +753,7 @@ test("EventFeedCursor: events ending mid-scroll never make the next page skip on
   let source = [];
   installPostgrest(t, () => source);
   await fc.assert(
-    fc.asyncProperty(sourceArb, queryArb, fc.integer({ min: 1, max: 6 }), fc.array(fc.integer({ min: 0, max: 6 * 60 }), { maxLength: 12 }),
+    fc.property(sourceArb, queryArb, fc.integer({ min: 1, max: 6 }), fc.array(fc.integer({ min: 0, max: 6 * 60 }), { maxLength: 12 }),
       async (rows, query, limit, waits) => {
         source = rows;
         let now = NOW;
@@ -782,7 +782,7 @@ test("cb13993: the calendar grid holds exactly the public events whose Pacific s
   let source = [];
   installPostgrest(t, () => source);
   await fc.assert(
-    fc.asyncProperty(sourceArb, fc.integer({ min: -1, max: 1 }), async (rows, monthShift) => {
+    fc.property(sourceArb, fc.integer({ min: -1, max: 1 }), async (rows, monthShift) => {
       source = rows;
       const monthKey = dates.addPacificMonths("2026-10-01", monthShift);
       const { start, end } = dates.pacificCalendarGridRange(monthKey);
@@ -803,7 +803,7 @@ test("the home page's this-week count is the number of events the Week filter li
   let source = [];
   installPostgrest(t, () => source);
   await fc.assert(
-    fc.asyncProperty(sourceArb, fc.integer({ min: -3 * 24, max: 7 * 24 }), async (rows, hours) => {
+    fc.property(sourceArb, fc.integer({ min: -3 * 24, max: 7 * 24 }), async (rows, hours) => {
       source = rows;
       const now = NOW + hours * HOUR;
       t.mock.timers.setTime(now);
@@ -854,7 +854,7 @@ const restoreCaseArb = feedListArb
 
 test("7281220: restoring to a card loads exactly the feed's prefix through the card, or all of it", async () => {
   await fc.assert(
-    fc.asyncProperty(restoreCaseArb, async ({ list, loaded, target, loadedCount }) => {
+    fc.property(restoreCaseArb, async ({ list, loaded, target, loadedCount }) => {
       const current = list.slice(0, loaded);
       const last = current.at(-1);
       const next = last ? { sortAt: last.sortAt, id: last.id } : null;
@@ -879,7 +879,7 @@ test("7281220: restoring to a card loads exactly the feed's prefix through the c
 
 test("85f5a8d: restoring stops when the server stops advancing", async () => {
   await fc.assert(
-    fc.asyncProperty(restoreCaseArb, fc.integer({ min: 0, max: 3 }), async ({ list, loaded, loadedCount }, stuckAfter) => {
+    fc.property(restoreCaseArb, fc.integer({ min: 0, max: 3 }), async ({ list, loaded, loadedCount }, stuckAfter) => {
       const current = list.slice(0, loaded);
       const last = current.at(-1);
       const server = serverOver(list, { stuckAfter });
@@ -913,8 +913,8 @@ const returnScrollArb = fc.record({
   loadedCount: fc.option(fc.integer({ min: 0, max: 50 }), { nil: undefined }),
 });
 
-test("7281220: a card restore takes its events, cursor and hasMore from one list", () => {
-  fc.assert(
+test("7281220: a card restore takes its events, cursor and hasMore from one list", async () => {
+  await fc.assert(
     fc.property(
       fc.option(snapshotArb, { nil: null }), fc.option(returnScrollArb, { nil: null }),
       fc.array(fc.record({ id: idArb, sortAt: fc.constant("2026-05-25T18:00:00.000Z") }), { maxLength: 3 }),
@@ -955,11 +955,11 @@ function installBrowser(pathname = "/events", search = "") {
   return { store, restore: () => { globalThis.window = previous; } };
 }
 
-test("85f5a8d: a saved feed snapshot reads back as saved for ten minutes, then never", (t) => {
+test("85f5a8d: a saved feed snapshot reads back as saved for ten minutes, then never", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: NOW });
   const env = installBrowser();
   try {
-    fc.assert(
+    await fc.assert(
       fc.property(snapshotArb, fc.integer({ min: 0, max: 20 * 60 * 1000 }), fc.boolean(), (input, elapsed, fromStorage) => {
         t.mock.timers.setTime(NOW);
         const { eventId: _eventId, eventTop: _eventTop, ...snapshot } = input;
@@ -1004,8 +1004,8 @@ const feedQueryArb = fc.record({
   hostGroup: fc.constantFrom("all", ...hostGroups.HOST_GROUPS.map((g) => g.value)),
 });
 
-test("bfdfdff: every filter survives the URL: read(serialize(q)) is q with its query trimmed", () => {
-  fc.assert(
+test("bfdfdff: every filter survives the URL: read(serialize(q)) is q with its query trimmed", async () => {
+  await fc.assert(
     fc.property(feedQueryArb, (query) => {
       const href = filters.eventsFeedHref(query);
       const params = new URLSearchParams(href.split("?")[1] ?? "");
@@ -1018,12 +1018,12 @@ test("bfdfdff: every filter survives the URL: read(serialize(q)) is q with its q
   );
 });
 
-test("any URL reads to a valid filter set, and re-reading its canonical URL changes nothing", () => {
+test("any URL reads to a valid filter set, and re-reading its canonical URL changes nothing", async () => {
   const paramArb = fc.dictionary(
     fc.constantFrom("cat", "q", "when", "food", "deadlines", "host", "x"),
     fc.oneof(fc.string({ maxLength: 8 }), fc.constantFrom("1", "free_food", "social", "club", "week", "culture", "other", "__proto__", "toString")),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(paramArb, (dict) => {
       const read = filters.readEventFeedQuery((key) => (Object.hasOwn(dict, key) ? dict[key] : null));
       assert.ok(filters.CATEGORIES.some((c) => c.value === read.category));
@@ -1053,8 +1053,8 @@ const hostRowArb = fc.tuple(hostEntryArb, fc.array(hostEntryArb.map((h) => ({ ..
   .map(([primary, hosts]) => ({ ...primary, hosts }));
 const normHandle = (h) => (h ?? "").trim().replace(/^@/, "").toLowerCase();
 
-test("event-multiple-hosts: public hosts are unique, never anonymized, and stable when re-derived", () => {
-  fc.assert(
+test("event-multiple-hosts: public hosts are unique, never anonymized, and stable when re-derived", async () => {
+  await fc.assert(
     fc.property(hostRowArb, (row) => {
       const hosts = publicEventHosts(row);
       const keys = hosts.map((h) => normHandle(h.hostHandle) || h.host.trim().toLowerCase());
@@ -1089,8 +1089,8 @@ test("event-multiple-hosts: public hosts are unique, never anonymized, and stabl
   );
 });
 
-test("joinHostNames lists every name once with & before the last", () => {
-  fc.assert(
+test("joinHostNames lists every name once with & before the last", async () => {
+  await fc.assert(
     fc.property(fc.array(fc.stringMatching(/^[A-Za-z]{1,6}$/), { maxLength: 6 }), (names) => {
       const joined = joinHostNames(names);
       if (names.length === 0) return assert.equal(joined, "");
@@ -1101,7 +1101,7 @@ test("joinHostNames lists every name once with & before the last", () => {
     }),
     RUNS
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(fc.record({ host: fc.stringMatching(/^[A-Z][a-z]{0,5}$/), hostHandle: fc.option(fc.constantFrom("@ACM_ucr", " Csa ", ""), { nil: undefined }) }), { maxLength: 4 }), (hosts) => {
       const handles = hostHandlesByline(hosts);
       assert.equal(handles, joinHostNames(hosts.map((h) => normHandle(h.hostHandle) || h.host)));
@@ -1111,12 +1111,12 @@ test("joinHostNames lists every name once with & before the last", () => {
   );
 });
 
-test("Hosted by: a listing is in a group iff one of its hosts is, whatever the handle's case, @ or order", () => {
+test("Hosted by: a listing is in a group iff one of its hosts is, whatever the handle's case, @ or order", async () => {
   const groupHandles = { culture: ["ucrcsa", "aspucr"], faith: ["aacfucriverside"], greek: ["aepi_ucr", "fsicucr"], campus: ["ucrcareercenter"] };
   const knownArb = fc.constantFrom(...Object.values(groupHandles).flat(), "acm_ucr", "nobody_here");
   const dress = fc.tuple(knownArb, fc.constantFrom("", "@"), fc.boolean(), fc.constantFrom("", " "))
     .map(([h, at, upper, space]) => `${space}${at}${upper ? h.toUpperCase() : h}${space}`);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(dress, { minLength: 1, maxLength: 4 }), fc.constantFrom("all", "culture", "faith", "greek", "campus"), (handles, group) => {
       const event = { hostHandle: handles[0], hosts: handles.map((h) => ({ host: "", hostHandle: h })) };
       const expected = group === "all" || handles.some((h) => (groupHandles[group] ?? []).includes(normHandle(h)));
@@ -1128,7 +1128,7 @@ test("Hosted by: a listing is in a group iff one of its hosts is, whatever the h
   );
 });
 
-test("duplicate-merge: merged co-hosts keep the kept listing's first, add each new handle once, never an anonymized one", () => {
+test("duplicate-merge: merged co-hosts keep the kept listing's first, add each new handle once, never an anonymized one", async () => {
   const listing = (id, row) => ({
     id, title: "T", description: "", starts_at: "2026-11-06T18:00:00+00:00", ends_at: null, all_day: false,
     location: "HUB", category: "other", content_kind: "student_event", tags: [], source: "instagram",
@@ -1136,7 +1136,7 @@ test("duplicate-merge: merged co-hosts keep the kept listing's first, add each n
     scraped_at: "2026-09-25T00:00:00+00:00", is_locked: false, ...row,
     hosts: row.hosts.filter((h) => h.host_handle),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(hostRowArb, hostRowArb, (a, b) => {
       const kept = listing("kept", a);
       const removed = listing("removed", b);
@@ -1160,8 +1160,8 @@ test("duplicate-merge: merged co-hosts keep the kept listing's first, add each n
 // Rows, validation and URLs
 // ---------------------------------------------------------------------------
 
-test("validation accepts the times map-event-row produces, as the edit form shows them", () => {
-  fc.assert(
+test("validation accepts the times map-event-row produces, as the edit form shows them", async () => {
+  await fc.assert(
     fc.property(anyInstant, fc.option(fc.integer({ min: 0, max: 3 * 24 * 60 }), { nil: null }), (startMs, minutes) => {
       const row = {
         id: "x", title: "t", description: "", starts_at: iso(startMs),
@@ -1189,8 +1189,8 @@ test("validation accepts the times map-event-row produces, as the edit form show
   );
 });
 
-test("an end before its start is always rejected, an end at or after it never", () => {
-  fc.assert(
+test("an end before its start is always rejected, an end at or after it never", async () => {
+  await fc.assert(
     fc.property(instantArb, fc.integer({ min: -3000, max: 3000 }), (startMs, minutes) => {
       const start = Math.floor(startMs / 60000) * 60000;
       const end = start + minutes * 60000;
@@ -1206,8 +1206,8 @@ test("an end before its start is always rejected, an end at or after it never", 
   );
 });
 
-test("normalizeHttpUrl yields only http(s) URLs and is idempotent", () => {
-  fc.assert(
+test("normalizeHttpUrl yields only http(s) URLs and is idempotent", async () => {
+  await fc.assert(
     fc.property(fc.oneof(fc.webUrl(), fc.string(), fc.constantFrom("javascript:alert(1)", " https://x.y/ ", "HTTPS://A.B", "ftp://a.b", "data:text/html,x")), (value) => {
       const url = normalizeHttpUrl(value);
       if (url === null) return;
@@ -1218,12 +1218,12 @@ test("normalizeHttpUrl yields only http(s) URLs and is idempotent", () => {
   );
 });
 
-test("95d581d: online is a platform with no walk-in venue left over; case, filler and links don't change it", () => {
+test("95d581d: online is a platform with no walk-in venue left over; case, filler and links don't change it", async () => {
   const platform = fc.constantFrom("Zoom", "Google Meet", "Discord", "Microsoft Teams", "Online", "Virtual", "Livestream", "YouTube Live", "IG Live");
   const filler = fc.constantFrom("via", "link in bio", "TBA", "meeting ID 123 456", "passcode 99", "or");
   const link = fc.constantFrom("https://ucr.zoom.us/j/123", "discord.gg/abc", "youtube.com/live");
   const venue = fc.constantFrom("HUB 302", "CE-CERT Room 105", "Bell Tower", "Student Rec Center", "Pierce Hall");
-  fc.assert(
+  await fc.assert(
     fc.property(platform, fc.array(fc.oneof(filler, link), { maxLength: 3 }), fc.option(venue, { nil: null }), fc.boolean(), (p, extra, v, upper) => {
       let text = [p, ...extra].join(" ");
       if (v) text = `${v} & ${text}`;
@@ -1232,7 +1232,7 @@ test("95d581d: online is a platform with no walk-in venue left over; case, fille
     }),
     { numRuns: 400 }
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.string({ maxLength: 20 }), (s) => {
       assert.equal(isOnlineLocation(s), isOnlineLocation(s.toUpperCase()));
     }),
@@ -1240,8 +1240,8 @@ test("95d581d: online is a platform with no walk-in venue left over; case, fille
   );
 });
 
-test("content kinds: coercion always yields a known kind and every public kind is known", () => {
-  fc.assert(
+test("content kinds: coercion always yields a known kind and every public kind is known", async () => {
+  await fc.assert(
     fc.property(fc.oneof(fc.constantFrom(...KINDS), fc.string(), fc.anything()), (value) => {
       const kind = contentKind.coerceContentKind(value);
       assert.ok(contentKind.isContentKind(kind));
@@ -1253,7 +1253,7 @@ test("content kinds: coercion always yields a known kind and every public kind i
   );
 });
 
-test("flyer hosts: the client's optimizable check agrees with next/image remotePatterns", () => {
+test("flyer hosts: the client's optimizable check agrees with next/image remotePatterns", async () => {
   const supabaseHost = new URL(supabaseOrigin).hostname;
   const urlArb = fc.record({
     scheme: fc.constantFrom("https", "http"),
@@ -1265,7 +1265,7 @@ test("flyer hosts: the client's optimizable check agrees with next/image remoteP
       "/storage/v1/object/public/event-flyers%2F..%2Fx.jpg", "/storage/v1/object/public/submission-flyers/x.jpg", "/v/t51/flyer.jpg"),
     query: fc.constantFrom("", "?a=1"),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(urlArb, ({ scheme, host, port, path, query }) => {
       const url = `${scheme}://${host}${port}${path}${query}`;
       assert.equal(isOptimizableFlyerHost(url), optimizerAllows(url), url);
@@ -1274,11 +1274,11 @@ test("flyer hosts: the client's optimizable check agrees with next/image remoteP
   );
 });
 
-test("b3766eb: the rate-limit key is the client's IP or the shared unknown bucket", () => {
+test("b3766eb: the rate-limit key is the client's IP or the shared unknown bucket", async () => {
   const ipArb = fc.oneof(fc.ipV4(), fc.ipV6());
   const junkArb = fc.oneof(fc.string({ maxLength: 12 }), fc.constantFrom("unknown", "999.1.1.1", "1.2.3.4:80", "[::1]"));
   const headerArb = fc.option(fc.oneof(ipArb, junkArb), { nil: null });
-  fc.assert(
+  await fc.assert(
     fc.property(headerArb, headerArb, headerArb, (connecting, forwarded, real) => {
       const headers = new Headers();
       try {
@@ -1296,9 +1296,9 @@ test("b3766eb: the rate-limit key is the client's IP or the shared unknown bucke
   );
 });
 
-test("cn: later Tailwind classes win a conflict and merging is idempotent", () => {
+test("cn: later Tailwind classes win a conflict and merging is idempotent", async () => {
   const cls = fc.constantFrom("p-2", "p-4", "px-3", "text-sm", "text-lg", "font-bold", "m-1", "mt-2", "hidden", "block", "bg-red-500", "bg-blue-500");
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(cls, { maxLength: 6 }), fc.array(cls, { maxLength: 6 }), (a, b) => {
       const merged = cn(...a, ...b);
       assert.equal(cn(merged), merged);
