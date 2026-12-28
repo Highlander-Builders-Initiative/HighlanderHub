@@ -1,2 +1,2 @@
 # Test-only dependencies (property-based tests).
-hypothesis==6.170.33
+hypothesis==6.179.0
