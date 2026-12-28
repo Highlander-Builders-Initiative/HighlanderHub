@@ -390,7 +390,7 @@ class AccountResult(NamedTuple):
 
 def _graphql_feed_posts(L: instaloader.Instaloader, handle: str,
                         user_id: str) -> Iterable[instaloader.Post]:
-    """The logged-in 4.15.3 get_posts query, without its metadata lookup.
+    """The logged-in get_posts query, without its metadata lookup.
 
     A profile can show unrelated posts. Only yield posts whose author or accepted
     coauthor matches the stored ID; require at least one match to verify coverage.
@@ -443,8 +443,10 @@ def _graphql_feed_posts(L: instaloader.Instaloader, handle: str,
         saw_entries = saw_entries or bool(edges)
         return page
 
-    # Keep this aligned with Profile.get_posts in the pinned Instaloader version.
-    # NodeIterator retains upstream pagination, transport, and rate control.
+    # Keep this aligned with Profile.get_posts in the pinned Instaloader version;
+    # Instagram answers retired queries with errors. NodeIterator retains upstream
+    # pagination, transport, and rate control. `web_api` sends the query to
+    # api/graphql with tokens Instaloader reads once per session from the start page.
     nodes = instaloader.NodeIterator(
         context=L.context,
         query_hash=None,
@@ -453,14 +455,23 @@ def _graphql_feed_posts(L: instaloader.Instaloader, handle: str,
         query_variables={
             "data": {
                 "count": 12,
+                "include_reel_media_seen_timestamp": True,
                 "include_relationship_info": True,
                 "latest_besties_reel_media": True,
                 "latest_reel_media": True,
             },
+            "first": 12,
+            "include_multi_captions": True,
             "username": handle,
+            "__relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider": True,
+            "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": True,
+            "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": False,
+            "__relay_internal__pv__PolarisThreadsStyleCommentsEnabledrelayprovider": False,
+            "__relay_internal__pv__PolarisReelsRecoDebugOverlayEnabledrelayprovider": False,
         },
         query_referer=f"https://www.instagram.com/{handle}/",
-        doc_id="7898261790222653",
+        doc_id="29104886249145907",
+        web_api=True,
     )
     for node in nodes:
         owner_id = node["user"]["pk"]

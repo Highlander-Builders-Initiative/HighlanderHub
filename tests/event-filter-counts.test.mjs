@@ -166,7 +166,7 @@ test("event category badges use a full-feed count source outside pagination", ()
 });
 
 test("facet counts in one pass equal counting each facet with the others applied", async () => {
-  const fc = (await import("fast-check")).default;
+  const fc = await import("fast-check");
   const filters = await importTsModule("src/components/events/events-filters.ts");
   const { HOST_GROUPS, matchesHostGroup } = await importTsModule("src/lib/host-groups.ts");
   const { isDeadlineKind } = await importTsModule("src/lib/events/content-kind.ts");
@@ -229,7 +229,7 @@ test("facet counts in one pass equal counting each facet with the others applied
     todayKey: fc.constantFrom("2026-05-20", "2026-05-23", "2026-05-24"),
   });
 
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(eventArb, { maxLength: 30 }), criteriaArb, fc.boolean(), (events, criteria, withText) => {
       const searchText = withText ? events.map(filters.buildEventSearchText) : undefined;
       const counts = countEventFacets(events, criteria, searchText);

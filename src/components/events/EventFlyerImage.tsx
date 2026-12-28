@@ -124,7 +124,10 @@ export function EventFlyerImage({
   }`;
   const handleLoad = (img: HTMLImageElement) => {
     shownFlyers.add(shownKey);
-    loadedFlyers.set(src, img.currentSrc || img.src);
+    // Storage's own answer can't be cached (`private, no-cache`), so as a
+    // preview it would download the original again next to the optimized file.
+    const file = img.currentSrc || img.src;
+    if (!storedFlyerPath(file)) loadedFlyers.set(src, file);
     setShownSrc(src);
     onLoad?.(img);
   };
