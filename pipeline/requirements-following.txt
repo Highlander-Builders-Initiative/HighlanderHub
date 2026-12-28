@@ -1,2 +1,2 @@
 -r requirements.txt
-playwright==1.65.3
+playwright==1.66.1
