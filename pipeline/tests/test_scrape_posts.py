@@ -8,7 +8,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from instaloader.exceptions import (
     ConnectionException,
@@ -91,6 +91,9 @@ class ProfileLookupTests(PostArchiveTests):
         self.addCleanup(self.loader.close)
         self.loader.context.username = "collector"
         self.loader.context._session.cookies.set("csrftoken", "offline-test")
+        # Instaloader reads these from Instagram's start page once per session.
+        self.loader.context._web_api_tokens_cache[""] = {
+            "fb_dtsg": "offline-dtsg", "lsd": "offline-lsd", "av": "42"}
         # Every test in this class is offline, even on unexpected fallback paths.
         no_http = patch("requests.adapters.HTTPAdapter.send",
                         side_effect=AssertionError("Live HTTP forbidden"))
@@ -116,8 +119,10 @@ class ProfileLookupTests(PostArchiveTests):
         import requests
         context = self.loader.context
         requests_seen = []
-        metadata = {"status": "ok", "data": {"user": {
-            "id": "42", "username": "acm.ucr", "media_count": 3}}}
+        start_page = ('["DTSGInitialData",[],{"token":"page-dtsg"},1],'
+                      '["LSD",[],{"token":"page-lsd"},2],{"IG_USER_EIMU":"42"}')
+        metadata = {"data": {"user": {
+            "id": "42", "username": "acm.ucr", "media_count": 3, "is_private": False}}}
         feed = self.page([iphone_post(str(n), media_type=t)
                           for n, t in [(700, 1), (701, 8), (702, 2)]])
 
@@ -128,8 +133,13 @@ class ProfileLookupTests(PostArchiveTests):
             response.status_code = 200
             response.request = request
             response.url = request.url
-            # The first request is the original Profile metadata fetch.
-            response._content = json.dumps(metadata if len(requests_seen) == 1 else feed).encode()
+            if request.method == "GET":
+                self.assertEqual("https://www.instagram.com/", request.url)
+                response._content = start_page.encode()
+            else:
+                self.assertEqual("https://www.instagram.com/api/graphql", request.url)
+                is_feed = "doc_id=29104886249145907" in request.body
+                response._content = json.dumps(feed if is_feed else metadata).encode()
             return response
 
         controller = context._rate_controller
@@ -137,14 +147,18 @@ class ProfileLookupTests(PostArchiveTests):
              patch.object(context, "do_sleep"), \
              patch.object(controller, "sleep"), \
              patch.object(controller, "wait_before_query", wraps=controller.wait_before_query) as pace:
+            context._web_api_tokens_cache.clear()
             upstream = list(scrape_posts.instaloader.Profile(
                 context, {"id": "42", "username": "acm.ucr"}).get_posts())
-            self.assertEqual(2, len(requests_seen))
+            # The start page, the Profile metadata this collector skips, the feed.
+            upstream_page, _, upstream_feed = requests_seen
+            requests_seen.clear()
             pace.reset_mock()
+            context._web_api_tokens_cache.clear()
             result = self.graphql_scan()
-            self.assertEqual(3, len(requests_seen))
-            self.assertEqual(requests_seen[1], requests_seen[2])
-            pace.assert_called_once_with("7898261790222653")
+            self.assertEqual([upstream_page, upstream_feed], requests_seen)
+            self.assertIn("fb_dtsg=page-dtsg", upstream_feed[3])
+            self.assertEqual([call("other"), call("29104886249145907")], pace.call_args_list)
         self.assertTrue(result.complete)
         self.assertEqual(3, result.discovered)
         self.assertEqual(
