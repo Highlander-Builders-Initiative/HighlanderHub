@@ -6,4 +6,4 @@ python-dotenv>=1.2.5
 tzdata>=2026.6
 google-genai>=3.12.0
 Pillow>=13.0.0,<14
-zxing-cpp>=3.2.2,<4  # decode flyer QR codes without another API call
+zxing-cpp>=3.2.3,<4  # decode flyer QR codes without another API call
