@@ -1,7 +1,7 @@
 -c constraints-security.txt
 cryptography>=51.0.1  # authenticated encryption for private Actions state
 requests>=2.34.2
-supabase>=2.34.1
+supabase>=2.34.3
 python-dotenv>=1.2.5
 tzdata>=2026.6
 google-genai>=3.12.0
